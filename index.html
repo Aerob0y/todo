@@ -29,13 +29,28 @@ button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 .hidden{display:none!important}
 header{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 16px 0}
-.wrap{max-width:1100px;margin:0 auto}
+.wrap{max-width:none;margin:0}
 .toprow{display:flex;gap:8px;align-items:center}
 .brand{font-weight:650;font-size:17px;margin-right:4px;white-space:nowrap}
 .status{font-size:12px;color:var(--muted);margin-left:auto;white-space:nowrap}
 .status.err{color:var(--red)}
 .iconbtn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 10px;line-height:1}
 .iconbtn:hover{background:var(--soft)}
+.addbtn{border:0;background:var(--accent);color:var(--accent-ink);border-radius:8px;padding:7px 14px;font-weight:600}
+.fab{display:none;position:fixed;right:18px;bottom:22px;z-index:35;width:58px;height:58px;border-radius:50%;border:0;background:var(--accent);color:var(--accent-ink);font-size:30px;line-height:1;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.addpop .modal{align-self:flex-start;margin:5vh auto 0;max-height:90vh}
+.addpop .actions{position:sticky;bottom:-20px;background:var(--panel);padding:12px 0 16px;margin-bottom:-20px;border-top:1px solid var(--line)}
+.addpop .bigtitle{width:100%;font-size:17px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.chiprow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chiprow button.c{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:5px 11px;font-size:13px}
+.chiprow button.c.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.chiprow button.c.newc{border-style:dashed;color:var(--muted)}
+.chiprow input[type=date],.chiprow input[type=time]{border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:13px;background:var(--bg)}
+.chiprow input.newtag{border:1px dashed var(--line);border-radius:999px;padding:5px 11px;font-size:13px;background:var(--bg);width:130px}
+.sec{margin-top:14px}.sec>.k{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:6px}
+.swipe-l{animation:swl .18s ease-out}.swipe-r{animation:swr .18s ease-out}
+@keyframes swl{from{transform:translateX(24px);opacity:.4}to{transform:none;opacity:1}}
+@keyframes swr{from{transform:translateX(-24px);opacity:.4}to{transform:none;opacity:1}}
 .qa{display:flex;gap:6px;margin-top:10px}
 .qa input{flex:1;min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:var(--radius);background:var(--panel)}
 .qa select{border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);padding:0 8px}
@@ -128,6 +143,9 @@ main{padding:12px 16px 120px}
   main{padding:10px 12px 120px}
   .hint{display:none}
   .mobileonly{display:inline-block}
+  .addbtn{display:none}
+  .fab{display:block}
+  .addpop .modal{margin:0;align-self:flex-end;width:100%;max-height:92%;border-radius:16px 16px 0 0}
   .bar.collapsed .fwrap{display:none}
   .search{width:100%;order:-1}
   .board{display:block}.board .group{margin-bottom:18px}
@@ -505,8 +523,6 @@ function render(){
   const activeFilters = Object.values(ui.f).reduce((n,a)=>n+a.length,0);
   const defType = {tasks:'task', reminders:'reminder', lists:'list', thoughts:'thought'}[ui.tab] || 'task';
   const scrollY = window.scrollY;
-  const qaVal = document.getElementById('qa')?.value || '';
-  const qaFocus = document.activeElement?.id === 'qa';
   const sFocus = document.activeElement?.id === 'search';
 
   app.innerHTML = `
@@ -516,13 +532,8 @@ function render(){
       <span id="status" class="status${statusErr?' err':''}">${esc(status)}</span>
       <button class="iconbtn" data-act="refresh" title="Reload from GitHub">↻</button>
       <button class="iconbtn" data-act="settings" title="Settings, tags and companies">⚙</button>
+      <button class="addbtn" data-act="add" title="Add (press /)">+ Add</button>
     </div>
-    <form class="qa" id="qaform" autocomplete="off">
-      <input id="qa" placeholder="Add something… e.g. Chase IRD !high @CSV ^fri #tax" value="${esc(qaVal)}">
-      <select id="qatype">${TYPES.map(t=>`<option value="${t[0]}"${t[0]===defType?' selected':''}>${t[1]}</option>`).join('')}</select>
-      <button>Add</button>
-    </form>
-    <div class="hint"><code>!high</code> priority · <code>@ZQN</code> company · <code>^today</code> <code>^fri</code> <code>^12/1</code> <code>^14:00</code> <code>^soon</code> time · <code>~S</code> size · <code>#ski-trip</code> tag · <code>+Movies</code> list · <code>*weekly</code> <code>*2w</code> <code>*mon,thu</code> repeat</div>
     <nav class="tabs">${tabs.map(t => `<button class="tab${ui.tab===t[0]?' on':''}" data-tab="${t[0]}">${t[1]}${counts[t[0]]!=null?`<span class="n">${counts[t[0]]}</span>`:''}</button>`).join('')}
       ${data.settings.views.map((v,ix) => `<button class="tab saved${ui.tab==='view:'+ix?' on':''}" data-tab="view:${ix}">★ ${esc(v.name)}</button>`).join('')}
     </nav>
@@ -556,10 +567,10 @@ function render(){
       </section>`).join('')}</div>`
       : `<div class="empty">${data.items.length ? 'Nothing here. ' + (activeFilters||ui.q ? 'Try clearing filters.' : '') : 'Your list is empty. Add your first item above.'}</div>`}
   </div></main>
+  <button class="fab" data-act="add" aria-label="Add">+</button>
   ${selectMode && selected.size ? selBarHtml() : ''}`;
   if(openMenu){ const b = app.querySelector(`[data-filter="${openMenu}"]`); if(b) b.insertAdjacentHTML('afterend', menuHtml(openMenu)); }
   window.scrollTo(0, scrollY);
-  if(qaFocus){ const q = document.getElementById('qa'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
   if(sFocus){ const s = document.getElementById('search'); s.focus(); s.setSelectionRange(s.value.length, s.value.length); }
 }
 let filterOpts = {};
@@ -732,6 +743,128 @@ function openEditor(id){
   setTimeout(() => ov.querySelector('#e_title')?.focus(), 50);
 }
 
+/* ===================== Add pop-up ===================== */
+function openAdd(){
+  const defType = {tasks:'task', reminders:'reminder', lists:'list', thoughts:'thought'}[ui.tab] || 'task';
+  const st = {title:'', type:defType, collection: ui.tab==='lists' ? (ui.collection||'') : '', when:'', due:'', time:'', priority:'', company:'', size:'', tags:[], repeat:'', notes:'', newCompanies:[], newCollections:[]};
+  const ov = document.createElement('div'); ov.className = 'overlay addpop';
+  const chip = (attr, v, label, on, extra) => `<button type="button" class="c${on?' on':''}${extra||''}" data-${attr}="${esc(v)}">${esc(label)}</button>`;
+  const draw = () => {
+    const tags = allTags().slice(0, 18).concat(st.tags.filter(t => !allTags().slice(0,18).includes(t)));
+    const companies = data.settings.companies.concat(st.newCompanies);
+    const colls = data.settings.collections.concat(st.newCollections);
+    ov.innerHTML = `<div class="modal" role="dialog">
+      <form id="addform" autocomplete="off">
+        <input class="bigtitle" id="a_title" placeholder="What's on your mind?" value="${esc(st.title)}">
+        <div class="hint" style="display:block;margin-top:6px">Shorthand still works in the title: <code>!high</code> <code>@ZQN</code> <code>^fri</code> <code>~S</code> <code>#tag</code> <code>*weekly</code></div>
+        <div class="sec"><div class="k">Type</div><div class="chiprow">${TYPES.map(t => chip('type', t[0], t[1], st.type===t[0])).join('')}</div></div>
+        ${st.type==='list' ? `<div class="sec"><div class="k">List</div><div class="chiprow">${colls.map(c => chip('coll', c, c, st.collection===c)).join('')}${chip('coll','__new','+ New list',false,' newc')}</div></div>` : ''}
+        <div class="sec"><div class="k">When</div><div class="chiprow">
+          ${[['today','Today'],['tomorrow','Tomorrow'],['This week','This week'],['Soon','Soon'],['Someday','Someday']].map(w => chip('when', w[0], w[1], st.when===w[0])).join('')}
+          <input type="date" id="a_due" value="${esc(st.due)}" title="Pick a date">
+          <input type="time" id="a_time" value="${esc(st.time)}" title="Time">
+        </div></div>
+        <div class="sec"><div class="k">Priority</div><div class="chiprow">${PRIOS.map(p => chip('prio', p[0], p[1], st.priority===p[0])).join('')}</div></div>
+        <div class="sec"><div class="k">Company</div><div class="chiprow">${companies.map(c => chip('comp', c, c, st.company===c)).join('')}${chip('comp','__new','+ New',false,' newc')}</div></div>
+        <div class="sec"><div class="k">Size</div><div class="chiprow">${[['S','S · <30 min'],['M','M · half day'],['L','L · multi-day']].map(z => chip('size', z[0], z[1], st.size===z[0])).join('')}</div></div>
+        <div class="sec"><div class="k">Tags</div><div class="chiprow">${tags.map(t => chip('tag', t, '#'+t, st.tags.includes(t))).join('')}<input class="newtag" id="a_newtag" placeholder="+ new tag"></div></div>
+        <div class="sec"><div class="k">Repeat</div><div class="chiprow">${[['','Never'],['day','Daily'],['week','Weekly'],['month','Monthly'],['year','Yearly']].map(r => chip('rep', r[0], r[1], st.repeat===r[0])).join('')}</div></div>
+        <div class="sec"><div class="k">Notes</div><textarea id="a_notes" style="width:100%;min-height:60px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)">${esc(st.notes)}</textarea></div>
+        <div class="actions">
+          <button class="btn primary" data-go="add">Add</button>
+          <button class="btn" data-go="more" type="button" title="Add and keep the tags for the next one">Add + another</button>
+          <button class="btn" data-go="cancel" type="button" style="margin-left:auto">Cancel</button>
+        </div>
+      </form></div>`;
+  };
+  const grab = () => {
+    const q = id => ov.querySelector('#'+id);
+    st.title = q('a_title').value; st.due = q('a_due').value; st.time = q('a_time').value; st.notes = q('a_notes').value;
+    const nt = q('a_newtag').value.split(/[,\s]+/).map(x=>x.replace(/^#/,'').trim().toLowerCase()).filter(Boolean);
+    nt.forEach(t => { if(!st.tags.includes(t)) st.tags.push(t); });
+  };
+  const close = () => { ov.remove(); document.removeEventListener('keydown', onKey); };
+  const onKey = e => { if(e.key === 'Escape') close(); };
+  const commit = (again) => {
+    grab();
+    if(!st.title.trim()){ ov.querySelector('#a_title').focus(); return; }
+    const {it, newCompanies, newCollections} = parseQuick(st.title, st.type);
+    if(!it.title){ toast('Add some words for the title'); return; }
+    // pop-up choices fill whatever the shorthand didn't set
+    if(!it.priority && st.priority) it.priority = st.priority;
+    if(!it.company && st.company) it.company = st.company;
+    if(!it.size && st.size) it.size = st.size;
+    if(st.type === 'list' && !it.collection && st.collection) it.collection = st.collection;
+    it.tags = [...new Set(it.tags.concat(st.tags))];
+    if(!it.due && !it.when){
+      if(st.due) it.due = st.due;
+      else if(st.when === 'today') it.due = today();
+      else if(st.when === 'tomorrow') it.due = addDays(today(), 1);
+      else if(st.when) it.when = st.when;
+    }
+    if(st.time && !it.time){ it.time = st.time; if(!it.due && !it.when) it.due = today(); }
+    if(!it.repeat && st.repeat){ it.repeat = {freq:st.repeat, interval:1, from:'due'}; if(!it.due){ it.due = today(); it.when = null; } }
+    if(st.notes.trim()) it.notes = st.notes;
+    const addCo = newCompanies.concat(it.company && !data.settings.companies.includes(it.company) ? [it.company] : []);
+    const addCol = newCollections.concat(it.collection && !data.settings.collections.includes(it.collection) ? [it.collection] : []);
+    mutate(d => { if(!d.items.some(x=>x.id===it.id)) d.items.push(JSON.parse(JSON.stringify(it)));
+      addCo.forEach(c => { if(!d.settings.companies.includes(c)) d.settings.companies.push(c); });
+      addCol.forEach(c => { if(!d.settings.collections.includes(c)) d.settings.collections.push(c); }); }, 'Add: ' + it.title);
+    const where = {task:'tasks', reminder:'reminders', list:'lists', thought:'thoughts'}[it.type];
+    if(ui.tab !== where && ui.tab !== 'all' && !ui.tab.startsWith('view:')) toast('Added to ' + where[0].toUpperCase() + where.slice(1));
+    if(again){ st.title = ''; st.notes = ''; st.newCompanies = []; st.newCollections = []; draw(); ov.querySelector('#a_title').focus(); }
+    else close();
+  };
+  ov.addEventListener('submit', e => { e.preventDefault(); commit(false); });
+  ov.addEventListener('click', e => {
+    if(e.target === ov) return close();
+    const b = e.target.closest('button'); if(!b) return;
+    if(b.dataset.go){ e.preventDefault(); if(b.dataset.go === 'cancel') close(); else commit(b.dataset.go === 'more'); return; }
+    e.preventDefault(); grab();
+    const toggle = (k, v) => { st[k] = st[k] === v ? '' : v; };
+    if(b.dataset.type != null) st.type = b.dataset.type;
+    if(b.dataset.when != null){ toggle('when', b.dataset.when); if(st.when) st.due = ''; }
+    if(b.dataset.prio != null) toggle('priority', b.dataset.prio);
+    if(b.dataset.size != null) toggle('size', b.dataset.size);
+    if(b.dataset.rep != null) st.repeat = b.dataset.rep;
+    if(b.dataset.tag != null){ const t = b.dataset.tag; st.tags = st.tags.includes(t) ? st.tags.filter(x=>x!==t) : st.tags.concat([t]); }
+    if(b.dataset.comp != null){
+      if(b.dataset.comp === '__new'){ const n = (prompt('New company name')||'').trim(); if(n){ if(!data.settings.companies.includes(n) && !st.newCompanies.includes(n)) st.newCompanies.push(n); st.company = n; } }
+      else toggle('company', b.dataset.comp);
+    }
+    if(b.dataset.coll != null){
+      if(b.dataset.coll === '__new'){ const n = (prompt('New list name, e.g. Podcasts')||'').trim(); if(n){ if(!data.settings.collections.includes(n) && !st.newCollections.includes(n)) st.newCollections.push(n); st.collection = n; } }
+      else toggle('collection', b.dataset.coll);
+    }
+    const y = ov.querySelector('.modal').scrollTop;
+    draw(); ov.querySelector('.modal').scrollTop = y;
+  });
+  ov.addEventListener('change', e => { if(e.target.id === 'a_due'){ grab(); if(st.due) st.when = ''; const y = ov.querySelector('.modal').scrollTop; draw(); ov.querySelector('.modal').scrollTop = y; } });
+  ov.addEventListener('keydown', e => { if(e.target.id === 'a_newtag' && e.key === 'Enter'){ e.preventDefault(); grab(); draw(); ov.querySelector('#a_newtag').focus(); } });
+  document.addEventListener('keydown', onKey);
+  draw(); document.body.appendChild(ov);
+  setTimeout(() => ov.querySelector('#a_title')?.focus(), 50);
+}
+
+/* ===================== Swipe between tabs (phone) ===================== */
+let sw = null;
+app.addEventListener('touchstart', e => {
+  if(e.touches.length !== 1 || e.target.closest('.tabs,.board,.menu,input,select,textarea')) { sw = null; return; }
+  sw = {x:e.touches[0].clientX, y:e.touches[0].clientY, t:Date.now()};
+}, {passive:true});
+app.addEventListener('touchend', e => {
+  if(!sw || !data) return;
+  const dx = e.changedTouches[0].clientX - sw.x, dy = e.changedTouches[0].clientY - sw.y;
+  const s = sw; sw = null;
+  if(Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.8 || Date.now() - s.t > 700) return;
+  const order = ['tasks','reminders','lists','thoughts','all','done'].concat(data.settings.views.map((v,ix)=>'view:'+ix));
+  const i = order.indexOf(ui.tab); const j = i + (dx < 0 ? 1 : -1);
+  if(i < 0 || j < 0 || j >= order.length) return;
+  const btn = app.querySelector(`[data-tab="${order[j]}"]`); if(btn) btn.click();
+  const m = app.querySelector('main .wrap'); if(m) m.classList.add(dx < 0 ? 'swipe-l' : 'swipe-r');
+  app.querySelector('.tab.on')?.scrollIntoView({inline:'center', block:'nearest'});
+}, {passive:true});
+
 /* ===================== Settings modal ===================== */
 function openSettings(){
   const ov = document.createElement('div'); ov.className = 'overlay';
@@ -816,18 +949,6 @@ app.addEventListener('submit', async e => {
     catch(err){ msg.textContent = err.status === 401 ? 'GitHub rejected that token.' : err.status === 404 || err.status === 403 ? 'Token works but cannot see that repo. Check the repo name and the token’s repository access.' : 'Could not reach GitHub: ' + err.message; }
     return;
   }
-  if(e.target.id === 'qaform'){
-    const input = document.getElementById('qa'); const text = input.value.trim(); if(!text) return;
-    const {it, newCompanies, newCollections} = parseQuick(text, document.getElementById('qatype').value);
-    if(!it.title){ toast('Add some words for the title'); return; }
-    input.value = '';
-    mutate(d => { if(!d.items.some(x=>x.id===it.id)) d.items.push(JSON.parse(JSON.stringify(it)));
-      newCompanies.forEach(c => { if(!d.settings.companies.includes(c)) d.settings.companies.push(c); });
-      newCollections.forEach(c => { if(!d.settings.collections.includes(c)) d.settings.collections.push(c); }); }, 'Add: ' + it.title);
-    const where = {task:'tasks', reminder:'reminders', list:'lists', thought:'thoughts'}[it.type];
-    if(ui.tab !== where && ui.tab !== 'all' && !ui.tab.startsWith('view:')) toast('Added to ' + where[0].toUpperCase() + where.slice(1));
-    document.getElementById('qa')?.focus();
-  }
 });
 app.addEventListener('click', e => {
   if(e.target.closest('[data-stop]')) return;
@@ -847,6 +968,7 @@ app.addEventListener('click', e => {
     if(a === 'done'){ completeItem(row.dataset.id); return; }
     if(a === 'pick'){ toggleSel(row.dataset.id); return; }
     if(a === 'settings'){ openSettings(); return; }
+    if(a === 'add'){ openAdd(); return; }
     if(a === 'refresh'){ if(pending.length) toast('Still saving, try again in a moment'); else load(); return; }
     if(a === 'togglefilters'){ ui.filtersOpen = !ui.filtersOpen; saveUi(); render(); return; }
     if(a === 'clearfilters'){ Object.keys(ui.f).forEach(k => ui.f[k] = []); ui.q = ''; saveUi(); render(); return; }
@@ -873,7 +995,7 @@ app.addEventListener('change', e => {
 let searchTimer;
 app.addEventListener('input', e => { if(e.target.id === 'search'){ ui.q = e.target.value; clearTimeout(searchTimer); searchTimer = setTimeout(() => { saveUi(); render(); }, 150); } });
 document.addEventListener('keydown', e => {
-  if(e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && !document.querySelector('.overlay')){ e.preventDefault(); document.getElementById('qa')?.focus(); }
+  if(e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && !document.querySelector('.overlay')){ e.preventDefault(); openAdd(); }
   if(e.key === 'Escape' && openMenu){ openMenu = null; render(); }
 });
 function toggleSel(id){ selected.has(id) ? selected.delete(id) : selected.add(id); render(); }
