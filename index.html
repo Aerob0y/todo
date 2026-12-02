@@ -115,6 +115,21 @@ main{padding:12px 16px 120px}
 .parkbox .k,.rscard .k{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:6px}
 .parkbox .chiprow button.c{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:5px 11px;font-size:13px}
 .parkbox input[type=date]{border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:13px;background:var(--panel)}
+.home{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(300px,1fr);gap:22px;align-items:start}
+.hmain{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:18px;align-items:start}
+.hsec.wide{grid-column:1/-1}
+.hside{display:flex;flex-direction:column;gap:18px}
+.hsec .ghead{cursor:pointer;user-select:none}.hh .hnote{font-weight:500;text-transform:none;letter-spacing:0;margin-left:auto;font-size:12px}
+.more{border:0;background:none;color:var(--accent);font-weight:600;font-size:13px;padding:6px 4px}
+.lbox{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.lrow{display:flex;justify-content:space-between;padding:10px 12px;border-top:1px solid var(--line);cursor:pointer}.lrow:first-child{border-top:0}.lrow:hover{background:var(--soft)}
+.lrow .c{color:var(--muted);font-size:13px}
+.lbox .list{border:0;border-radius:0;box-shadow:none;border-top:1px solid var(--line)}
+.thoughtadd{width:100%;border:1px dashed var(--line);border-radius:8px;padding:8px 10px;background:var(--panel);margin-bottom:8px}
+@media (max-width:1000px){.home{grid-template-columns:1fr}.hmain{grid-template-columns:1fr}}
+.p-purple{background:#efedff;color:#5b4bc4}
+@media (prefers-color-scheme:dark){.p-purple{background:#2a2645;color:#b3a9ff}}
+.aibox{margin-top:8px;padding:8px 10px;border-radius:8px;background:var(--bg);border:1px solid var(--line);font-size:13px}
 .rscard{background:var(--amber-bg);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;margin-bottom:16px}
 .rscard .title{font-size:16px;font-weight:600}
 .banner{display:flex;gap:12px;align-items:center;justify-content:space-between;background:var(--blue-bg);border-radius:var(--radius);padding:10px 14px;margin-bottom:16px}
@@ -294,6 +309,7 @@ function httpErr(status, text){ const e = new Error('GitHub ' + status + ': ' + 
 let data = null, sha = null, pending = [], saving = false, saveTimer = null, status = '', statusErr = false, lastLoad = 0;
 const ui = Object.assign({tab:'tasks', f:{}, q:'', groupBy:'time', sortBy:'urgency', layout:'list', filtersOpen:false, collection:''}, LS.get('ui', {}));
 if(ui.v !== 2){ ui.groupBy = 'none'; ui.sortBy = 'urgency'; ui.v = 2; }
+if(ui.v2home !== 1){ ui.tab = 'home'; ui.v2home = 1; }
 ui.f = Object.assign({company:[], priority:[], size:[], time:[], tags:[]}, ui.f || {});
 let selectMode = false, selected = new Set(), openMenu = null, expanded = new Set();
 
@@ -496,6 +512,74 @@ function letGoDue(){
 }
 let parkOpen = null;
 
+/* ===================== Home ===================== */
+const DEFAULT_HOME = [{key:'next'},{key:'high'},{key:'quick'},{key:'personal'},{key:'companies'},{key:'other'}];
+const HOME_LABELS = {next:'Next up (top 5)', high:'High priority', quick:'Quick wins (size S)', personal:'Personal', companies:'One section per company', other:'Everything else'};
+const homeCfg = () => (data.settings.home && data.settings.home.length ? data.settings.home : DEFAULT_HOME);
+function homeSections(){
+  const S = data.settings, out = [];
+  homeCfg().forEach(c => {
+    if(c.on === false) return;
+    if(c.key === 'next') out.push({key:'next', name:'Next up', note:'highest score right now', top:5, test:() => true});
+    else if(c.key === 'high') out.push({key:'high', name:'High priority', test:i => i.priority === 'high'});
+    else if(c.key === 'quick') out.push({key:'quick', name:'Quick wins', note:'size S', test:i => i.size === 'S'});
+    else if(c.key === 'personal') out.push({key:'personal', name:'Personal', test:i => i.company === 'Personal'});
+    else if(c.key === 'companies') S.companies.filter(x => x !== 'Personal').forEach(co => out.push({key:'co:'+co, name:co, test:i => i.company === co}));
+    else if(c.key === 'other') out.push({key:'other', name:'Everything else', test:() => true});
+    else if(c.key.startsWith('view:')){ const v = S.views.find(x => x.name === c.key.slice(5)); if(v) out.push({key:c.key, name:'★ ' + v.name, test:i => matchFilters(i, v.f, v.q || '')}); }
+  });
+  return out;
+}
+function homeHtml(rs, lg){
+  let pool = data.items.filter(i => isLive(i) && !i.parent && !i.ai && (i.type === 'task' || i.type === 'reminder')).sort((a,b) => score(b) - score(a) || (a.due||'9999').localeCompare(b.due||'9999'));
+  const coll = ui.homeCollapsed || [];
+  const secs = homeSections().map(s => {
+    let got = pool.filter(s.test); if(s.top) got = got.slice(0, s.top);
+    const ids = new Set(got.map(i => i.id)); pool = pool.filter(i => !ids.has(i.id));
+    return Object.assign({items:got}, s);
+  }).filter(s => s.items.length);
+  const block = (key, title, note, count, body, extra) => {
+    const shut = coll.includes(key);
+    return `<section class="hsec${extra||''}"><div class="ghead hh" data-hs="${esc(key)}"><span>${shut?'▸':'▾'} ${esc(title)}</span><span class="c">${count}</span>${note?`<span class="hnote">${esc(note)}</span>`:''}</div>${shut ? '' : body}</section>`;
+  };
+  const listBody = (key, items, limit) => {
+    const all = homeOpen.has(key), shown = all ? items : items.slice(0, limit);
+    return `<div class="list">${shown.map(itemHtml).join('')}</div>${items.length > limit ? `<button class="more" data-hmore="${esc(key)}">${all ? 'Show fewer' : 'See all (' + items.length + ')'}</button>` : ''}`;
+  };
+  const main = secs.map(s => block(s.key, s.name, s.note, s.items.length, listBody(s.key, s.items, 5), s.key === 'next' ? ' wide' : '')).join('');
+  // side column
+  const parked = data.items.filter(i => isParked(i) && !i.done && !i.parent).sort((a,b) => ((a.park.until)||'9999').localeCompare((b.park.until)||'9999'));
+  const lists = data.settings.collections.map(c => {
+    const its = data.items.filter(i => i.type === 'list' && i.collection === c && !i.done && !i.archived);
+    const open = homeOpen.has('list:'+c);
+    return `<div class="lrow" data-hlist="${esc(c)}"><span>${open?'▾':'▸'} ${esc(c)}</span><span class="c">${its.length}</span></div>${open ? `<div class="list">${its.map(itemHtml).join('') || '<div class="hint" style="display:block;padding:8px 12px">Empty</div>'}</div>` : ''}`;
+  }).join('');
+  const thoughts = data.items.filter(i => i.type === 'thought' && isLive(i)).sort((a,b) => (b.created||'').localeCompare(a.created||''));
+  const aiq = data.items.filter(i => i.ai && isLive(i) && !i.parent).sort((a,b) => (AIST[a.aiStatus]??0) - (AIST[b.aiStatus]??0) || score(b) - score(a));
+  const side = [
+    aiq.length ? block('side:ai', 'AI tickets', 'jobs for Claude or Codex', aiq.length, listBody('side:ai', aiq, 5)) : '',
+    parked.length ? block('side:parked', 'Coming back', 'parked', parked.length, listBody('side:parked', parked, 5)) : '',
+    block('side:lists', 'Lists', '', data.items.filter(i => i.type === 'list' && isLive(i)).length, `<div class="lbox">${lists}</div>`),
+    block('side:thoughts', 'Thoughts', '', thoughts.length, `<input class="thoughtadd" placeholder="+ Capture a thought (Enter)">${listBody('side:thoughts', thoughts, 6)}`)
+  ].join('');
+  return `${rs ? resurfaceHtml(rs) : ''}
+    ${lg ? `<div class="banner"><span>${lg} item${lg>1?'s are':' is'} waiting in <b>Let go?</b> Delete or rescue ${lg>1?'them':'it'}.</span><button class="btn" data-tab="letgo">Review</button></div>` : ''}
+    <div class="home"><div class="hmain">${main || '<div class="empty">Nothing open. Add something with + Add.</div>'}</div><aside class="hside">${side}</aside></div>
+    <div class="hint" style="display:block;margin-top:14px">Each task shows once, in the first section it fits. Change the sections in ⚙ Settings.</div>`;
+}
+let homeOpen = new Set();
+const AIST = {review:0, ready:1, doing:2};
+const AILBL = {ready:'AI · ready', doing:'AI · in progress', review:'AI · needs review'};
+function aiPrompt(i){
+  const kids = kidsOf(i.id).filter(k => !k.done);
+  return `Please work on an AI ticket from my to-do list (GitHub repo ${conn.owner}/${conn.repo}, file ${conn.path}; read AGENTS.md there first).
+
+Ticket id: ${i.id}
+Title: ${i.title}
+${i.aiBrief ? 'Brief: ' + i.aiBrief + '\n' : ''}${i.notes ? 'Notes: ' + i.notes + '\n' : ''}${i.link ? 'Link: ' + i.link + '\n' : ''}${kids.length ? 'Open subtasks: ' + kids.map(k => k.title).join('; ') + '\n' : ''}
+When you start, set aiStatus to "doing". When finished, set aiStatus to "review" and write what you did (with links) in aiResult. Don't mark it done; I'll review it.`;
+}
+
 /* ===================== Quick-add parser ===================== */
 function parseQuick(text, type){
   const it = {id:uid(), type, title:'', notes:'', tags:[], created:new Date().toISOString(), done:false, archived:false, order:Date.now()};
@@ -515,6 +599,7 @@ function parseQuick(text, type){
       const c = data.settings.collections.find(x => x.toLowerCase() === name.toLowerCase());
       it.type = 'list'; if(c) it.collection = c; else { it.collection = name; newCollections.push(name); }
     }
+    else if(/^#ai$/i.test(tok)) { it.ai = true; it.aiStatus = 'ready'; }
     else if((m = tok.match(/^#(.+)$/))) { const t = m[1].toLowerCase(); if(!it.tags.includes(t)) it.tags.push(t); }
     else if((m = tok.match(/^\^(.+)$/)) && applyWhen(it, m[1])) {}
     else if((m = tok.match(/^\*(.+)$/)) && applyRepeat(it, m[1])) {}
@@ -567,6 +652,7 @@ function inTab(t, i){
   if(i.done || i.archived) return false;
   if(t === 'parked') return isParked(i) && !i.parent;
   if(t === 'letgo') return !!i.letgo && !i.parent;
+  if(t === 'ai') return !!i.ai && !i.parent && !i.letgo;
   if(!isLive(i) || i.parent) return false;
   if(t.startsWith('view:') || t === 'all') return true;
   if(t === 'tasks') return i.type === 'task';
@@ -576,18 +662,17 @@ function inTab(t, i){
   return true;
 }
 function baseItems(){ return data.items.filter(i => inTab(ui.tab, i)); }
-function visibleItems(){
-  const f = ui.f, q = ui.q.trim().toLowerCase();
-  return baseItems().filter(i => {
-    if(f.company.length && !f.company.includes(i.company || '(none)')) return false;
-    if(f.priority.length && !f.priority.includes(i.priority || '(none)')) return false;
-    if(f.size.length && !f.size.includes(i.size || '(none)')) return false;
-    if(f.time.length && !f.time.includes(bucket(i))) return false;
-    if(f.tags.length && !f.tags.every(t => (i.tags||[]).includes(t))) return false;
-    if(q && !((i.title||'') + ' ' + kidsOf(i.id).map(k=>k.title).join(' ') + ' ' + (i.notes||'') + ' ' + (i.tags||[]).join(' ') + ' ' + (i.company||'') + ' ' + (i.collection||'')).toLowerCase().includes(q)) return false;
-    return true;
-  });
+function matchFilters(i, f, q){
+  q = (q || '').trim().toLowerCase();
+  if(f.company && f.company.length && !f.company.includes(i.company || '(none)')) return false;
+  if(f.priority && f.priority.length && !f.priority.includes(i.priority || '(none)')) return false;
+  if(f.size && f.size.length && !f.size.includes(i.size || '(none)')) return false;
+  if(f.time && f.time.length && !f.time.includes(bucket(i))) return false;
+  if(f.tags && f.tags.length && !f.tags.every(t => (i.tags||[]).includes(t))) return false;
+  if(q && !((i.title||'') + ' ' + kidsOf(i.id).map(k=>k.title).join(' ') + ' ' + (i.notes||'') + ' ' + (i.tags||[]).join(' ') + ' ' + (i.company||'') + ' ' + (i.collection||'')).toLowerCase().includes(q)) return false;
+  return true;
 }
+function visibleItems(){ return baseItems().filter(i => matchFilters(i, ui.f, ui.q)); }
 function cmp(a, b){
   const s = ui.sortBy;
   const due = (x) => (x.due || '9999') + (x.time || '99');
@@ -626,12 +711,13 @@ function render(){
   if(!conn.token){ renderSetup(); return; }
   if(!data){ app.innerHTML = '<div class="empty">Loading your list…</div>'; return; }
   scoreCache = new Map();
-  const tabs = [['tasks','Tasks'],['reminders','Reminders'],['lists','Lists'],['thoughts','Thoughts'],['all','Everything'],['parked','Parked'],['letgo','Let go?'],['done','Done']];
-  const counts = {}; ['tasks','reminders','lists','thoughts','parked','letgo'].forEach(t => counts[t] = data.items.filter(i => inTab(t, i)).length);
+  const tabs = [['home','Home'],['tasks','Tasks'],['reminders','Reminders'],['lists','Lists'],['thoughts','Thoughts'],['all','Everything'],['ai','AI tickets'],['parked','Parked'],['letgo','Let go?'],['done','Done']];
+  const counts = {}; ['tasks','reminders','lists','thoughts','ai','parked','letgo'].forEach(t => counts[t] = data.items.filter(i => inTab(t, i)).length);
   if(!counts.letgo) delete counts.letgo;
+  if(!counts.ai && ui.tab !== 'ai') tabs.splice(tabs.findIndex(t => t[0] === 'ai'), 1);
   if(ui.tab === 'letgo' && data.settings.letGoReviewed !== today() && counts.letgo) setTimeout(() => mutate(d => { d.settings.letGoReviewed = today(); }, 'Reviewed Let go?'), 0);
-  const rs = (ui.tab === 'tasks' || ui.tab === 'all') ? resurfaceItem() : null;
-  const lg = (ui.tab === 'tasks' || ui.tab === 'all') ? letGoDue() : 0;
+  const rs = ['home','tasks','all'].includes(ui.tab) ? resurfaceItem() : null;
+  const lg = ['home','tasks','all'].includes(ui.tab) ? letGoDue() : 0;
   const items = visibleItems();
   const groups = groupsOf(items);
   const activeFilters = Object.values(ui.f).reduce((n,a)=>n+a.length,0);
@@ -653,6 +739,7 @@ function render(){
     </nav>
   </div></header>
   <main><div class="wrap">
+    ${ui.tab === 'home' ? homeHtml(rs, lg) : `
     <div class="bar${ui.filtersOpen?'':' collapsed'}">
       <input class="search" id="search" type="search" placeholder="Search" value="${esc(ui.q)}">
       <button class="fbtn mobileonly${activeFilters?' on':''}" data-act="togglefilters">Filters${activeFilters?' · '+activeFilters:''}</button>
@@ -683,7 +770,7 @@ function render(){
         ${k ? `<div class="ghead">${esc(k)} <span class="c">${list.length}</span></div>` : ''}
         <div class="list" data-group="${esc(k)}">${list.map(itemHtml).join('')}</div>
       </section>`).join('')}</div>`
-      : `<div class="empty">${data.items.length ? 'Nothing here. ' + (activeFilters||ui.q ? 'Try clearing filters.' : '') : 'Your list is empty. Add your first item above.'}</div>`}
+      : `<div class="empty">${data.items.length ? 'Nothing here. ' + (activeFilters||ui.q ? 'Try clearing filters.' : '') : 'Your list is empty. Add your first item above.'}</div>`}`}
   </div></main>
   <button class="fab" data-act="add" aria-label="Add">+</button>
   ${selectMode && selected.size ? selBarHtml() : ''}`;
@@ -723,8 +810,9 @@ function itemHtml(i){
   const kids = i.parent ? [] : kidsOf(i.id);
   const kd = kids.filter(k => k.done).length;
   const badges = [];
+  if(i.ai) badges.push(`<span class="pill p-purple">${esc(AILBL[i.aiStatus||'ready'] || 'AI')}</span>`);
   if(isFollowUp(i) && !i.done) badges.push(`<span class="pill p-amber">Follow up</span>`);
-  if(ui.tab === 'parked') badges.push(`<span class="pill">${i.park.until ? 'until ' + esc(fmtDue({due:i.park.until})) : 'no date'}</span>`);
+  if(isParked(i)) badges.push(`<span class="pill">${i.park.until ? 'back ' + esc(fmtDue({due:i.park.until})) : 'parked'}</span>`);
   if(kids.length) badges.push(`<span class="pill">${kd}/${kids.length}</span>`);
   const acts = [];
   if(open && !i.done){
@@ -744,6 +832,8 @@ function itemHtml(i){
         ${i.notes ? `<div class="notes full">${esc(i.notes)}</div>` : ''}
         ${i.repeat && i.history && i.history.length ? `<div class="hist" style="margin-top:4px">Done ${i.history.length}×, last ${esc(i.history[i.history.length-1])}</div>` : ''}
         ${!i.done && ui.tab !== 'done' ? `<div class="hist" style="margin-top:4px">${esc(whyText(i))}</div>` : ''}
+        ${i.ai ? `<div class="aibox">${i.aiBrief ? `<div><b>Brief for the AI:</b> ${esc(i.aiBrief)}</div>` : '<div class="hist">No brief yet. Open to add instructions for the AI.</div>'}${i.aiResult ? `<div style="margin-top:6px"><b>AI result:</b> <span style="white-space:pre-wrap">${esc(i.aiResult)}</span></div>` : ''}
+          <div class="rowacts"><button class="btn" data-act="copyai">Copy prompt</button>${i.aiStatus === 'review' ? `<button class="btn" data-act="aiaccept">Looks good · done</button><button class="btn" data-act="aiready">Send back</button>` : ''}</div></div>` : ''}
         ${!i.parent && i.type !== 'list' ? `<div class="subs">${kids.sort((a,b)=>(a.done-b.done)||cmp(a,b)).map(k => `<div class="sub${k.done?' done':''}" data-id="${k.id}"><button class="chk" data-act="done">${k.done?'✓':''}</button><span class="title" data-act="open">${esc(k.title)}</span>${k.due ? `<span class="pill">${esc(fmtDue(k))}</span>` : ''}</div>`).join('')}
           ${!i.done ? `<input class="subadd" data-pid="${i.id}" placeholder="+ Add subtask (Enter)">` : ''}</div>` : ''}
         ${parkOpen === i.id ? `<div class="parkbox"><div class="k">Park until</div><div class="chiprow">
@@ -823,6 +913,10 @@ function openEditor(id){
         <div class="f"><label>Follow up on</label><input type="date" id="e_puntil" value="${esc(it.park && it.park.until || '')}"></div>
         <div class="f"><label>Waiting on</label><input type="text" id="e_pwait" value="${esc(it.park && it.park.waiting || '')}"></div>
       </div>
+      <div class="f"><label><input type="checkbox" id="e_ai"${it.ai?' checked':''}> AI ticket · a job Claude or Codex can do</label>
+        ${it.ai ? `<textarea id="e_aibrief" placeholder="Instructions for the AI: what to do, where the files are, what done looks like" style="min-height:70px">${esc(it.aiBrief||'')}</textarea>
+        <select id="e_aistatus" style="margin-top:6px">${[['ready','Ready for AI'],['doing','AI in progress'],['review','Needs my review']].map(o=>`<option value="${o[0]}"${(it.aiStatus||'ready')===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select>
+        ${it.aiResult ? `<div class="hist" style="margin-top:6px;white-space:pre-wrap">AI result: ${esc(it.aiResult)}</div>` : ''}` : ''}</div>
       <div class="f"><label>Tags</label><input type="text" id="e_tags" value="${esc((it.tags||[]).join(', '))}" placeholder="ski-trip, house">
         <div class="tagsuggest">${tagsAll.filter(t=>!(it.tags||[]).includes(t)).slice(0,12).map(t=>`<button data-addtag="${esc(t)}">#${esc(t)}</button>`).join('')}</div></div>
       <div class="f"><label>Link</label><input type="url" id="e_link" value="${esc(it.link||'')}" placeholder="https://"></div>
@@ -850,6 +944,7 @@ function openEditor(id){
     it.link = v('e_link').value.trim() || null;
     it.notes = v('e_notes').value;
     if(v('e_parent')) it.parent = v('e_parent').value || null;
+    if(v('e_aibrief')){ it.aiBrief = v('e_aibrief').value.trim(); it.aiStatus = v('e_aistatus').value; }
     const pm = v('e_park').value, pu = v('e_puntil').value, pw = v('e_pwait').value.trim();
     if(!pm && !pu) delete it.park;
     else { it.park = {until: pm === 'nodate' ? null : (pu || addDays(today(), 7)), since: (it.park && it.park.since) || today()}; if(pw) it.park.waiting = pw; }
@@ -892,6 +987,7 @@ function openEditor(id){
     const t = e.target;
     if(t.id === 'e_rfreq'){ grab(); it.repeat = t.value ? Object.assign({interval:1, from:'due'}, it.repeat||{}, {freq:t.value}) : null; if(it.repeat && it.repeat.freq!=='week') delete it.repeat.weekdays; draw(); }
     if(t.id === 'e_due'){ grab(); draw(); }
+    if(t.id === 'e_ai'){ grab(); it.ai = t.checked; if(it.ai && !it.aiStatus) it.aiStatus = 'ready'; draw(); }
     if(t.id === 'e_company' && t.value === '__new'){ const n = prompt('New company name'); grab(); it.company = n ? n.trim() : null; if(n) draw2(); else draw(); }
     if(t.id === 'e_coll' && t.value === '__new'){ const n = prompt('New list name (e.g. Podcasts)'); grab(); it.collection = n ? n.trim() : null; draw2(); }
   });
@@ -929,6 +1025,8 @@ function openAdd(){
         <div class="sec"><div class="k">Company</div><div class="chiprow">${companies.map(c => chip('comp', c, c, st.company===c)).join('')}${chip('comp','__new','+ New',false,' newc')}</div></div>
         <div class="sec"><div class="k">Size</div><div class="chiprow">${[['S','S · <30 min'],['M','M · half day'],['L','L · multi-day']].map(z => chip('size', z[0], z[1], st.size===z[0])).join('')}</div></div>
         <div class="sec"><div class="k">Tags</div><div class="chiprow">${tags.map(t => chip('tag', t, '#'+t, st.tags.includes(t))).join('')}<input class="newtag" id="a_newtag" placeholder="+ new tag"></div></div>
+        <div class="sec"><div class="k">AI</div><div class="chiprow">${chip('ai', '1', 'AI ticket · Claude or Codex can do this', st.ai)}</div></div>
+        ${st.ai ? `<div class="sec"><div class="k">Brief for the AI</div><textarea id="a_aibrief" style="width:100%;min-height:60px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)" placeholder="What to do, where the files are, what done looks like">${esc(st.aiBrief||'')}</textarea></div>` : ''}
         <div class="sec"><div class="k">Repeat</div><div class="chiprow">${[['','Never'],['day','Daily'],['week','Weekly'],['month','Monthly'],['year','Yearly']].map(r => chip('rep', r[0], r[1], st.repeat===r[0])).join('')}</div></div>
         <div class="sec"><div class="k">Notes</div><textarea id="a_notes" style="width:100%;min-height:60px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)">${esc(st.notes)}</textarea></div>
         <div class="actions">
@@ -940,6 +1038,7 @@ function openAdd(){
   };
   const grab = () => {
     const q = id => ov.querySelector('#'+id);
+    if(q('a_aibrief')) st.aiBrief = q('a_aibrief').value;
     st.title = q('a_title').value; st.due = q('a_due').value; st.time = q('a_time').value; st.notes = q('a_notes').value;
     const nt = q('a_newtag').value.split(/[,\s]+/).map(x=>x.replace(/^#/,'').trim().toLowerCase()).filter(Boolean);
     nt.forEach(t => { if(!st.tags.includes(t)) st.tags.push(t); });
@@ -966,6 +1065,7 @@ function openAdd(){
     if(st.time && !it.time){ it.time = st.time; if(!it.due && !it.when) it.due = today(); }
     if(!it.repeat && st.repeat){ it.repeat = {freq:st.repeat, interval:1, from:'due'}; if(!it.due){ it.due = today(); it.when = null; } }
     if(st.notes.trim()) it.notes = st.notes;
+    if(st.ai || it.ai){ it.ai = true; it.aiStatus = 'ready'; if((st.aiBrief||'').trim()) it.aiBrief = st.aiBrief.trim(); }
     const addCo = newCompanies.concat(it.company && !data.settings.companies.includes(it.company) ? [it.company] : []);
     const addCol = newCollections.concat(it.collection && !data.settings.collections.includes(it.collection) ? [it.collection] : []);
     mutate(d => { if(!d.items.some(x=>x.id===it.id)) d.items.push(JSON.parse(JSON.stringify(it)));
@@ -988,6 +1088,7 @@ function openAdd(){
     if(b.dataset.prio != null) toggle('priority', b.dataset.prio);
     if(b.dataset.size != null) toggle('size', b.dataset.size);
     if(b.dataset.rep != null) st.repeat = b.dataset.rep;
+    if(b.dataset.ai != null) st.ai = !st.ai;
     if(b.dataset.tag != null){ const t = b.dataset.tag; st.tags = st.tags.includes(t) ? st.tags.filter(x=>x!==t) : st.tags.concat([t]); }
     if(b.dataset.comp != null){
       if(b.dataset.comp === '__new'){ const n = (prompt('New company name')||'').trim(); if(n){ if(!data.settings.companies.includes(n) && !st.newCompanies.includes(n)) st.newCompanies.push(n); st.company = n; } }
@@ -1018,7 +1119,7 @@ app.addEventListener('touchend', e => {
   const dx = e.changedTouches[0].clientX - sw.x, dy = e.changedTouches[0].clientY - sw.y;
   const s = sw; sw = null;
   if(Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.8 || Date.now() - s.t > 700) return;
-  const order = ['tasks','reminders','lists','thoughts','all','parked','letgo','done'].concat(data.settings.views.map((v,ix)=>'view:'+ix));
+  const order = ['home','tasks','reminders','lists','thoughts','all','ai','parked','letgo','done'].concat(data.settings.views.map((v,ix)=>'view:'+ix));
   const i = order.indexOf(ui.tab); const j = i + (dx < 0 ? 1 : -1);
   if(i < 0 || j < 0 || j >= order.length) return;
   const btn = app.querySelector(`[data-tab="${order[j]}"]`); if(btn) btn.click();
@@ -1042,6 +1143,10 @@ function openSettings(){
         <button class="btn" data-s="addcoll">+ Add</button></div>
       <h3>Tags</h3>
       <div class="chips">${tags.length ? tags.map(t=>`<span class="chipedit">#${esc(t)} <span class="lbl">${count(t)}</span><button data-s="rentag" data-t="${esc(t)}" title="Rename or merge">✎</button><button data-s="deltag" data-t="${esc(t)}" title="Remove from all items">✕</button></span>`).join('') : '<span class="lbl">Tags appear here once you use them. Rename one to an existing name to merge them.</span>'}</div>
+      <h3>Home sections</h3>
+      <div class="hcfg">${homeCfg().map((c,ix) => `<div class="chipedit" style="justify-content:space-between"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-s="homeon" data-ix="${ix}"${c.on===false?'':' checked'}> ${esc(HOME_LABELS[c.key] || ('★ ' + c.key.slice(5)))}</label><span>${ix>0?`<button data-s="homeup" data-ix="${ix}" title="Move up">↑</button>`:''}${c.key.startsWith('view:')?`<button data-s="homedel" data-ix="${ix}" title="Remove">✕</button>`:''}</span></div>`).join('')}
+        ${data.settings.views.filter(v => !homeCfg().some(c => c.key === 'view:' + v.name)).length ? `<select data-s="homeadd" style="margin-top:6px;padding:6px;border-radius:8px;border:1px solid var(--line);background:var(--bg)"><option value="">+ Add a saved view as a section…</option>${data.settings.views.filter(v => !homeCfg().some(c => c.key === 'view:' + v.name)).map(v => `<option>${esc(v.name)}</option>`).join('')}</select>` : '<div class="lbl" style="margin-top:6px">Save a view from any tab to add it here as a section.</div>'}
+        <div class="lbl" style="margin-top:6px">Tasks show once, in the first section they fit, so order matters.</div></div>
       <h3>Saved views</h3>
       <div class="chips">${data.settings.views.length ? data.settings.views.map((v,ix)=>`<span class="chipedit">★ ${esc(v.name)}<button data-s="renview" data-ix="${ix}">✎</button><button data-s="delview" data-ix="${ix}">✕</button></span>`).join('') : '<span class="lbl">Use “★ Save view” on the filter bar to keep a set of filters as a tab.</span>'}</div>
       <h3>Connection</h3>
@@ -1065,6 +1170,9 @@ function openSettings(){
     const a = b.dataset.s, ix = +b.dataset.ix, t = b.dataset.t;
     const S = data.settings;
     if(a === 'close'){ ov.remove(); return; }
+    if(a === 'homeup'){ const c = JSON.parse(JSON.stringify(homeCfg())); [c[ix-1], c[ix]] = [c[ix], c[ix-1]]; mutate(d => { d.settings.home = c; }, 'Reorder Home'); draw(); return; }
+    if(a === 'homedel'){ const c = JSON.parse(JSON.stringify(homeCfg())); c.splice(ix,1); mutate(d => { d.settings.home = c; }, 'Remove Home section'); draw(); return; }
+    if(a === 'homeon' || a === 'homeadd') return;
     if(a === 'addcomp'){ const n = (prompt('Company name')||'').trim(); if(n && !S.companies.includes(n)) mutate(d => { if(!d.settings.companies.includes(n)) d.settings.companies.push(n); }, 'Add company ' + n); }
     if(a === 'rencomp'){ const o = S.companies[ix]; const n = (prompt('Rename company', o)||'').trim(); if(n && n !== o) mutate(d => { const k = d.settings.companies.indexOf(o); if(k>=0) d.settings.companies[k] = n; d.settings.companies = [...new Set(d.settings.companies)]; renameEverywhere('company', o, n)(d); }, 'Rename company ' + o + ' → ' + n); }
     if(a === 'upcomp' && ix > 0){ const o = S.companies[ix]; mutate(d => { const k = d.settings.companies.indexOf(o); if(k>0){ d.settings.companies.splice(k,1); d.settings.companies.splice(k-1,0,o);} }, 'Reorder companies'); }
@@ -1079,6 +1187,12 @@ function openSettings(){
     if(a === 'signout'){ if(confirm('Forget the token on this device?')){ conn.token = ''; LS.set('conn', conn); LS.del('cache'); data = null; ov.remove(); render(); return; } }
     if(a === 'export'){ const blob = new Blob([JSON.stringify(data, null, 1)], {type:'application/json'}); const u = URL.createObjectURL(blob); const l = document.createElement('a'); l.href = u; l.download = 'tasks-' + today() + '.json'; l.click(); setTimeout(()=>URL.revokeObjectURL(u), 1000); return; }
     draw();
+  });
+  ov.addEventListener('change', e => {
+    const t = e.target, a = t.dataset.s; if(!a) return;
+    const c = JSON.parse(JSON.stringify(homeCfg()));
+    if(a === 'homeon'){ c[+t.dataset.ix].on = t.checked; mutate(d => { d.settings.home = c; }, 'Home sections'); draw(); }
+    if(a === 'homeadd' && t.value){ c.push({key:'view:' + t.value}); mutate(d => { d.settings.home = c; }, 'Add Home section'); draw(); }
   });
   ov.addEventListener('submit', e => {
     e.preventDefault(); const f = new FormData(e.target);
@@ -1122,6 +1236,12 @@ app.addEventListener('click', e => {
   if(tab){ ui.tab = tab.dataset.tab; selected.clear();
     if(ui.tab.startsWith('view:')){ const v = data.settings.views[+ui.tab.slice(5)]; if(v){ ui.f = JSON.parse(JSON.stringify(v.f)); ui.q = v.q||''; ui.groupBy = v.groupBy||ui.groupBy; ui.sortBy = v.sortBy||ui.sortBy; ui.layout = v.layout||ui.layout; } }
     saveUi(); render(); return; }
+  const hs = e.target.closest('[data-hs]');
+  if(hs){ const k = hs.dataset.hs, c = ui.homeCollapsed || []; ui.homeCollapsed = c.includes(k) ? c.filter(x=>x!==k) : c.concat([k]); saveUi(); render(); return; }
+  const hm = e.target.closest('[data-hmore]');
+  if(hm){ const k = hm.dataset.hmore; homeOpen.has(k) ? homeOpen.delete(k) : homeOpen.add(k); render(); return; }
+  const hl = e.target.closest('[data-hlist]');
+  if(hl){ const k = 'list:' + hl.dataset.hlist; homeOpen.has(k) ? homeOpen.delete(k) : homeOpen.add(k); render(); return; }
   const rsb = e.target.closest('[data-rs]');
   if(rsb){ const id = rsb.closest('.rscard').dataset.id, a = rsb.dataset.rs;
     if(a === 'open'){ openEditor(id); return; }
@@ -1139,6 +1259,9 @@ app.addEventListener('click', e => {
   if(btn){
     const a = btn.dataset.act;
     if(a === 'up'){ nudge(row.dataset.id, 1); return; }
+    if(a === 'copyai'){ const txt = aiPrompt(byId(row.dataset.id)); (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast('Prompt copied · paste it into Claude or Codex'), () => { prompt('Copy this prompt', txt); }); return; }
+    if(a === 'aiaccept'){ const id = row.dataset.id; mutate(d => { const x = d.items.find(i=>i.id===id); if(x){ x.aiStatus = 'accepted'; } }, 'Accept AI work'); completeItem(id); return; }
+    if(a === 'aiready'){ const id = row.dataset.id; const n = prompt('What should the AI change? (added to the brief)') || ''; mutate(d => { const x = d.items.find(i=>i.id===id); if(x){ x.aiStatus = 'ready'; if(n) x.aiBrief = (x.aiBrief ? x.aiBrief + '\n' : '') + 'Feedback: ' + n; } }, 'Send back to AI'); return; }
     if(a === 'down'){ nudge(row.dataset.id, -1); return; }
     if(a === 'park'){ parkOpen = parkOpen === row.dataset.id ? null : row.dataset.id; render(); return; }
     if(a === 'unpark'){ unpark(row.dataset.id); return; }
@@ -1175,6 +1298,10 @@ app.addEventListener('change', e => {
   if(t.classList.contains('parkdate') && t.value){ const row = t.closest('.item'); parkItem(row.dataset.id, t.value, row.querySelector('.pwait')?.value.trim()); }
 });
 app.addEventListener('keydown', e => {
+  if(e.target.classList.contains('thoughtadd') && e.key === 'Enter'){ e.preventDefault(); const v = e.target.value.trim(); if(!v) return; e.target.value = '';
+    const {it, newCompanies} = parseQuick(v, 'thought'); it.type = 'thought';
+    mutate(d => { if(!d.items.some(x=>x.id===it.id)) d.items.push(JSON.parse(JSON.stringify(it))); newCompanies.forEach(c => { if(!d.settings.companies.includes(c)) d.settings.companies.push(c); }); }, 'Add thought: ' + it.title);
+    setTimeout(() => app.querySelector('.thoughtadd')?.focus(), 0); return; }
   if(e.target.classList.contains('subadd') && e.key === 'Enter'){ e.preventDefault(); const pid = e.target.dataset.pid, v = e.target.value; e.target.value = '';
     addSubtask(pid, v); setTimeout(() => app.querySelector(`.subadd[data-pid="${pid}"]`)?.focus(), 0); }
 });
