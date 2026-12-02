@@ -115,6 +115,11 @@ main{padding:12px 16px 120px}
 .parkbox .k,.rscard .k{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:6px}
 .parkbox .chiprow button.c{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:5px 11px;font-size:13px}
 .parkbox input[type=date]{border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:13px;background:var(--panel)}
+.p-thin{background:none;border:1px dashed var(--muted);color:var(--muted)}
+.fixbox{margin-top:8px;padding:8px 10px;border:1px dashed var(--line);border-radius:8px}
+.fixbox .k{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:6px}
+.fixbox .chiprow button.c{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:4px 10px;font-size:12px}
+.ndcard{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px dashed var(--muted);border-radius:var(--radius);padding:10px 12px;font-size:14px}
 .hsec{--sc:var(--accent)}
 .hsec .ghead{color:var(--sc);background:color-mix(in srgb,var(--sc) 11%,transparent);border-radius:8px;padding:6px 10px;margin:0 0 8px}
 .hsec .ghead .c{color:var(--sc);opacity:.8}
@@ -566,9 +571,11 @@ function homeHtml(rs, lg){
   }).join('');
   const thoughts = data.items.filter(i => i.type === 'thought' && isLive(i)).sort((a,b) => (b.created||'').localeCompare(a.created||''));
   const aiq = data.items.filter(i => i.ai && isLive(i) && !i.parent).sort((a,b) => (AIST[a.aiStatus]??0) - (AIST[b.aiStatus]??0) || score(b) - score(a));
+  const nd = data.items.filter(i => isLive(i) && needsDetail(i));
   const side = [
     aiq.length ? block('side:ai', 'AI tickets', 'jobs for Claude or Codex', aiq.length, listBody('side:ai', aiq, 5)) : '',
     parked.length ? block('side:parked', 'Coming back', 'parked', parked.length, listBody('side:parked', parked, 5)) : '',
+    nd.length ? `<div class="ndcard"><span><b>${nd.length}</b> item${nd.length>1?'s need':' needs'} more detail</span><button class="btn" data-act="gofix">Fill in</button></div>` : '',
     block('side:lists', 'Lists', '', data.items.filter(i => i.type === 'list' && isLive(i)).length, `<div class="lbox">${lists}</div>`),
     block('side:thoughts', 'Thoughts', '', thoughts.length, `<input class="thoughtadd" placeholder="+ Capture a thought (Enter)">${listBody('side:thoughts', thoughts, 6)}`)
   ].join('');
@@ -578,6 +585,17 @@ function homeHtml(rs, lg){
     <div class="hint" style="display:block;margin-top:14px">Each task shows once, in the first section it fits. Change the sections in ⚙ Settings.</div>`;
 }
 let homeOpen = new Set();
+function missingDetail(i){
+  if(i.done || i.parent || !(i.type === 'task' || i.type === 'reminder')) return [];
+  const m = [];
+  if(!i.due && !i.when && !(i.park && i.park.until)) m.push('time');
+  if(!i.priority) m.push('priority');
+  if(!i.size && i.type === 'task') m.push('size');
+  if(!i.company) m.push('company');
+  if(!(i.notes || '').trim() && !i.link && !(i.park && i.park.waiting) && !(i.aiBrief || '').trim() && !kidsOf(i.id).length) m.push('description');
+  return m;
+}
+const needsDetail = i => missingDetail(i).length >= 2;
 const PALETTE = ['#1f8a70','#2563a8','#be185d','#7c3aed','#0e7490','#4d7c0f','#a16207','#475569','#c2410c'];
 function coColor(c){ if(!c) return null; const m = data.settings.companyColors || {}; if(m[c]) return m[c]; const ix = data.settings.companies.indexOf(c); return PALETTE[(ix < 0 ? c.length : ix) % PALETTE.length]; }
 const SECCOL = {next:'#1f6f5c', high:'#dc2626', quick:'#16a34a', other:'#78716c', 'side:ai':'#6d5bd0', 'side:parked':'#d97706', 'side:lists':'#2563a8', 'side:thoughts':'#0891b2'};
@@ -686,7 +704,7 @@ function matchFilters(i, f, q){
   if(q && !((i.title||'') + ' ' + kidsOf(i.id).map(k=>k.title).join(' ') + ' ' + (i.notes||'') + ' ' + (i.tags||[]).join(' ') + ' ' + (i.company||'') + ' ' + (i.collection||'')).toLowerCase().includes(q)) return false;
   return true;
 }
-function visibleItems(){ return baseItems().filter(i => matchFilters(i, ui.f, ui.q)); }
+function visibleItems(){ return baseItems().filter(i => matchFilters(i, ui.f, ui.q) && (!ui.needsDetail || needsDetail(i))); }
 function cmp(a, b){
   const s = ui.sortBy;
   const due = (x) => (x.due || '9999') + (x.time || '99');
@@ -764,6 +782,7 @@ function render(){
         ${filterBtn('priority','Priority', PRIOS.concat([['(none)','No priority']]))}
         ${filterBtn('size','Size', [['S','S'],['M','M'],['L','L'],['(none)','No size']])}
         ${filterBtn('tags','Tags', allTags().map(t=>[t,'#'+t]))}
+        <button class="fbtn${ui.needsDetail?' on':''}" data-act="needsdetail" title="Items missing time, priority, size, company or description">Needs detail${ui.needsDetail ? '' : ' · ' + baseItems().filter(needsDetail).length}</button>
         ${activeFilters || ui.q ? `<button class="fbtn" data-act="clearfilters">Clear</button>` : ''}
         <span class="grow"></span>
         <span class="lbl">Group</span>
@@ -824,6 +843,7 @@ function itemHtml(i){
   const kids = i.parent ? [] : kidsOf(i.id);
   const kd = kids.filter(k => k.done).length;
   const badges = [];
+  if(needsDetail(i)) badges.push(`<span class="pill p-thin" title="Missing ${esc(missingDetail(i).join(', '))}">needs detail</span>`);
   if(i.ai) badges.push(`<span class="pill p-purple">${esc(AILBL[i.aiStatus||'ready'] || 'AI')}</span>`);
   if(isFollowUp(i) && !i.done) badges.push(`<span class="pill p-amber">Follow up</span>`);
   if(isParked(i)) badges.push(`<span class="pill">${i.park.until ? 'back ' + esc(fmtDue({due:i.park.until})) : 'parked'}</span>`);
@@ -846,6 +866,12 @@ function itemHtml(i){
         ${i.notes ? `<div class="notes full">${esc(i.notes)}</div>` : ''}
         ${i.repeat && i.history && i.history.length ? `<div class="hist" style="margin-top:4px">Done ${i.history.length}×, last ${esc(i.history[i.history.length-1])}</div>` : ''}
         ${!i.done && ui.tab !== 'done' ? `<div class="hist" style="margin-top:4px">${esc(whyText(i))}</div>` : ''}
+        ${(() => { const m = missingDetail(i); if(!m.length) return ''; const q = [];
+          if(m.includes('time')) q.push(['when:today','Today'],['when:This week','This week'],['when:Soon','Soon'],['when:Someday','Someday']);
+          if(m.includes('priority')) q.push(['prio:high','High'],['prio:med','Medium'],['prio:low','Low']);
+          if(m.includes('size')) q.push(['size:S','S'],['size:M','M'],['size:L','L']);
+          if(m.includes('company')) data.settings.companies.forEach(c => q.push(['co:' + c, c]));
+          return `<div class="fixbox"><div class="k">Missing: ${esc(m.join(', '))}</div><div class="chiprow">${q.map(x => `<button class="c" data-qf="${esc(x[0])}">${esc(x[1])}</button>`).join('')}${m.includes('description') ? `<button class="c" data-act="open">+ Description</button>` : ''}</div></div>`; })()}
         ${i.ai ? `<div class="aibox">${i.aiBrief ? `<div><b>Brief for the AI:</b> ${esc(i.aiBrief)}</div>` : '<div class="hist">No brief yet. Open to add instructions for the AI.</div>'}${i.aiResult ? `<div style="margin-top:6px"><b>AI result:</b> <span style="white-space:pre-wrap">${esc(i.aiResult)}</span></div>` : ''}
           <div class="rowacts"><button class="btn" data-act="copyai">Copy prompt</button>${i.aiStatus === 'review' ? `<button class="btn" data-act="aiaccept">Looks good · done</button><button class="btn" data-act="aiready">Send back</button>` : ''}</div></div>` : ''}
         ${!i.parent && i.type !== 'list' ? `<div class="subs">${kids.sort((a,b)=>(a.done-b.done)||cmp(a,b)).map(k => `<div class="sub${k.done?' done':''}" data-id="${k.id}"><button class="chk" data-act="done">${k.done?'✓':''}</button><span class="title" data-act="open">${esc(k.title)}</span>${k.due ? `<span class="pill">${esc(fmtDue(k))}</span>` : ''}</div>`).join('')}
@@ -1266,6 +1292,12 @@ app.addEventListener('click', e => {
     if(a === 'done') completeItem(id);
     if(a === 'delete') deleteItems([id]);
     return; }
+  const qf = e.target.closest('[data-qf]');
+  if(qf){ const id = qf.closest('.item').dataset.id, [k, ...rest] = qf.dataset.qf.split(':'), v = rest.join(':');
+    mutate(d => { const x = d.items.find(i => i.id === id); if(!x) return; x.touched = nowIso();
+      if(k === 'when'){ if(v === 'today') x.due = today(); else x.when = v; }
+      if(k === 'prio') x.priority = v; if(k === 'size') x.size = v; if(k === 'co') x.company = v; }, 'Add detail: ' + byId(id).title);
+    return; }
   const pk = e.target.closest('[data-park]');
   if(pk){ const row = pk.closest('.item'), id = row.dataset.id, w = row.querySelector('.pwait')?.value.trim();
     const v = pk.dataset.park; parkItem(id, v === 'none' ? null : addDays(today(), +v), w); return; }
@@ -1274,6 +1306,8 @@ app.addEventListener('click', e => {
   if(btn){
     const a = btn.dataset.act;
     if(a === 'up'){ nudge(row.dataset.id, 1); return; }
+    if(a === 'gofix'){ ui.tab = 'all'; ui.needsDetail = true; saveUi(); render(); window.scrollTo(0,0); return; }
+    if(a === 'needsdetail'){ ui.needsDetail = !ui.needsDetail; saveUi(); render(); return; }
     if(a === 'copyai'){ const txt = aiPrompt(byId(row.dataset.id)); (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast('Prompt copied · paste it into Claude or Codex'), () => { prompt('Copy this prompt', txt); }); return; }
     if(a === 'aiaccept'){ const id = row.dataset.id; mutate(d => { const x = d.items.find(i=>i.id===id); if(x){ x.aiStatus = 'accepted'; } }, 'Accept AI work'); completeItem(id); return; }
     if(a === 'aiready'){ const id = row.dataset.id; const n = prompt('What should the AI change? (added to the brief)') || ''; mutate(d => { const x = d.items.find(i=>i.id===id); if(x){ x.aiStatus = 'ready'; if(n) x.aiBrief = (x.aiBrief ? x.aiBrief + '\n' : '') + 'Feedback: ' + n; } }, 'Send back to AI'); return; }
