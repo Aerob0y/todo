@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>My list</title>
+<meta name="theme-color" content="#1f6f5c">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+:root{
+  --bg:#f6f5f2;--panel:#fff;--ink:#1d1d1b;--muted:#6b6a66;--line:#e4e2dc;--soft:#efede8;
+  --accent:#1f6f5c;--accent-ink:#fff;
+  --red:#c2410c;--red-bg:#fde8e1;--amber:#b45309;--amber-bg:#fdf0d9;--blue:#2563a8;--blue-bg:#e3eefa;
+  --green:#2f7a3d;--green-bg:#e3f2e5;--grey-bg:#ecebe7;
+  --radius:10px;--shadow:0 1px 2px rgba(0,0,0,.06),0 2px 8px rgba(0,0,0,.04);
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#161715;--panel:#1f201e;--ink:#ecebe6;--muted:#a09e97;--line:#33342f;--soft:#292a27;
+  --accent:#5fb39b;--accent-ink:#10201b;
+  --red:#f0896a;--red-bg:#3a2119;--amber:#e5b05c;--amber-bg:#372b16;--blue:#7fb2e8;--blue-bg:#1b2a3b;
+  --green:#7cc58a;--green-bg:#1c2f20;--grey-bg:#2c2d29;--shadow:none;
+}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.hidden{display:none!important}
+header{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 16px 0}
+.wrap{max-width:1100px;margin:0 auto}
+.toprow{display:flex;gap:8px;align-items:center}
+.brand{font-weight:650;font-size:17px;margin-right:4px;white-space:nowrap}
+.status{font-size:12px;color:var(--muted);margin-left:auto;white-space:nowrap}
+.status.err{color:var(--red)}
+.iconbtn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 10px;line-height:1}
+.iconbtn:hover{background:var(--soft)}
+.qa{display:flex;gap:6px;margin-top:10px}
+.qa input{flex:1;min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:var(--radius);background:var(--panel)}
+.qa select{border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);padding:0 8px}
+.qa button{border:0;background:var(--accent);color:var(--accent-ink);border-radius:var(--radius);padding:0 16px;font-weight:600}
+.hint{font-size:12px;color:var(--muted);margin:4px 2px 0}
+.hint code{background:var(--soft);padding:0 4px;border-radius:4px}
+.tabs{display:flex;gap:2px;overflow-x:auto;margin-top:8px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{border:0;background:none;padding:8px 12px;border-bottom:2px solid transparent;color:var(--muted);white-space:nowrap}
+.tab.on{color:var(--ink);border-color:var(--accent);font-weight:600}
+.tab .n{font-size:11px;background:var(--soft);border-radius:9px;padding:1px 6px;margin-left:4px}
+.tab.saved{font-style:italic}
+.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:10px 0}
+.bar .grow{flex:1}
+.fbtn{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:5px 10px;font-size:13px;position:relative;white-space:nowrap}
+.fbtn.on{border-color:var(--accent);background:var(--accent);color:var(--accent-ink)}
+.search{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:5px 12px;font-size:13px;width:160px}
+.bar select{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:5px 8px;font-size:13px}
+.lbl{font-size:12px;color:var(--muted)}
+.fwrap{display:contents}
+.fbox{position:relative;display:inline-block}
+.menu{position:absolute;top:calc(100% + 4px);left:0;z-index:30;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.15);padding:6px;min-width:170px;max-height:320px;overflow:auto;text-align:left;color:var(--ink)}
+.menu label{display:flex;gap:8px;align-items:center;padding:6px 8px;border-radius:6px;font-size:14px;cursor:pointer}
+.menu label:hover{background:var(--soft)}
+main{padding:12px 16px 120px}
+.group{margin-bottom:18px}
+.ghead{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:650;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:6px 2px}
+.ghead .c{font-weight:500}
+.list{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+.item{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-top:1px solid var(--line);cursor:pointer;background:var(--panel)}
+.item:first-child{border-top:0}
+.item:hover{background:var(--soft)}
+.item.sel{background:var(--blue-bg)}
+.item.drag{opacity:.4}
+.item.over{box-shadow:inset 0 2px 0 var(--accent)}
+.chk{flex:none;width:20px;height:20px;border:2px solid var(--muted);border-radius:50%;background:none;margin-top:1px;padding:0;display:grid;place-items:center}
+.chk:hover{border-color:var(--accent)}
+.chk.done{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.chk.sq{border-radius:5px}
+.body{flex:1;min-width:0}
+.title{word-wrap:break-word}
+.done .title{text-decoration:line-through;color:var(--muted)}
+.meta{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.pill{font-size:12px;border-radius:6px;padding:1px 7px;background:var(--grey-bg);color:var(--muted);white-space:nowrap}
+.p-red{background:var(--red-bg);color:var(--red)}
+.p-amber{background:var(--amber-bg);color:var(--amber)}
+.p-blue{background:var(--blue-bg);color:var(--blue)}
+.p-green{background:var(--green-bg);color:var(--green)}
+.p-tag{background:none;border:1px solid var(--line)}
+.item{position:relative}.prio{position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:0 2px 2px 0}
+.prio.high{background:var(--red)}.prio.med{background:var(--amber)}.prio.low{background:var(--blue);opacity:.5}
+.notes{font-size:13px;color:var(--muted);margin-top:2px;white-space:pre-wrap;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.empty{text-align:center;color:var(--muted);padding:40px 10px}
+.board{display:flex;gap:12px;overflow-x:auto;align-items:flex-start;padding-bottom:10px}
+.board .group{flex:0 0 280px;margin:0}
+.selbar{position:fixed;left:50%;transform:translateX(-50%);bottom:16px;z-index:40;background:var(--ink);color:var(--bg);border-radius:12px;padding:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;box-shadow:0 6px 24px rgba(0,0,0,.25);max-width:calc(100% - 24px)}
+.selbar button,.selbar select{background:transparent;color:var(--bg);border:1px solid rgba(127,127,127,.5);border-radius:8px;padding:5px 9px;font-size:13px}
+.selbar select option{color:#000}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:16px;z-index:50;background:var(--ink);color:var(--bg);border-radius:10px;padding:10px 14px;display:flex;gap:14px;align-items:center;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+.toast button{background:none;border:0;color:var(--accent);font-weight:700}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:60;display:flex;justify-content:flex-end}
+.drawer{width:min(460px,100%);height:100%;background:var(--panel);overflow:auto;padding:18px;box-shadow:-8px 0 30px rgba(0,0,0,.2)}
+.modal{margin:auto;width:min(560px,calc(100% - 24px));max-height:calc(100% - 40px);background:var(--panel);border-radius:14px;overflow:auto;padding:20px}
+.f{margin-bottom:12px}
+.f>label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px;font-weight:600}
+.f input[type=text],.f input[type=url],.f input[type=password],.f input[type=date],.f input[type=time],.f input[type=number],.f select,.f textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.f textarea{min-height:90px;resize:vertical}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.seg{display:flex;flex-wrap:wrap;gap:4px}
+.seg button{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:6px 10px;font-size:13px}
+.seg button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.btn{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:8px 14px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.btn.danger{color:var(--red)}
+.drawer h2,.modal h2{margin:0 0 14px;font-size:18px}
+.modal h3{font-size:14px;margin:18px 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chipedit{display:flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:8px;padding:3px 4px 3px 8px;font-size:13px}
+.chipedit button{border:0;background:none;color:var(--muted);padding:2px 5px}
+.tagsuggest{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.tagsuggest button{border:1px dashed var(--line);background:none;border-radius:6px;font-size:12px;padding:1px 7px;color:var(--muted)}
+.hist{font-size:12px;color:var(--muted)}
+.setup{max-width:520px;margin:40px auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:24px}
+.setup p{color:var(--muted)}
+.mobileonly{display:none}
+@media (max-width:700px){
+  header{padding:8px 12px 0}
+  main{padding:10px 12px 120px}
+  .hint{display:none}
+  .mobileonly{display:inline-block}
+  .bar.collapsed .fwrap{display:none}
+  .search{width:100%;order:-1}
+  .board{display:block}.board .group{margin-bottom:18px}
+  .item{padding:12px}
+  .qa select{max-width:90px}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+"use strict";
+/* ===================== Config & storage ===================== */
+const LS = {
+  get(k, d){ try{ const v = localStorage.getItem('todo.'+k); return v==null? d : JSON.parse(v);}catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem('todo.'+k, JSON.stringify(v)); }catch(e){} },
+  del(k){ try{ localStorage.removeItem('todo.'+k);}catch(e){} }
+};
+const DEFAULT_CONN = {owner:'Aerob0y', repo:'todo-data', path:'tasks.json', branch:'main', token:''};
+let conn = Object.assign({}, DEFAULT_CONN, LS.get('conn', {}));
+
+const TYPES = [['task','Task'],['reminder','Reminder'],['list','List item'],['thought','Thought']];
+const PRIOS = [['high','High'],['med','Medium'],['low','Low']];
+const SIZES = [['S','S · under 30 min'],['M','M · half a day'],['L','L · multi-day']];
+const WHENS = ['Today','This week','Soon','Someday'];
+const BUCKETS = ['Overdue','Today','This week','Soon','Later','Someday','No date'];
+const WD = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+function emptyData(){
+  return {version:1, settings:{companies:['ZQN','CSV','Personal'], collections:['Movies','Books'], views:[]}, items:[]};
+}
+
+/* ===================== Date helpers ===================== */
+const pad = n => String(n).padStart(2,'0');
+const ds = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pd = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+const today = () => ds(new Date());
+const addDays = (s, n) => { const d = pd(s); d.setDate(d.getDate()+n); return ds(d); };
+const diffDays = (a, b) => Math.round((pd(a) - pd(b)) / 86400000);
+function addMonths(s, n){
+  const d = pd(s), day = d.getDate();
+  const t = new Date(d.getFullYear(), d.getMonth()+n, 1);
+  const last = new Date(t.getFullYear(), t.getMonth()+1, 0).getDate();
+  t.setDate(Math.min(day, last)); return ds(t);
+}
+function fmtDue(it){
+  if(!it.due) return it.when || '';
+  const t = today(), dd = diffDays(it.due, t), d = pd(it.due);
+  let s;
+  if(dd < 0) s = 'Overdue · ' + (-dd) + 'd';
+  else if(dd === 0) s = 'Today';
+  else if(dd === 1) s = 'Tomorrow';
+  else if(dd < 7) s = WD[d.getDay()];
+  else s = d.getDate()+' '+MON[d.getMonth()] + (d.getFullYear() !== new Date().getFullYear() ? ' '+d.getFullYear() : '');
+  if(it.time) s += ' ' + it.time;
+  return s;
+}
+function bucket(it){
+  if(it.due){
+    const dd = diffDays(it.due, today());
+    if(dd < 0) return 'Overdue';
+    if(dd === 0) return 'Today';
+    if(dd <= 6) return 'This week';
+    if(dd <= 30) return 'Soon';
+    return 'Later';
+  }
+  if(it.when && WHENS.includes(it.when)) return it.when;
+  return 'No date';
+}
+function nextDue(it){
+  const r = it.repeat; if(!r) return null;
+  const n = Math.max(1, +r.interval || 1);
+  const t = today();
+  let base = (r.from === 'done') ? t : (it.due || t);
+  const step = s => {
+    if(r.freq === 'day') return addDays(s, n);
+    if(r.freq === 'week'){
+      if(r.weekdays && r.weekdays.length){
+        let x = s; for(let i=0;i<8;i++){ x = addDays(x,1); if(r.weekdays.includes(pd(x).getDay())) return x; } return addDays(s,7);
+      }
+      return addDays(s, 7*n);
+    }
+    if(r.freq === 'month') return addMonths(s, n);
+    if(r.freq === 'year') return addMonths(s, 12*n);
+    return addDays(s, 1);
+  };
+  let nx = step(base), guard = 0;
+  while(nx <= t && r.from !== 'done' && guard++ < 1000) nx = step(nx);
+  return nx;
+}
+function repeatText(r){
+  if(!r) return '';
+  const n = Math.max(1, +r.interval || 1);
+  const unit = {day:'day',week:'week',month:'month',year:'year'}[r.freq];
+  let s = n === 1 ? ({day:'Daily',week:'Weekly',month:'Monthly',year:'Yearly'}[r.freq]) : 'Every '+n+' '+unit+'s';
+  if(r.freq === 'week' && r.weekdays && r.weekdays.length) s = 'Every ' + r.weekdays.slice().sort().map(i=>WD[i]).join(', ');
+  if(r.from === 'done') s += ' after done';
+  return s;
+}
+
+/* ===================== GitHub API ===================== */
+const b64enc = str => { const bytes = new TextEncoder().encode(str); let bin=''; for(let i=0;i<bytes.length;i+=0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i,i+0x8000)); return btoa(bin); };
+const b64dec = b64 => { const bin = atob(b64.replace(/\s/g,'')); const bytes = new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i); return new TextDecoder().decode(bytes); };
+const apiUrl = () => `https://api.github.com/repos/${encodeURIComponent(conn.owner)}/${encodeURIComponent(conn.repo)}/contents/${conn.path.split('/').map(encodeURIComponent).join('/')}`;
+const headers = () => ({'Accept':'application/vnd.github+json','Authorization':'Bearer '+conn.token,'X-GitHub-Api-Version':'2022-11-28'});
+
+async function ghLoad(){
+  const r = await fetch(apiUrl() + '?ref=' + encodeURIComponent(conn.branch) + '&_=' + Date.now(), {headers:headers(), cache:'no-store'});
+  if(r.status === 404) return {data:null, sha:null, missing:true};
+  if(!r.ok) throw httpErr(r.status, await r.text());
+  const j = await r.json();
+  return {data: JSON.parse(b64dec(j.content)), sha: j.sha};
+}
+async function ghSave(obj, prevSha, message){
+  const body = {message: message || 'Update list', content: b64enc(JSON.stringify(obj, null, 1) + '\n'), branch: conn.branch};
+  if(prevSha) body.sha = prevSha;
+  const r = await fetch(apiUrl(), {method:'PUT', headers:Object.assign({'Content-Type':'application/json'}, headers()), body:JSON.stringify(body)});
+  if(r.status === 409 || r.status === 422){ const e = httpErr(r.status, await r.text()); e.conflict = true; throw e; }
+  if(!r.ok) throw httpErr(r.status, await r.text());
+  const j = await r.json();
+  return j.content.sha;
+}
+function httpErr(status, text){ const e = new Error('GitHub ' + status + ': ' + (text||'').slice(0,200)); e.status = status; return e; }
+
+/* ===================== State ===================== */
+let data = null, sha = null, pending = [], saving = false, saveTimer = null, status = '', statusErr = false, lastLoad = 0;
+const ui = Object.assign({tab:'tasks', f:{}, q:'', groupBy:'time', sortBy:'urgency', layout:'list', filtersOpen:false, collection:''}, LS.get('ui', {}));
+ui.f = Object.assign({company:[], priority:[], size:[], time:[], tags:[]}, ui.f || {});
+let selectMode = false, selected = new Set(), openMenu = null;
+
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const byId = id => data.items.find(i => i.id === id);
+function saveUi(){ const u = Object.assign({}, ui); LS.set('ui', u); }
+
+function setStatus(s, err){ status = s; statusErr = !!err; const el = document.getElementById('status'); if(el){ el.textContent = s; el.className = 'status' + (err?' err':''); } }
+
+/* every change goes through mutate(); mutations are re-played on top of the latest file if another device saved meanwhile */
+function mutate(fn, label){
+  fn(data);
+  pending.push({fn, label});
+  LS.set('cache', {data, sha});
+  render();
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(save, 700);
+  setStatus('Saving…');
+}
+async function save(){
+  if(saving || !pending.length) return;
+  saving = true;
+  const batch = pending.length;
+  const labels = [...new Set(pending.slice(0,batch).map(p => p.label).filter(Boolean))];
+  const msg = labels.length ? labels.slice(0,5).join('; ') + (labels.length>5?'; …':'') : 'Update list';
+  try{
+    sha = await ghSave(data, sha, msg);
+    pending.splice(0, batch);
+    LS.set('cache', {data, sha});
+    setStatus(pending.length ? 'Saving…' : 'Saved');
+  }catch(e){
+    if(e.conflict){
+      try{
+        const fresh = await ghLoad();
+        data = normalise(fresh.data || emptyData()); sha = fresh.sha;
+        pending.forEach(p => { try{ p.fn(data); }catch(_){} });
+        render();
+        toast('Merged with changes made on another device');
+      }catch(e2){ setStatus('Offline · changes not saved', true); }
+    } else if(e.status === 401 || e.status === 403){
+      setStatus('Token rejected · open Settings', true);
+    } else {
+      setStatus('Offline · will retry', true);
+      setTimeout(save, 30000);
+    }
+  } finally {
+    saving = false;
+    if(pending.length && !statusErr) setTimeout(save, 300);
+  }
+}
+function normalise(d){
+  d = d || emptyData();
+  d.settings = Object.assign(emptyData().settings, d.settings || {});
+  d.items = (d.items || []).map(i => Object.assign({tags:[], notes:'', done:false, archived:false, order:0}, i));
+  return d;
+}
+async function load(quiet){
+  if(pending.length || saving) return;
+  if(!quiet) setStatus('Loading…');
+  try{
+    const r = await ghLoad();
+    if(r.missing){
+      data = emptyData(); sha = null;
+      render();
+      pending.push({fn:()=>{}, label:'Create list'}); save();
+    } else {
+      data = normalise(r.data); sha = r.sha;
+      LS.set('cache', {data, sha});
+      setStatus('Saved');
+      render();
+    }
+    lastLoad = Date.now();
+  }catch(e){
+    const c = LS.get('cache', null);
+    if(c && c.data && !data){ data = normalise(c.data); sha = c.sha; render(); }
+    if(e.status === 401 || e.status === 403 || e.status === 404) setStatus('Cannot reach data repo · check Settings', true);
+    else setStatus('Offline · showing last copy', true);
+    if(!data){ data = emptyData(); render(); }
+  }
+}
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible' && conn.token && Date.now() - lastLoad > 15000) load(true); });
+window.addEventListener('beforeunload', e => { if(pending.length){ e.preventDefault(); e.returnValue = ''; } });
+
+/* ===================== Item operations ===================== */
+function completeItem(id){
+  const before = JSON.parse(JSON.stringify(byId(id)));
+  const it = byId(id); if(!it) return;
+  if(it.repeat && !it.done){
+    const nd = nextDue(it);
+    mutate(d => { const x = d.items.find(i=>i.id===id); if(!x) return;
+      x.history = (x.history||[]).concat([today()]).slice(-50);
+      x.due = nd; x.updated = new Date().toISOString(); }, 'Done (repeats): ' + it.title);
+    toast('Done · next ' + fmtDue({due:nd, time:it.time}), () => restore(before, 'Undo: ' + it.title));
+  } else {
+    const val = !it.done;
+    mutate(d => { const x = d.items.find(i=>i.id===id); if(!x) return; x.done = val; x.doneAt = val ? new Date().toISOString() : null; x.updated = new Date().toISOString(); }, (val?'Done: ':'Reopen: ') + it.title);
+    if(val) toast('Marked done', () => restore(before, 'Undo: ' + it.title));
+  }
+}
+function restore(snapshot, label){
+  mutate(d => { const ix = d.items.findIndex(i=>i.id===snapshot.id); if(ix>=0) d.items[ix] = JSON.parse(JSON.stringify(snapshot)); else d.items.push(JSON.parse(JSON.stringify(snapshot))); }, label);
+}
+function deleteItems(ids){
+  const snaps = ids.map(byId).filter(Boolean).map(x => JSON.parse(JSON.stringify(x)));
+  mutate(d => { d.items = d.items.filter(i => !ids.includes(i.id)); }, 'Delete: ' + snaps.map(s=>s.title).join(', ').slice(0,80));
+  toast(snaps.length === 1 ? 'Deleted' : snaps.length + ' deleted', () => mutate(d => { snaps.forEach(s => { if(!d.items.some(i=>i.id===s.id)) d.items.push(s); }); }, 'Undo delete'));
+}
+
+/* ===================== Quick-add parser ===================== */
+function parseQuick(text, type){
+  const it = {id:uid(), type, title:'', notes:'', tags:[], created:new Date().toISOString(), done:false, archived:false, order:Date.now()};
+  const words = [], newCompanies = [], newCollections = [];
+  for(const tok of text.trim().split(/\s+/)){
+    let m;
+    if(/^!(h|high|1)$/i.test(tok)) it.priority = 'high';
+    else if(/^!(m|med|medium|2)$/i.test(tok)) it.priority = 'med';
+    else if(/^!(l|low|3)$/i.test(tok)) it.priority = 'low';
+    else if(/^~(s|m|l)$/i.test(tok)) it.size = tok[1].toUpperCase();
+    else if((m = tok.match(/^@(.+)$/))){
+      const c = data.settings.companies.find(x => x.toLowerCase() === m[1].toLowerCase());
+      if(c) it.company = c; else { it.company = m[1]; newCompanies.push(m[1]); }
+    }
+    else if((m = tok.match(/^\+(.+)$/))){
+      const name = m[1].replace(/_/g,' ');
+      const c = data.settings.collections.find(x => x.toLowerCase() === name.toLowerCase());
+      it.type = 'list'; if(c) it.collection = c; else { it.collection = name; newCollections.push(name); }
+    }
+    else if((m = tok.match(/^#(.+)$/))) { const t = m[1].toLowerCase(); if(!it.tags.includes(t)) it.tags.push(t); }
+    else if((m = tok.match(/^\^(.+)$/)) && applyWhen(it, m[1])) {}
+    else if((m = tok.match(/^\*(.+)$/)) && applyRepeat(it, m[1])) {}
+    else words.push(tok);
+  }
+  it.title = words.join(' ');
+  if(it.repeat && !it.due) it.due = today();
+  return {it, newCompanies, newCollections};
+}
+function applyWhen(it, v){
+  const s = v.toLowerCase(); let m;
+  if((m = s.match(/^(\d{1,2}):(\d{2})$/))){ it.time = pad(+m[1])+':'+m[2]; if(!it.due) it.due = today(); return true; }
+  if(s === 'today' || s === 'tod'){ it.due = today(); return true; }
+  if(s === 'tomorrow' || s === 'tom'){ it.due = addDays(today(),1); return true; }
+  if(s === 'week' || s === 'thisweek'){ it.when = 'This week'; return true; }
+  if(s === 'soon'){ it.when = 'Soon'; return true; }
+  if(s === 'someday' || s === 'later'){ it.when = 'Someday'; return true; }
+  const wi = WD.findIndex(w => s.startsWith(w.toLowerCase()));
+  if(wi >= 0 && s.length <= 9){ let x = addDays(today(),1); while(pd(x).getDay() !== wi) x = addDays(x,1); it.due = x; return true; }
+  if(/^\d{4}-\d{2}-\d{2}$/.test(s)){ it.due = s; return true; }
+  if((m = s.match(/^(\d{1,2})[\/.](\d{1,2})(?:[\/.](\d{2,4}))?$/))){ // day/month (UK style)
+    let y = m[3] ? (+m[3] < 100 ? 2000 + +m[3] : +m[3]) : new Date().getFullYear();
+    let d = y+'-'+pad(+m[2])+'-'+pad(+m[1]);
+    if(!m[3] && diffDays(today(), d) > 180) d = (y+1)+'-'+pad(+m[2])+'-'+pad(+m[1]);
+    it.due = d; return true;
+  }
+  if((m = s.match(/^(\d{1,2})(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/))){
+    const mo = MON.findIndex(x => x.toLowerCase() === m[2]) + 1; let y = new Date().getFullYear();
+    let d = y+'-'+pad(mo)+'-'+pad(+m[1]); if(diffDays(today(), d) > 180) d = (y+1)+'-'+pad(mo)+'-'+pad(+m[1]);
+    it.due = d; return true;
+  }
+  return false;
+}
+function applyRepeat(it, v){
+  const s = v.toLowerCase(); let m;
+  const map = {daily:'day', weekly:'week', monthly:'month', yearly:'year', annually:'year'};
+  if(map[s]){ it.repeat = {freq:map[s], interval:1, from:'due'}; return true; }
+  if((m = s.match(/^(\d+)(d|w|m|y)$/))){ it.repeat = {freq:{d:'day',w:'week',m:'month',y:'year'}[m[2]], interval:+m[1], from:'due'}; return true; }
+  const days = s.split(',').map(x => WD.findIndex(w => x.startsWith(w.toLowerCase())));
+  if(days.length && days.every(i => i >= 0)){ it.repeat = {freq:'week', interval:1, weekdays:days, from:'due'};
+    if(!it.due){ let x = today(); for(let i=0;i<7;i++){ if(days.includes(pd(x).getDay())) break; x = addDays(x,1);} it.due = x; }
+    return true; }
+  return false;
+}
+
+/* ===================== Filtering, grouping, sorting ===================== */
+const PR = {high:0, med:1, low:2}, SZ = {S:0, M:1, L:2};
+function baseItems(){
+  const t = ui.tab;
+  if(t.startsWith('view:')){ return data.items.filter(i => !i.done && !i.archived); }
+  return data.items.filter(i => {
+    if(t === 'done') return i.done || i.archived;
+    if(i.done || i.archived) return false;
+    if(t === 'all') return true;
+    if(t === 'tasks') return i.type === 'task';
+    if(t === 'reminders') return i.type === 'reminder';
+    if(t === 'lists') return i.type === 'list' && (!ui.collection || i.collection === ui.collection);
+    if(t === 'thoughts') return i.type === 'thought';
+    return true;
+  });
+}
+function visibleItems(){
+  const f = ui.f, q = ui.q.trim().toLowerCase();
+  return baseItems().filter(i => {
+    if(f.company.length && !f.company.includes(i.company || '(none)')) return false;
+    if(f.priority.length && !f.priority.includes(i.priority || '(none)')) return false;
+    if(f.size.length && !f.size.includes(i.size || '(none)')) return false;
+    if(f.time.length && !f.time.includes(bucket(i))) return false;
+    if(f.tags.length && !f.tags.every(t => (i.tags||[]).includes(t))) return false;
+    if(q && !((i.title||'') + ' ' + (i.notes||'') + ' ' + (i.tags||[]).join(' ') + ' ' + (i.company||'') + ' ' + (i.collection||'')).toLowerCase().includes(q)) return false;
+    return true;
+  });
+}
+function cmp(a, b){
+  const s = ui.sortBy;
+  const due = (x) => (x.due || '9999') + (x.time || '99');
+  if(ui.tab === 'done') return (b.doneAt||b.updated||'').localeCompare(a.doneAt||a.updated||'');
+  if(s === 'manual') return (a.order||0) - (b.order||0);
+  if(s === 'due') return due(a).localeCompare(due(b)) || ((PR[a.priority]??3) - (PR[b.priority]??3));
+  if(s === 'priority') return ((PR[a.priority]??3) - (PR[b.priority]??3)) || due(a).localeCompare(due(b));
+  if(s === 'size') return ((SZ[a.size]??3) - (SZ[b.size]??3)) || ((PR[a.priority]??3) - (PR[b.priority]??3));
+  if(s === 'added') return (b.created||'').localeCompare(a.created||'');
+  if(s === 'title') return (a.title||'').localeCompare(b.title||'');
+  // urgency
+  return (BUCKETS.indexOf(bucket(a)) - BUCKETS.indexOf(bucket(b))) || due(a).localeCompare(due(b)) || ((PR[a.priority]??3) - (PR[b.priority]??3)) || ((a.order||0) - (b.order||0));
+}
+function groupsOf(items){
+  const g = ui.tab === 'done' ? 'none' : ui.groupBy;
+  const map = new Map();
+  const add = (k, it) => { if(!map.has(k)) map.set(k, []); map.get(k).push(it); };
+  let order = [];
+  if(g === 'none'){ items.forEach(i => add('', i)); order = ['']; }
+  else if(g === 'time'){ items.forEach(i => add(bucket(i), i)); order = BUCKETS; }
+  else if(g === 'company'){ items.forEach(i => add(i.company || 'No company', i)); order = data.settings.companies.concat(['No company']); }
+  else if(g === 'priority'){ items.forEach(i => add(i.priority ? PRIOS.find(p=>p[0]===i.priority)[1] : 'No priority', i)); order = ['High','Medium','Low','No priority']; }
+  else if(g === 'size'){ items.forEach(i => add(i.size || 'No size', i)); order = ['S','M','L','No size']; }
+  else if(g === 'type'){ items.forEach(i => add(TYPES.find(t=>t[0]===i.type)?.[1] || 'Task', i)); order = TYPES.map(t=>t[1]); }
+  else if(g === 'collection'){ items.forEach(i => add(i.collection || (i.type==='list' ? 'Uncollected' : 'Not a list'), i)); order = data.settings.collections.concat(['Uncollected','Not a list']); }
+  else if(g === 'tag'){ items.forEach(i => (i.tags && i.tags.length ? i.tags : ['untagged']).forEach(t => add('#'+t, i))); order = [...map.keys()].sort((a,b) => a==='#untagged' ? 1 : b==='#untagged' ? -1 : a.localeCompare(b)); }
+  const keys = order.filter(k => map.has(k)).concat([...map.keys()].filter(k => !order.includes(k)));
+  return keys.map(k => [k, map.get(k).sort(cmp)]);
+}
+function allTags(){ const s = new Map(); data.items.forEach(i => (i.tags||[]).forEach(t => s.set(t, (s.get(t)||0) + 1))); return [...s.entries()].sort((a,b)=>b[1]-a[1]).map(x=>x[0]); }
+
+/* ===================== Rendering ===================== */
+const app = document.getElementById('app');
+function render(){
+  if(!conn.token){ renderSetup(); return; }
+  if(!data){ app.innerHTML = '<div class="empty">Loading your list…</div>'; return; }
+  const counts = {
+    tasks: data.items.filter(i => i.type==='task' && !i.done && !i.archived).length,
+    reminders: data.items.filter(i => i.type==='reminder' && !i.done && !i.archived).length,
+    lists: data.items.filter(i => i.type==='list' && !i.done && !i.archived).length,
+    thoughts: data.items.filter(i => i.type==='thought' && !i.done && !i.archived).length,
+  };
+  const tabs = [['tasks','Tasks'],['reminders','Reminders'],['lists','Lists'],['thoughts','Thoughts'],['all','Everything'],['done','Done']];
+  const items = visibleItems();
+  const groups = groupsOf(items);
+  const activeFilters = Object.values(ui.f).reduce((n,a)=>n+a.length,0);
+  const defType = {tasks:'task', reminders:'reminder', lists:'list', thoughts:'thought'}[ui.tab] || 'task';
+  const scrollY = window.scrollY;
+  const qaVal = document.getElementById('qa')?.value || '';
+  const qaFocus = document.activeElement?.id === 'qa';
+  const sFocus = document.activeElement?.id === 'search';
+
+  app.innerHTML = `
+  <header><div class="wrap">
+    <div class="toprow">
+      <span class="brand">My list</span>
+      <span id="status" class="status${statusErr?' err':''}">${esc(status)}</span>
+      <button class="iconbtn" data-act="refresh" title="Reload from GitHub">↻</button>
+      <button class="iconbtn" data-act="settings" title="Settings, tags and companies">⚙</button>
+    </div>
+    <form class="qa" id="qaform" autocomplete="off">
+      <input id="qa" placeholder="Add something… e.g. Chase IRD !high @CSV ^fri #tax" value="${esc(qaVal)}">
+      <select id="qatype">${TYPES.map(t=>`<option value="${t[0]}"${t[0]===defType?' selected':''}>${t[1]}</option>`).join('')}</select>
+      <button>Add</button>
+    </form>
+    <div class="hint"><code>!high</code> priority · <code>@ZQN</code> company · <code>^today</code> <code>^fri</code> <code>^12/1</code> <code>^14:00</code> <code>^soon</code> time · <code>~S</code> size · <code>#ski-trip</code> tag · <code>+Movies</code> list · <code>*weekly</code> <code>*2w</code> <code>*mon,thu</code> repeat</div>
+    <nav class="tabs">${tabs.map(t => `<button class="tab${ui.tab===t[0]?' on':''}" data-tab="${t[0]}">${t[1]}${counts[t[0]]!=null?`<span class="n">${counts[t[0]]}</span>`:''}</button>`).join('')}
+      ${data.settings.views.map((v,ix) => `<button class="tab saved${ui.tab==='view:'+ix?' on':''}" data-tab="view:${ix}">★ ${esc(v.name)}</button>`).join('')}
+    </nav>
+  </div></header>
+  <main><div class="wrap">
+    <div class="bar${ui.filtersOpen?'':' collapsed'}">
+      <input class="search" id="search" type="search" placeholder="Search" value="${esc(ui.q)}">
+      <button class="fbtn mobileonly${activeFilters?' on':''}" data-act="togglefilters">Filters${activeFilters?' · '+activeFilters:''}</button>
+      <span class="fwrap">
+        ${ui.tab==='lists' ? `<select id="collsel"><option value="">All lists</option>${data.settings.collections.map(c=>`<option${ui.collection===c?' selected':''}>${esc(c)}</option>`).join('')}</select>` : ''}
+        ${filterBtn('time','Time', BUCKETS.map(b=>[b,b]))}
+        ${filterBtn('company','Company', data.settings.companies.map(c=>[c,c]).concat([['(none)','No company']]))}
+        ${filterBtn('priority','Priority', PRIOS.concat([['(none)','No priority']]))}
+        ${filterBtn('size','Size', [['S','S'],['M','M'],['L','L'],['(none)','No size']])}
+        ${filterBtn('tags','Tags', allTags().map(t=>[t,'#'+t]))}
+        ${activeFilters || ui.q ? `<button class="fbtn" data-act="clearfilters">Clear</button>` : ''}
+        <span class="grow"></span>
+        <span class="lbl">Group</span>
+        <select id="groupBy">${[['time','Time'],['company','Company'],['priority','Priority'],['size','Size'],['type','Type'],['collection','List'],['tag','Tag'],['none','None']].map(o=>`<option value="${o[0]}"${ui.groupBy===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select>
+        <span class="lbl">Sort</span>
+        <select id="sortBy">${[['urgency','Urgency'],['due','Due date'],['priority','Priority'],['size','Size'],['added','Newest'],['title','A–Z'],['manual','Manual (drag)']].map(o=>`<option value="${o[0]}"${ui.sortBy===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select>
+        <button class="fbtn" data-act="layout" title="List or board">${ui.layout==='board'?'▤ List':'▦ Board'}</button>
+        <button class="fbtn${selectMode?' on':''}" data-act="select">Select</button>
+        ${ui.tab.startsWith('view:') ? `<button class="fbtn" data-act="delview">Remove view</button>` : `<button class="fbtn" data-act="saveview" title="Save these filters as a tab">★ Save view</button>`}
+      </span>
+    </div>
+    ${items.length ? `<div class="${ui.layout==='board' && ui.tab!=='done' ? 'board' : ''}">${groups.map(([k, list]) => `
+      <section class="group">
+        ${k ? `<div class="ghead">${esc(k)} <span class="c">${list.length}</span></div>` : ''}
+        <div class="list" data-group="${esc(k)}">${list.map(itemHtml).join('')}</div>
+      </section>`).join('')}</div>`
+      : `<div class="empty">${data.items.length ? 'Nothing here. ' + (activeFilters||ui.q ? 'Try clearing filters.' : '') : 'Your list is empty. Add your first item above.'}</div>`}
+  </div></main>
+  ${selectMode && selected.size ? selBarHtml() : ''}`;
+  if(openMenu){ const b = app.querySelector(`[data-filter="${openMenu}"]`); if(b) b.insertAdjacentHTML('afterend', menuHtml(openMenu)); }
+  window.scrollTo(0, scrollY);
+  if(qaFocus){ const q = document.getElementById('qa'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
+  if(sFocus){ const s = document.getElementById('search'); s.focus(); s.setSelectionRange(s.value.length, s.value.length); }
+}
+let filterOpts = {};
+function filterBtn(key, label, opts){
+  filterOpts[key] = opts;
+  const n = ui.f[key].length;
+  return `<span class="fbox"><button class="fbtn${n?' on':''}" data-filter="${key}">${label}${n ? ' · ' + (n===1 ? esc((opts.find(o=>o[0]===ui.f[key][0])||[0,ui.f[key][0]])[1]) : n) : ''} ▾</button></span>`;
+}
+function menuHtml(key){
+  const opts = filterOpts[key] || [];
+  if(!opts.length) return `<div class="menu"><div class="lbl" style="padding:6px">Nothing to filter yet</div></div>`;
+  return `<div class="menu" data-menu="${key}">${opts.map(o => `<label><input type="checkbox" data-fval="${esc(o[0])}"${ui.f[key].includes(o[0])?' checked':''}> ${esc(o[1])}</label>`).join('')}</div>`;
+}
+function itemHtml(i){
+  const b = bucket(i);
+  const timeCls = b==='Overdue' ? 'p-red' : b==='Today' ? 'p-amber' : b==='This week' ? 'p-blue' : '';
+  const meta = [];
+  const t = fmtDue(i); if(t) meta.push(`<span class="pill ${timeCls}">${esc(t)}</span>`);
+  if(i.repeat) meta.push(`<span class="pill" title="${esc(repeatText(i.repeat))}">↻ ${esc(repeatText(i.repeat))}</span>`);
+  if(i.company) meta.push(`<span class="pill p-green">${esc(i.company)}</span>`);
+  if(i.priority) meta.push(`<span class="pill ${i.priority==='high'?'p-red':i.priority==='med'?'p-amber':''}">${i.priority==='high'?'High':i.priority==='med'?'Medium':'Low'}</span>`);
+  if(i.size) meta.push(`<span class="pill">${esc(i.size)}</span>`);
+  if(i.type !== 'task' && ui.tab !== {reminder:'reminders',list:'lists',thought:'thoughts'}[i.type]) meta.push(`<span class="pill">${esc(i.type==='list' ? (i.collection||'List') : TYPES.find(x=>x[0]===i.type)[1])}</span>`);
+  else if(i.type==='list' && i.collection && ui.collection !== i.collection) meta.push(`<span class="pill">${esc(i.collection)}</span>`);
+  (i.tags||[]).forEach(tg => meta.push(`<span class="pill p-tag">#${esc(tg)}</span>`));
+  if(i.link) meta.push(`<a class="pill p-blue" href="${esc(i.link)}" target="_blank" rel="noopener" data-stop="1">link ↗</a>`);
+  if(i.archived) meta.push(`<span class="pill">Archived</span>`);
+  const sel = selected.has(i.id);
+  const drag = ui.sortBy==='manual' && ui.layout==='list' && !selectMode && ui.tab!=='done';
+  return `<div class="item${i.done?' done':''}${sel?' sel':''}" data-id="${i.id}"${drag?' draggable="true"':''}>
+    ${i.priority ? `<span class="prio ${i.priority}"></span>` : ''}
+    ${selectMode ? `<button class="chk sq${sel?' done':''}" data-act="pick">${sel?'✓':''}</button>`
+                 : `<button class="chk${i.done?' done':''}" data-act="done" title="${i.repeat?'Done, roll to next date':'Mark done'}">${i.done?'✓':''}</button>`}
+    <div class="body"><div class="title">${esc(i.title || '(untitled)')}</div>
+      ${meta.length ? `<div class="meta">${meta.join('')}</div>` : ''}
+      ${i.notes ? `<div class="notes">${esc(i.notes)}</div>` : ''}
+    </div></div>`;
+}
+function selBarHtml(){
+  return `<div class="selbar"><span style="padding:0 6px">${selected.size} selected</span>
+    <button data-bulk="done">Done</button>
+    <select data-bulk="priority"><option value="">Priority…</option>${PRIOS.map(p=>`<option value="${p[0]}">${p[1]}</option>`).join('')}<option value="-">None</option></select>
+    <select data-bulk="company"><option value="">Company…</option>${data.settings.companies.map(c=>`<option>${esc(c)}</option>`).join('')}<option value="-">None</option></select>
+    <select data-bulk="size"><option value="">Size…</option><option>S</option><option>M</option><option>L</option><option value="-">None</option></select>
+    <select data-bulk="when"><option value="">Time…</option><option value="today">Today</option><option value="tomorrow">Tomorrow</option>${WHENS.slice(1).map(w=>`<option>${w}</option>`).join('')}<option value="-">Clear</option></select>
+    <button data-bulk="tag">+ Tag</button>
+    <button data-bulk="archive">Archive</button>
+    <button data-bulk="delete">Delete</button>
+    <button data-bulk="cancel">✕</button></div>`;
+}
+function renderSetup(){
+  app.innerHTML = `<div class="setup">
+    <h2 style="margin-top:0">Connect your list</h2>
+    <p>Your tasks live in a private GitHub repo. Paste a fine-grained token that can read and write that repo's contents. It is stored only in this browser.</p>
+    <form id="setupform">
+      <div class="row2"><div class="f"><label>GitHub owner</label><input type="text" name="owner" value="${esc(conn.owner)}"></div>
+      <div class="f"><label>Data repo</label><input type="text" name="repo" value="${esc(conn.repo)}"></div></div>
+      <div class="f"><label>Token</label><input type="password" name="token" placeholder="github_pat_…" value="${esc(conn.token)}" autocomplete="off"></div>
+      <div class="actions"><button class="btn primary">Connect</button></div>
+      <p id="setupmsg" class="hint" style="display:block"></p>
+    </form></div>`;
+}
+
+/* ===================== Drawer (edit) ===================== */
+function openEditor(id){
+  const src = byId(id); if(!src) return;
+  const it = JSON.parse(JSON.stringify(src));
+  it.repeat = it.repeat || null;
+  const ov = document.createElement('div'); ov.className = 'overlay';
+  const tagsAll = allTags();
+  const draw = () => {
+    ov.innerHTML = `<div class="drawer" role="dialog">
+      <h2>Edit</h2>
+      <div class="f"><label>Title</label><input type="text" id="e_title" value="${esc(it.title)}"></div>
+      <div class="f"><label>Type</label><div class="seg" id="e_type">${TYPES.map(t=>`<button data-v="${t[0]}" class="${it.type===t[0]?'on':''}">${t[1]}</button>`).join('')}</div></div>
+      ${it.type==='list' ? `<div class="f"><label>List</label><select id="e_coll"><option value="">—</option>${data.settings.collections.map(c=>`<option${it.collection===c?' selected':''}>${esc(c)}</option>`).join('')}<option value="__new">+ New list…</option></select></div>` : ''}
+      <div class="row2">
+        <div class="f"><label>Company</label><select id="e_company"><option value="">—</option>${data.settings.companies.map(c=>`<option${it.company===c?' selected':''}>${esc(c)}</option>`).join('')}<option value="__new">+ New company…</option></select></div>
+        <div class="f"><label>Priority</label><select id="e_prio"><option value="">—</option>${PRIOS.map(p=>`<option value="${p[0]}"${it.priority===p[0]?' selected':''}>${p[1]}</option>`).join('')}</select></div>
+      </div>
+      <div class="f"><label>Size</label><div class="seg" id="e_size">${['','S','M','L'].map(s=>`<button data-v="${s}" class="${(it.size||'')===s?'on':''}">${s||'—'}</button>`).join('')}</div></div>
+      <div class="row2">
+        <div class="f"><label>Due date</label><input type="date" id="e_due" value="${esc(it.due||'')}"></div>
+        <div class="f"><label>Time</label><input type="time" id="e_time" value="${esc(it.time||'')}"></div>
+      </div>
+      ${!it.due ? `<div class="f"><label>Or a rough time</label><div class="seg" id="e_when">${[''].concat(WHENS).map(w=>`<button data-v="${w}" class="${(it.when||'')===w?'on':''}">${w||'—'}</button>`).join('')}</div></div>` : ''}
+      <div class="f"><label>Repeat every</label>
+        <div class="row3">
+          <select id="e_rfreq"><option value="">Never</option>${[['day','Days'],['week','Weeks'],['month','Months'],['year','Years']].map(o=>`<option value="${o[0]}"${it.repeat&&it.repeat.freq===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select>
+          ${it.repeat ? `<input type="number" min="1" id="e_rint" value="${it.repeat.interval||1}" title="Every N">
+          <select id="e_rfrom"><option value="due"${it.repeat.from!=='done'?' selected':''}>From due date</option><option value="done"${it.repeat.from==='done'?' selected':''}>From completion</option></select>` : ''}
+        </div>
+        ${it.repeat && it.repeat.freq==='week' ? `<div class="seg" id="e_rwd" style="margin-top:6px">${WD.map((w,ix)=>`<button data-v="${ix}" class="${(it.repeat.weekdays||[]).includes(ix)?'on':''}">${w}</button>`).join('')}</div><div class="hist" style="margin-top:4px">Pick days for “every Mon and Thu”; leave blank for every N weeks.</div>` : ''}
+        ${it.repeat ? `<div class="hist" style="margin-top:6px">${esc(repeatText(it.repeat))}${it.history&&it.history.length ? ' · done ' + it.history.length + '×, last ' + esc(it.history[it.history.length-1]) : ''}</div>` : ''}
+      </div>
+      <div class="f"><label>Tags</label><input type="text" id="e_tags" value="${esc((it.tags||[]).join(', '))}" placeholder="ski-trip, house">
+        <div class="tagsuggest">${tagsAll.filter(t=>!(it.tags||[]).includes(t)).slice(0,12).map(t=>`<button data-addtag="${esc(t)}">#${esc(t)}</button>`).join('')}</div></div>
+      <div class="f"><label>Link</label><input type="url" id="e_link" value="${esc(it.link||'')}" placeholder="https://"></div>
+      <div class="f"><label>Notes</label><textarea id="e_notes">${esc(it.notes||'')}</textarea></div>
+      <div class="actions">
+        <button class="btn primary" data-e="save">Save</button>
+        <button class="btn" data-e="done">${src.done ? 'Reopen' : it.repeat ? 'Done (roll on)' : 'Mark done'}</button>
+        <button class="btn" data-e="archive">${src.archived ? 'Unarchive' : 'Archive'}</button>
+        <button class="btn danger" data-e="delete">Delete</button>
+        <button class="btn" data-e="close" style="margin-left:auto">Cancel</button>
+      </div>
+      <div class="hist" style="margin-top:12px">Added ${esc((it.created||'').slice(0,10))}${it.doneAt ? ' · done ' + esc(it.doneAt.slice(0,10)) : ''}</div>
+    </div>`;
+  };
+  const grab = () => {
+    const v = id => ov.querySelector('#'+id);
+    it.title = v('e_title').value.trim();
+    if(v('e_coll')) it.collection = v('e_coll').value || null;
+    it.company = v('e_company').value || null;
+    it.priority = v('e_prio').value || null;
+    it.due = v('e_due').value || null;
+    it.time = v('e_time').value || null;
+    if(it.due) it.when = null;
+    it.tags = v('e_tags').value.split(/[,\s]+/).map(s=>s.replace(/^#/,'').trim().toLowerCase()).filter(Boolean).filter((t,i,a)=>a.indexOf(t)===i);
+    it.link = v('e_link').value.trim() || null;
+    it.notes = v('e_notes').value;
+    if(it.repeat){ if(v('e_rint')) it.repeat.interval = Math.max(1, +v('e_rint').value || 1); if(v('e_rfrom')) it.repeat.from = v('e_rfrom').value; }
+  };
+  const close = () => { ov.remove(); document.removeEventListener('keydown', onKey); };
+  const onKey = e => { if(e.key === 'Escape') close(); };
+  document.addEventListener('keydown', onKey);
+  ov.addEventListener('click', e => {
+    if(e.target === ov) return close();
+    const seg = e.target.closest('.seg button');
+    if(seg){ e.preventDefault(); grab(); const box = seg.parentElement.id; const v = seg.dataset.v;
+      if(box === 'e_type') it.type = v;
+      if(box === 'e_size') it.size = v || null;
+      if(box === 'e_when') it.when = v || null;
+      if(box === 'e_rwd'){ const n = +v; const w = it.repeat.weekdays || []; it.repeat.weekdays = w.includes(n) ? w.filter(x=>x!==n) : w.concat([n]); }
+      draw(); return; }
+    const at = e.target.closest('[data-addtag]');
+    if(at){ e.preventDefault(); grab(); if(!it.tags.includes(at.dataset.addtag)) it.tags.push(at.dataset.addtag); draw(); return; }
+    const b = e.target.closest('[data-e]'); if(!b) return;
+    const a = b.dataset.e;
+    if(a === 'close') return close();
+    if(a === 'delete'){ close(); deleteItems([id]); return; }
+    grab();
+    if(a === 'save' || a === 'done' || a === 'archive'){
+      if(it.repeat && !it.due) it.due = today();
+      if(a === 'archive') it.archived = !src.archived;
+      const newCo = it.company && !data.settings.companies.includes(it.company) ? it.company : null;
+      const newCol = it.collection && !data.settings.collections.includes(it.collection) ? it.collection : null;
+      it.updated = new Date().toISOString();
+      const snap = JSON.parse(JSON.stringify(it));
+      mutate(d => { const ix = d.items.findIndex(x=>x.id===id); if(ix>=0) d.items[ix] = JSON.parse(JSON.stringify(snap));
+        if(newCo && !d.settings.companies.includes(newCo)) d.settings.companies.push(newCo);
+        if(newCol && !d.settings.collections.includes(newCol)) d.settings.collections.push(newCol); }, 'Edit: ' + it.title);
+      close();
+      if(a === 'done') completeItem(id);
+    }
+  });
+  ov.addEventListener('change', e => {
+    const t = e.target;
+    if(t.id === 'e_rfreq'){ grab(); it.repeat = t.value ? Object.assign({interval:1, from:'due'}, it.repeat||{}, {freq:t.value}) : null; if(it.repeat && it.repeat.freq!=='week') delete it.repeat.weekdays; draw(); }
+    if(t.id === 'e_due'){ grab(); draw(); }
+    if(t.id === 'e_company' && t.value === '__new'){ const n = prompt('New company name'); grab(); it.company = n ? n.trim() : null; if(n) draw2(); else draw(); }
+    if(t.id === 'e_coll' && t.value === '__new'){ const n = prompt('New list name (e.g. Podcasts)'); grab(); it.collection = n ? n.trim() : null; draw2(); }
+  });
+  // draw2 shows a not-yet-saved company/collection in its dropdown
+  const draw2 = () => { draw();
+    if(it.company && !data.settings.companies.includes(it.company)){ const s = ov.querySelector('#e_company'); s.insertAdjacentHTML('afterbegin', `<option selected>${esc(it.company)}</option>`); }
+    if(it.collection && !data.settings.collections.includes(it.collection)){ const s = ov.querySelector('#e_coll'); if(s) s.insertAdjacentHTML('afterbegin', `<option selected>${esc(it.collection)}</option>`); }
+  };
+  draw(); document.body.appendChild(ov);
+  setTimeout(() => ov.querySelector('#e_title')?.focus(), 50);
+}
+
+/* ===================== Settings modal ===================== */
+function openSettings(){
+  const ov = document.createElement('div'); ov.className = 'overlay';
+  const draw = () => {
+    const tags = allTags();
+    const count = t => data.items.filter(i => (i.tags||[]).includes(t)).length;
+    ov.innerHTML = `<div class="modal">
+      <h2>Settings</h2>
+      <h3>Companies</h3>
+      <div class="chips">${data.settings.companies.map((c,ix)=>`<span class="chipedit">${esc(c)}<button data-s="rencomp" data-ix="${ix}" title="Rename">✎</button><button data-s="upcomp" data-ix="${ix}" title="Move left">←</button><button data-s="delcomp" data-ix="${ix}" title="Remove">✕</button></span>`).join('')}
+        <button class="btn" data-s="addcomp">+ Add</button></div>
+      <h3>Lists (collections)</h3>
+      <div class="chips">${data.settings.collections.map((c,ix)=>`<span class="chipedit">${esc(c)}<button data-s="rencoll" data-ix="${ix}" title="Rename">✎</button><button data-s="delcoll" data-ix="${ix}" title="Remove">✕</button></span>`).join('')}
+        <button class="btn" data-s="addcoll">+ Add</button></div>
+      <h3>Tags</h3>
+      <div class="chips">${tags.length ? tags.map(t=>`<span class="chipedit">#${esc(t)} <span class="lbl">${count(t)}</span><button data-s="rentag" data-t="${esc(t)}" title="Rename or merge">✎</button><button data-s="deltag" data-t="${esc(t)}" title="Remove from all items">✕</button></span>`).join('') : '<span class="lbl">Tags appear here once you use them. Rename one to an existing name to merge them.</span>'}</div>
+      <h3>Saved views</h3>
+      <div class="chips">${data.settings.views.length ? data.settings.views.map((v,ix)=>`<span class="chipedit">★ ${esc(v.name)}<button data-s="renview" data-ix="${ix}">✎</button><button data-s="delview" data-ix="${ix}">✕</button></span>`).join('') : '<span class="lbl">Use “★ Save view” on the filter bar to keep a set of filters as a tab.</span>'}</div>
+      <h3>Connection</h3>
+      <form id="connform">
+        <div class="row3"><div class="f"><label>Owner</label><input type="text" name="owner" value="${esc(conn.owner)}"></div>
+        <div class="f"><label>Data repo</label><input type="text" name="repo" value="${esc(conn.repo)}"></div>
+        <div class="f"><label>File</label><input type="text" name="path" value="${esc(conn.path)}"></div></div>
+        <div class="f"><label>Token</label><input type="password" name="token" value="${esc(conn.token)}" autocomplete="off"></div>
+        <div class="actions"><button class="btn">Save connection</button><button type="button" class="btn danger" data-s="signout">Forget token on this device</button></div>
+      </form>
+      <h3>Backup</h3>
+      <div class="actions" style="margin-top:0"><button class="btn" data-s="export">Download a copy (JSON)</button>
+        <a class="btn" href="https://github.com/${encodeURIComponent(conn.owner)}/${encodeURIComponent(conn.repo)}/commits" target="_blank" rel="noopener">Change history on GitHub ↗</a></div>
+      <div class="actions"><button class="btn primary" data-s="close" style="margin-left:auto">Close</button></div>
+    </div>`;
+  };
+  const renameEverywhere = (field, from, to) => d => { d.items.forEach(i => { if(i[field] === from) i[field] = to; }); };
+  ov.addEventListener('click', e => {
+    if(e.target === ov) { ov.remove(); return; }
+    const b = e.target.closest('[data-s]'); if(!b) return;
+    const a = b.dataset.s, ix = +b.dataset.ix, t = b.dataset.t;
+    const S = data.settings;
+    if(a === 'close'){ ov.remove(); return; }
+    if(a === 'addcomp'){ const n = (prompt('Company name')||'').trim(); if(n && !S.companies.includes(n)) mutate(d => { if(!d.settings.companies.includes(n)) d.settings.companies.push(n); }, 'Add company ' + n); }
+    if(a === 'rencomp'){ const o = S.companies[ix]; const n = (prompt('Rename company', o)||'').trim(); if(n && n !== o) mutate(d => { const k = d.settings.companies.indexOf(o); if(k>=0) d.settings.companies[k] = n; d.settings.companies = [...new Set(d.settings.companies)]; renameEverywhere('company', o, n)(d); }, 'Rename company ' + o + ' → ' + n); }
+    if(a === 'upcomp' && ix > 0){ const o = S.companies[ix]; mutate(d => { const k = d.settings.companies.indexOf(o); if(k>0){ d.settings.companies.splice(k,1); d.settings.companies.splice(k-1,0,o);} }, 'Reorder companies'); }
+    if(a === 'delcomp'){ const o = S.companies[ix]; if(confirm(`Remove “${o}”? Items keep their other tags but lose this company.`)) mutate(d => { d.settings.companies = d.settings.companies.filter(x=>x!==o); renameEverywhere('company', o, null)(d); }, 'Remove company ' + o); }
+    if(a === 'addcoll'){ const n = (prompt('List name, e.g. Podcasts')||'').trim(); if(n && !S.collections.includes(n)) mutate(d => { if(!d.settings.collections.includes(n)) d.settings.collections.push(n); }, 'Add list ' + n); }
+    if(a === 'rencoll'){ const o = S.collections[ix]; const n = (prompt('Rename list', o)||'').trim(); if(n && n !== o) mutate(d => { const k = d.settings.collections.indexOf(o); if(k>=0) d.settings.collections[k] = n; d.settings.collections = [...new Set(d.settings.collections)]; renameEverywhere('collection', o, n)(d); }, 'Rename list ' + o + ' → ' + n); }
+    if(a === 'delcoll'){ const o = S.collections[ix]; if(confirm(`Remove the “${o}” list? Its items stay, without a list.`)) mutate(d => { d.settings.collections = d.settings.collections.filter(x=>x!==o); renameEverywhere('collection', o, null)(d); }, 'Remove list ' + o); }
+    if(a === 'rentag'){ const n = (prompt('Rename tag (use an existing name to merge)', t)||'').trim().replace(/^#/,'').toLowerCase(); if(n && n !== t) mutate(d => { d.items.forEach(i => { if((i.tags||[]).includes(t)) i.tags = [...new Set(i.tags.map(x => x===t ? n : x))]; }); }, 'Rename tag ' + t + ' → ' + n); }
+    if(a === 'deltag'){ if(confirm(`Remove #${t} from every item?`)) mutate(d => { d.items.forEach(i => { i.tags = (i.tags||[]).filter(x=>x!==t); }); }, 'Remove tag ' + t); }
+    if(a === 'renview'){ const o = S.views[ix].name; const n = (prompt('Rename view', o)||'').trim(); if(n) mutate(d => { if(d.settings.views[ix]) d.settings.views[ix].name = n; }, 'Rename view'); }
+    if(a === 'delview'){ mutate(d => { d.settings.views.splice(ix,1); }, 'Remove view'); if(ui.tab.startsWith('view:')) ui.tab = 'tasks'; }
+    if(a === 'signout'){ if(confirm('Forget the token on this device?')){ conn.token = ''; LS.set('conn', conn); LS.del('cache'); data = null; ov.remove(); render(); return; } }
+    if(a === 'export'){ const blob = new Blob([JSON.stringify(data, null, 1)], {type:'application/json'}); const u = URL.createObjectURL(blob); const l = document.createElement('a'); l.href = u; l.download = 'tasks-' + today() + '.json'; l.click(); setTimeout(()=>URL.revokeObjectURL(u), 1000); return; }
+    draw();
+  });
+  ov.addEventListener('submit', e => {
+    e.preventDefault(); const f = new FormData(e.target);
+    conn = Object.assign(conn, {owner:f.get('owner').trim(), repo:f.get('repo').trim(), path:f.get('path').trim()||'tasks.json', token:f.get('token').trim()});
+    LS.set('conn', conn); ov.remove(); data = null; render(); load();
+  });
+  draw(); document.body.appendChild(ov);
+}
+
+/* ===================== Toast ===================== */
+let toastTimer;
+function toast(msg, undo){
+  document.querySelector('.toast')?.remove(); clearTimeout(toastTimer);
+  const t = document.createElement('div'); t.className = 'toast';
+  t.innerHTML = `<span>${esc(msg)}</span>${undo ? '<button>Undo</button>' : ''}`;
+  if(undo) t.querySelector('button').onclick = () => { t.remove(); undo(); };
+  document.body.appendChild(t);
+  toastTimer = setTimeout(() => t.remove(), 6000);
+}
+
+/* ===================== Events ===================== */
+app.addEventListener('submit', async e => {
+  e.preventDefault();
+  if(e.target.id === 'setupform'){
+    const f = new FormData(e.target);
+    conn = Object.assign(conn, {owner:f.get('owner').trim(), repo:f.get('repo').trim(), token:f.get('token').trim()});
+    const msg = document.getElementById('setupmsg'); msg.textContent = 'Checking…';
+    try{ await ghLoad(); LS.set('conn', conn); render(); load(); }
+    catch(err){ msg.textContent = err.status === 401 ? 'GitHub rejected that token.' : err.status === 404 || err.status === 403 ? 'Token works but cannot see that repo. Check the repo name and the token’s repository access.' : 'Could not reach GitHub: ' + err.message; }
+    return;
+  }
+  if(e.target.id === 'qaform'){
+    const input = document.getElementById('qa'); const text = input.value.trim(); if(!text) return;
+    const {it, newCompanies, newCollections} = parseQuick(text, document.getElementById('qatype').value);
+    if(!it.title){ toast('Add some words for the title'); return; }
+    input.value = '';
+    mutate(d => { if(!d.items.some(x=>x.id===it.id)) d.items.push(JSON.parse(JSON.stringify(it)));
+      newCompanies.forEach(c => { if(!d.settings.companies.includes(c)) d.settings.companies.push(c); });
+      newCollections.forEach(c => { if(!d.settings.collections.includes(c)) d.settings.collections.push(c); }); }, 'Add: ' + it.title);
+    const where = {task:'tasks', reminder:'reminders', list:'lists', thought:'thoughts'}[it.type];
+    if(ui.tab !== where && ui.tab !== 'all' && !ui.tab.startsWith('view:')) toast('Added to ' + where[0].toUpperCase() + where.slice(1));
+    document.getElementById('qa')?.focus();
+  }
+});
+app.addEventListener('click', e => {
+  if(e.target.closest('[data-stop]')) return;
+  const menu = e.target.closest('.menu');
+  if(menu){ return; }
+  const fb = e.target.closest('[data-filter]');
+  if(fb){ openMenu = openMenu === fb.dataset.filter ? null : fb.dataset.filter; render(); return; }
+  if(openMenu){ openMenu = null; render(); }
+  const tab = e.target.closest('[data-tab]');
+  if(tab){ ui.tab = tab.dataset.tab; selected.clear();
+    if(ui.tab.startsWith('view:')){ const v = data.settings.views[+ui.tab.slice(5)]; if(v){ ui.f = JSON.parse(JSON.stringify(v.f)); ui.q = v.q||''; ui.groupBy = v.groupBy||ui.groupBy; ui.sortBy = v.sortBy||ui.sortBy; ui.layout = v.layout||ui.layout; } }
+    saveUi(); render(); return; }
+  const btn = e.target.closest('[data-act]');
+  const row = e.target.closest('.item');
+  if(btn){
+    const a = btn.dataset.act;
+    if(a === 'done'){ completeItem(row.dataset.id); return; }
+    if(a === 'pick'){ toggleSel(row.dataset.id); return; }
+    if(a === 'settings'){ openSettings(); return; }
+    if(a === 'refresh'){ if(pending.length) toast('Still saving, try again in a moment'); else load(); return; }
+    if(a === 'togglefilters'){ ui.filtersOpen = !ui.filtersOpen; saveUi(); render(); return; }
+    if(a === 'clearfilters'){ Object.keys(ui.f).forEach(k => ui.f[k] = []); ui.q = ''; saveUi(); render(); return; }
+    if(a === 'layout'){ ui.layout = ui.layout === 'board' ? 'list' : 'board'; saveUi(); render(); return; }
+    if(a === 'select'){ selectMode = !selectMode; selected.clear(); render(); return; }
+    if(a === 'saveview'){ const n = (prompt('Name this view (e.g. Work today, Ski trip)')||'').trim(); if(!n) return;
+      const v = {name:n, f:JSON.parse(JSON.stringify(ui.f)), q:ui.q, groupBy:ui.groupBy, sortBy:ui.sortBy, layout:ui.layout};
+      mutate(d => d.settings.views.push(v), 'Save view ' + n); ui.tab = 'view:' + (data.settings.views.length-1); saveUi(); render(); return; }
+    if(a === 'delview'){ const ix = +ui.tab.slice(5); if(confirm('Remove this saved view?')){ mutate(d => d.settings.views.splice(ix,1), 'Remove view'); ui.tab = 'tasks'; saveUi(); render(); } return; }
+  }
+  const bulk = e.target.closest('button[data-bulk]');
+  if(bulk){ doBulk(bulk.dataset.bulk); return; }
+  if(row){ if(selectMode) toggleSel(row.dataset.id); else openEditor(row.dataset.id); }
+});
+app.addEventListener('change', e => {
+  const t = e.target;
+  if(t.dataset.fval != null){ const key = t.closest('.menu').dataset.menu; const v = t.dataset.fval;
+    ui.f[key] = t.checked ? ui.f[key].concat([v]) : ui.f[key].filter(x=>x!==v); saveUi(); render(); return; }
+  if(t.id === 'groupBy'){ ui.groupBy = t.value; saveUi(); render(); }
+  if(t.id === 'sortBy'){ ui.sortBy = t.value; saveUi(); render(); }
+  if(t.id === 'collsel'){ ui.collection = t.value; saveUi(); render(); }
+  if(t.dataset.bulk){ doBulk(t.dataset.bulk, t.value); }
+});
+let searchTimer;
+app.addEventListener('input', e => { if(e.target.id === 'search'){ ui.q = e.target.value; clearTimeout(searchTimer); searchTimer = setTimeout(() => { saveUi(); render(); }, 150); } });
+document.addEventListener('keydown', e => {
+  if(e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && !document.querySelector('.overlay')){ e.preventDefault(); document.getElementById('qa')?.focus(); }
+  if(e.key === 'Escape' && openMenu){ openMenu = null; render(); }
+});
+function toggleSel(id){ selected.has(id) ? selected.delete(id) : selected.add(id); render(); }
+function doBulk(a, val){
+  const ids = [...selected]; if(!ids.length) return;
+  const n = ids.length + ' items';
+  const set = (fn, label) => mutate(d => d.items.forEach(i => { if(ids.includes(i.id)) fn(i); }), label);
+  if(a === 'cancel'){ selected.clear(); selectMode = false; render(); return; }
+  if(a === 'done'){ ids.forEach(id => { const i = byId(id); if(i && !i.done) completeItem(id); }); selected.clear(); render(); return; }
+  if(a === 'delete'){ if(confirm('Delete ' + n + '?')){ deleteItems(ids); selected.clear(); } return; }
+  if(a === 'archive'){ set(i => { i.archived = true; }, 'Archive ' + n); selected.clear(); return; }
+  if(a === 'tag'){ const t = (prompt('Tag to add')||'').trim().replace(/^#/,'').toLowerCase(); if(t) set(i => { i.tags = [...new Set((i.tags||[]).concat([t]))]; }, 'Tag ' + n + ' #' + t); return; }
+  if(!val) return;
+  const v = val === '-' ? null : val;
+  if(a === 'priority') set(i => { i.priority = v; }, 'Priority ' + n);
+  if(a === 'company') set(i => { i.company = v; }, 'Company ' + n);
+  if(a === 'size') set(i => { i.size = v; }, 'Size ' + n);
+  if(a === 'when') set(i => { if(v === 'today'){ i.due = today(); i.when = null; } else if(v === 'tomorrow'){ i.due = addDays(today(),1); i.when = null; } else if(!v){ i.due = null; i.when = null; i.time = null; } else { i.due = null; i.time = null; i.when = v; } }, 'Time ' + n);
+}
+
+/* drag to reorder (manual sort) */
+let dragId = null;
+app.addEventListener('dragstart', e => { const r = e.target.closest('.item'); if(!r) return; dragId = r.dataset.id; r.classList.add('drag'); e.dataTransfer.effectAllowed = 'move'; });
+app.addEventListener('dragend', e => { dragId = null; app.querySelectorAll('.drag,.over').forEach(x => x.classList.remove('drag','over')); });
+app.addEventListener('dragover', e => { const r = e.target.closest('.item'); if(!dragId || !r) return; e.preventDefault(); app.querySelectorAll('.over').forEach(x=>x.classList.remove('over')); r.classList.add('over'); });
+app.addEventListener('drop', e => {
+  const r = e.target.closest('.item'); if(!dragId || !r || r.dataset.id === dragId) return; e.preventDefault();
+  const listEl = r.closest('.list'); const ids = [...listEl.querySelectorAll('.item')].map(x => x.dataset.id).filter(x => x !== dragId);
+  ids.splice(ids.indexOf(r.dataset.id), 0, dragId);
+  const base = Math.min(...ids.map(id => byId(id)?.order || 0));
+  mutate(d => ids.forEach((id, k) => { const x = d.items.find(i=>i.id===id); if(x) x.order = base + k; }), 'Reorder');
+});
+
+/* ===================== Start ===================== */
+if('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(conn.token){ const c = LS.get('cache', null); if(c && c.data){ data = normalise(c.data); sha = c.sha; } render(); load(!!data); } else render();
+</script>
+</body>
+</html>
