@@ -103,8 +103,24 @@ main{padding:12px 16px 120px}
 .item{position:relative}.prio{position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:0 2px 2px 0}
 .prio.high{background:var(--red)}.prio.med{background:var(--amber)}.prio.low{background:var(--blue);opacity:.5}
 .notes{font-size:13px;color:var(--muted);margin-top:2px;white-space:pre-wrap;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.badges .pill{font-size:11px;margin-left:4px;vertical-align:1px}
+.xp{cursor:default}
+.subs{margin-top:8px;border-left:2px solid var(--line);padding-left:10px}
+.sub{display:flex;gap:8px;align-items:center;padding:4px 0}
+.sub .chk{width:17px;height:17px;font-size:11px}
+.sub .title{flex:1;cursor:pointer}.sub .title:hover{text-decoration:underline}
+.sub.done .title{text-decoration:line-through;color:var(--muted)}
+.subadd,.pwait{margin-top:6px;width:100%;max-width:420px;border:1px dashed var(--line);border-radius:8px;padding:6px 10px;background:var(--bg);font-size:13px}
+.parkbox{margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.parkbox .k,.rscard .k{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:6px}
+.parkbox .chiprow button.c{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:5px 11px;font-size:13px}
+.parkbox input[type=date]{border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:13px;background:var(--panel)}
+.rscard{background:var(--amber-bg);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;margin-bottom:16px}
+.rscard .title{font-size:16px;font-weight:600}
+.banner{display:flex;gap:12px;align-items:center;justify-content:space-between;background:var(--blue-bg);border-radius:var(--radius);padding:10px 14px;margin-bottom:16px}
+.tabnote{font-size:13px;color:var(--muted);margin:0 2px 12px}
 .notes.full{display:block;-webkit-line-clamp:unset;overflow:visible}
-.rowacts{display:flex;gap:8px;margin-top:8px}.rowacts .btn{padding:5px 14px;font-size:13px}
+.rowacts{display:flex;gap:8px;margin-top:8px}.rowacts{flex-wrap:wrap}.rowacts .btn{padding:5px 12px;font-size:13px;white-space:nowrap}
 .chev{flex:none;color:var(--muted);font-size:16px;line-height:20px;padding:0 2px}
 .empty{text-align:center;color:var(--muted);padding:40px 10px}
 .board{display:flex;gap:12px;overflow-x:auto;align-items:flex-start;padding-bottom:10px}
@@ -277,6 +293,7 @@ function httpErr(status, text){ const e = new Error('GitHub ' + status + ': ' + 
 /* ===================== State ===================== */
 let data = null, sha = null, pending = [], saving = false, saveTimer = null, status = '', statusErr = false, lastLoad = 0;
 const ui = Object.assign({tab:'tasks', f:{}, q:'', groupBy:'time', sortBy:'urgency', layout:'list', filtersOpen:false, collection:''}, LS.get('ui', {}));
+if(ui.v !== 2){ ui.groupBy = 'none'; ui.sortBy = 'urgency'; ui.v = 2; }
 ui.f = Object.assign({company:[], priority:[], size:[], time:[], tags:[]}, ui.f || {});
 let selectMode = false, selected = new Set(), openMenu = null, expanded = new Set();
 
@@ -348,6 +365,7 @@ async function load(quiet){
       LS.set('cache', {data, sha});
       setStatus('Saved');
       render();
+      pickResurface();
     }
     lastLoad = Date.now();
   }catch(e){
@@ -373,7 +391,12 @@ function completeItem(id){
     toast('Done · next ' + fmtDue({due:nd, time:it.time}), () => restore(before, 'Undo: ' + it.title));
   } else {
     const val = !it.done;
-    mutate(d => { const x = d.items.find(i=>i.id===id); if(!x) return; x.done = val; x.doneAt = val ? new Date().toISOString() : null; x.updated = new Date().toISOString(); }, (val?'Done: ':'Reopen: ') + it.title);
+    const openKids = val ? data.items.filter(k => k.parent === id && !k.done) : [];
+    if(openKids.length && !confirm(`Also tick off ${openKids.length} open subtask${openKids.length>1?'s':''}?`)) return;
+    const kidIds = openKids.map(k => k.id);
+    mutate(d => { const x = d.items.find(i=>i.id===id); if(!x) return; x.done = val; x.doneAt = val ? new Date().toISOString() : null; x.updated = new Date().toISOString();
+      d.items.forEach(k => { if(kidIds.includes(k.id)){ k.done = true; k.doneAt = x.doneAt; } });
+      if(x.parent){ const p = d.items.find(i=>i.id===x.parent); if(p) p.touched = new Date().toISOString(); } }, (val?'Done: ':'Reopen: ') + it.title);
     if(val) toast('Marked done', () => restore(before, 'Undo: ' + it.title));
   }
 }
@@ -381,10 +404,97 @@ function restore(snapshot, label){
   mutate(d => { const ix = d.items.findIndex(i=>i.id===snapshot.id); if(ix>=0) d.items[ix] = JSON.parse(JSON.stringify(snapshot)); else d.items.push(JSON.parse(JSON.stringify(snapshot))); }, label);
 }
 function deleteItems(ids){
+  ids = ids.concat(data.items.filter(k => ids.includes(k.parent)).map(k => k.id)).filter((x,i,a)=>a.indexOf(x)===i);
   const snaps = ids.map(byId).filter(Boolean).map(x => JSON.parse(JSON.stringify(x)));
   mutate(d => { d.items = d.items.filter(i => !ids.includes(i.id)); }, 'Delete: ' + snaps.map(s=>s.title).join(', ').slice(0,80));
   toast(snaps.length === 1 ? 'Deleted' : snaps.length + ' deleted', () => mutate(d => { snaps.forEach(s => { if(!d.items.some(i=>i.id===s.id)) d.items.push(s); }); }, 'Undo delete'));
 }
+
+
+/* ===================== Score, nudges, park, let go, subtasks ===================== */
+const DAY = 86400000;
+const nowIso = () => new Date().toISOString();
+const isParked = i => !!i.park && (!i.park.until || i.park.until > today());
+const isFollowUp = i => !!i.park && !!i.park.until && i.park.until <= today();
+const isLive = i => !i.done && !i.archived && !i.letgo && !isParked(i);
+const kidsOf = id => data.items.filter(x => x.parent === id);
+const daysUntouched = i => Math.max(0, Math.floor((Date.now() - Date.parse(i.touched || i.created || nowIso())) / DAY));
+const TIMEPTS = {Overdue:8, Today:6, 'This week':4, Soon:2, Later:1, 'No date':1, Someday:0};
+const IMPPTS = {high:6, med:4, low:2};
+function ownScore(i){
+  const imp = IMPPTS[i.priority] ?? 3, tm = TIMEPTS[bucket(i)] ?? 1;
+  const neg = Math.min(4, Math.floor(daysUntouched(i) / 14));
+  const nud = 3 * (i.nudge || 0), fu = isFollowUp(i) ? 20 : 0;
+  return {total: imp + tm + neg + nud + fu, neg, fu};
+}
+let scoreCache = new Map();
+function score(i){
+  if(scoreCache.has(i.id)) return scoreCache.get(i.id);
+  let s = ownScore(i).total;
+  if(!i.parent) data.items.forEach(k => { if(k.parent === i.id && !k.done) s = Math.max(s, ownScore(k).total); });
+  scoreCache.set(i.id, s); return s;
+}
+function whyText(i){
+  const s = ownScore(i), r = [], b = bucket(i);
+  if(s.fu) r.push('follow-up date reached');
+  if(b === 'Overdue') r.push('overdue ' + (-diffDays(i.due, today())) + 'd'); else if(b !== 'No date') r.push(b.toLowerCase());
+  if(i.priority) r.push({high:'high',med:'medium',low:'low'}[i.priority] + ' importance');
+  if(s.neg) r.push('untouched ' + Math.floor(daysUntouched(i) / 7) + ' weeks');
+  if(i.nudge > 0) r.push('pushed up ×' + i.nudge);
+  if(i.nudge < 0) r.push('pushed down ×' + (-i.nudge));
+  const k = kidsOf(i.id).filter(x => !x.done);
+  if(k.length && score(i) > s.total) r.push('a subtask is more urgent');
+  return 'Score ' + score(i) + (r.length ? ' · ' + r.join(', ') : '');
+}
+function nudge(id, dir){
+  const it = byId(id); if(!it) return;
+  const before = JSON.parse(JSON.stringify(it));
+  mutate(d => { const x = d.items.find(i => i.id === id); if(!x) return;
+    x.nudge = Math.max(-3, Math.min(3, (x.nudge || 0) + dir)); x.touched = nowIso();
+    if(dir > 0){ if(x.letgo){ x.letgo = false; x.downs = 0; } if(x.park && !(x.park.until && x.park.until > today())) delete x.park; }
+    else { x.downs = (x.downs || 0) + 1; if(x.downs >= 3) x.letgo = true; }
+  }, (dir > 0 ? 'Push up: ' : 'Push down: ') + it.title);
+  const now = byId(id);
+  toast(dir < 0 && now.letgo && !before.letgo ? 'Pushed down 3 times · moved to Let go?' : dir > 0 ? 'Moved up' : 'Moved down', () => restore(before, 'Undo: ' + it.title));
+}
+function parkItem(id, until, waiting){
+  const it = byId(id); if(!it) return;
+  const before = JSON.parse(JSON.stringify(it));
+  mutate(d => { const x = d.items.find(i => i.id === id); if(!x) return;
+    x.park = {until: until || null, since: today()}; if(waiting) x.park.waiting = waiting; x.touched = nowIso(); x.nudge = Math.min(0, x.nudge || 0); }, 'Park: ' + it.title);
+  parkOpen = null; expanded.delete(id);
+  toast(until ? 'Parked until ' + fmtDue({due:until}) : 'Parked (no date)', () => restore(before, 'Undo: ' + it.title));
+}
+function unpark(id){ const it = byId(id); mutate(d => { const x = d.items.find(i => i.id === id); if(x){ delete x.park; x.touched = nowIso(); } }, 'Unpark: ' + it.title); }
+function rescue(id){ const it = byId(id); mutate(d => { const x = d.items.find(i => i.id === id); if(x){ x.letgo = false; x.downs = 0; x.nudge = Math.max(0, x.nudge || 0); x.touched = nowIso(); } }, 'Rescue: ' + it.title); toast('Back on your list'); }
+function addSubtask(pid, title){
+  const p = byId(pid); if(!p || !title.trim()) return;
+  const {it} = parseQuick(title, 'task');
+  if(!it.title) return;
+  it.parent = pid; if(!it.company && p.company) it.company = p.company;
+  it.tags = [...new Set((p.tags || []).concat(it.tags))];
+  mutate(d => { if(!d.items.some(x => x.id === it.id)) d.items.push(JSON.parse(JSON.stringify(it))); const q = d.items.find(x => x.id === pid); if(q) q.touched = nowIso(); }, 'Add subtask: ' + it.title);
+}
+function pickResurface(){
+  const t = today(), r = data.settings.resurface;
+  if(r && r.date === t) return;
+  const c = data.items.filter(i => !i.done && !i.archived && !i.parent && !(i.park && i.park.until && i.park.until > t) && ((i.park && !i.park.until) || i.letgo || daysUntouched(i) >= 21));
+  let id = null;
+  if(c.length){ const w = c.map(i => daysUntouched(i) + 7); let x = Math.random() * w.reduce((a, b) => a + b, 0); for(let k = 0; k < c.length; k++){ x -= w[k]; if(x <= 0){ id = c[k].id; break; } } if(!id) id = c[c.length - 1].id; }
+  mutate(d => { d.settings.resurface = {date:t, id}; }, 'Daily reminder pick');
+}
+function resurfaceItem(){
+  const r = data.settings.resurface;
+  if(!r || r.date !== today() || !r.id || r.dismissed) return null;
+  const i = byId(r.id); return i && !i.done ? i : null;
+}
+function dismissResurface(){ mutate(d => { if(d.settings.resurface) d.settings.resurface.dismissed = true; }, 'Dismiss daily reminder'); }
+function letGoDue(){
+  const n = data.items.filter(i => i.letgo && !i.done).length;
+  const rv = data.settings.letGoReviewed;
+  return n && (!rv || diffDays(today(), rv) >= 30) ? n : 0;
+}
+let parkOpen = null;
 
 /* ===================== Quick-add parser ===================== */
 function parseQuick(text, type){
@@ -452,20 +562,20 @@ function applyRepeat(it, v){
 
 /* ===================== Filtering, grouping, sorting ===================== */
 const PR = {high:0, med:1, low:2}, SZ = {S:0, M:1, L:2};
-function baseItems(){
-  const t = ui.tab;
-  if(t.startsWith('view:')){ return data.items.filter(i => !i.done && !i.archived); }
-  return data.items.filter(i => {
-    if(t === 'done') return i.done || i.archived;
-    if(i.done || i.archived) return false;
-    if(t === 'all') return true;
-    if(t === 'tasks') return i.type === 'task';
-    if(t === 'reminders') return i.type === 'reminder';
-    if(t === 'lists') return i.type === 'list' && (!ui.collection || i.collection === ui.collection);
-    if(t === 'thoughts') return i.type === 'thought';
-    return true;
-  });
+function inTab(t, i){
+  if(t === 'done') return i.done || i.archived;
+  if(i.done || i.archived) return false;
+  if(t === 'parked') return isParked(i) && !i.parent;
+  if(t === 'letgo') return !!i.letgo && !i.parent;
+  if(!isLive(i) || i.parent) return false;
+  if(t.startsWith('view:') || t === 'all') return true;
+  if(t === 'tasks') return i.type === 'task';
+  if(t === 'reminders') return i.type === 'reminder';
+  if(t === 'lists') return i.type === 'list' && (!ui.collection || i.collection === ui.collection);
+  if(t === 'thoughts') return i.type === 'thought';
+  return true;
 }
+function baseItems(){ return data.items.filter(i => inTab(ui.tab, i)); }
 function visibleItems(){
   const f = ui.f, q = ui.q.trim().toLowerCase();
   return baseItems().filter(i => {
@@ -474,13 +584,14 @@ function visibleItems(){
     if(f.size.length && !f.size.includes(i.size || '(none)')) return false;
     if(f.time.length && !f.time.includes(bucket(i))) return false;
     if(f.tags.length && !f.tags.every(t => (i.tags||[]).includes(t))) return false;
-    if(q && !((i.title||'') + ' ' + (i.notes||'') + ' ' + (i.tags||[]).join(' ') + ' ' + (i.company||'') + ' ' + (i.collection||'')).toLowerCase().includes(q)) return false;
+    if(q && !((i.title||'') + ' ' + kidsOf(i.id).map(k=>k.title).join(' ') + ' ' + (i.notes||'') + ' ' + (i.tags||[]).join(' ') + ' ' + (i.company||'') + ' ' + (i.collection||'')).toLowerCase().includes(q)) return false;
     return true;
   });
 }
 function cmp(a, b){
   const s = ui.sortBy;
   const due = (x) => (x.due || '9999') + (x.time || '99');
+  if(ui.tab === 'parked') return ((a.park&&a.park.until)||'9999').localeCompare((b.park&&b.park.until)||'9999');
   if(ui.tab === 'done') return (b.doneAt||b.updated||'').localeCompare(a.doneAt||a.updated||'');
   if(s === 'manual') return (a.order||0) - (b.order||0);
   if(s === 'due') return due(a).localeCompare(due(b)) || ((PR[a.priority]??3) - (PR[b.priority]??3));
@@ -489,7 +600,7 @@ function cmp(a, b){
   if(s === 'added') return (b.created||'').localeCompare(a.created||'');
   if(s === 'title') return (a.title||'').localeCompare(b.title||'');
   // urgency
-  return (BUCKETS.indexOf(bucket(a)) - BUCKETS.indexOf(bucket(b))) || due(a).localeCompare(due(b)) || ((PR[a.priority]??3) - (PR[b.priority]??3)) || ((a.order||0) - (b.order||0));
+  return (score(b) - score(a)) || due(a).localeCompare(due(b)) || ((PR[a.priority]??3) - (PR[b.priority]??3)) || ((a.order||0) - (b.order||0));
 }
 function groupsOf(items){
   const g = ui.tab === 'done' ? 'none' : ui.groupBy;
@@ -514,13 +625,13 @@ const app = document.getElementById('app');
 function render(){
   if(!conn.token){ renderSetup(); return; }
   if(!data){ app.innerHTML = '<div class="empty">Loading your list…</div>'; return; }
-  const counts = {
-    tasks: data.items.filter(i => i.type==='task' && !i.done && !i.archived).length,
-    reminders: data.items.filter(i => i.type==='reminder' && !i.done && !i.archived).length,
-    lists: data.items.filter(i => i.type==='list' && !i.done && !i.archived).length,
-    thoughts: data.items.filter(i => i.type==='thought' && !i.done && !i.archived).length,
-  };
-  const tabs = [['tasks','Tasks'],['reminders','Reminders'],['lists','Lists'],['thoughts','Thoughts'],['all','Everything'],['done','Done']];
+  scoreCache = new Map();
+  const tabs = [['tasks','Tasks'],['reminders','Reminders'],['lists','Lists'],['thoughts','Thoughts'],['all','Everything'],['parked','Parked'],['letgo','Let go?'],['done','Done']];
+  const counts = {}; ['tasks','reminders','lists','thoughts','parked','letgo'].forEach(t => counts[t] = data.items.filter(i => inTab(t, i)).length);
+  if(!counts.letgo) delete counts.letgo;
+  if(ui.tab === 'letgo' && data.settings.letGoReviewed !== today() && counts.letgo) setTimeout(() => mutate(d => { d.settings.letGoReviewed = today(); }, 'Reviewed Let go?'), 0);
+  const rs = (ui.tab === 'tasks' || ui.tab === 'all') ? resurfaceItem() : null;
+  const lg = (ui.tab === 'tasks' || ui.tab === 'all') ? letGoDue() : 0;
   const items = visibleItems();
   const groups = groupsOf(items);
   const activeFilters = Object.values(ui.f).reduce((n,a)=>n+a.length,0);
@@ -563,6 +674,10 @@ function render(){
         ${ui.tab.startsWith('view:') ? `<button class="fbtn" data-act="delview">Remove view</button>` : `<button class="fbtn" data-act="saveview" title="Save these filters as a tab">★ Save view</button>`}
       </span>
     </div>
+    ${rs ? resurfaceHtml(rs) : ''}
+    ${lg ? `<div class="banner"><span>${lg} item${lg>1?'s are':' is'} waiting in <b>Let go?</b> Delete or rescue ${lg>1?'them':'it'}.</span><button class="btn" data-tab="letgo">Review</button></div>` : ''}
+    ${ui.tab === 'parked' ? `<div class="tabnote">Parked items are off your lists until their follow-up date, then come back to the top marked <b>Follow up</b>. Parked items with no date can pop up as the daily reminder.</div>` : ''}
+    ${ui.tab === 'letgo' ? `<div class="tabnote">Things you pushed down 3 times. Rescue what still matters and delete the rest.</div>` : ''}
     ${items.length ? `<div class="${ui.layout==='board' && ui.tab!=='done' ? 'board' : ''}">${groups.map(([k, list]) => `
       <section class="group">
         ${k ? `<div class="ghead">${esc(k)} <span class="c">${list.length}</span></div>` : ''}
@@ -601,19 +716,48 @@ function itemHtml(i){
   (i.tags||[]).forEach(tg => meta.push(`<span class="pill p-tag">#${esc(tg)}</span>`));
   if(i.link) meta.push(`<a class="pill p-blue" href="${esc(i.link)}" target="_blank" rel="noopener" data-stop="1">link ↗</a>`);
   if(i.archived) meta.push(`<span class="pill">Archived</span>`);
+  if(i.park && i.park.waiting) meta.push(`<span class="pill p-amber">Waiting on: ${esc(i.park.waiting)}</span>`);
   const sel = selected.has(i.id);
   const open = expanded.has(i.id) && !selectMode;
   const drag = ui.sortBy==='manual' && ui.layout==='list' && !selectMode && ui.tab!=='done';
+  const kids = i.parent ? [] : kidsOf(i.id);
+  const kd = kids.filter(k => k.done).length;
+  const badges = [];
+  if(isFollowUp(i) && !i.done) badges.push(`<span class="pill p-amber">Follow up</span>`);
+  if(ui.tab === 'parked') badges.push(`<span class="pill">${i.park.until ? 'until ' + esc(fmtDue({due:i.park.until})) : 'no date'}</span>`);
+  if(kids.length) badges.push(`<span class="pill">${kd}/${kids.length}</span>`);
+  const acts = [];
+  if(open && !i.done){
+    if(ui.tab === 'letgo') acts.push(`<button class="btn primary" data-act="rescue">Rescue</button><button class="btn danger" data-act="del">Delete</button>`);
+    else {
+      acts.push(`<button class="btn" data-act="up" title="Matters more">↑ Up</button><button class="btn" data-act="down" title="Not now">↓ Down</button>`);
+      acts.push(i.park ? `<button class="btn" data-act="unpark">Unpark</button>` : `<button class="btn" data-act="park">Park…</button>`);
+    }
+  }
   return `<div class="item${i.done?' done':''}${sel?' sel':''}" data-id="${i.id}"${drag?' draggable="true"':''}>
     ${i.priority ? `<span class="prio ${i.priority}"></span>` : ''}
     ${selectMode ? `<button class="chk sq${sel?' done':''}" data-act="pick">${sel?'✓':''}</button>`
                  : `<button class="chk${i.done?' done':''}" data-act="done" title="${i.repeat?'Done, roll to next date':'Mark done'}">${i.done?'✓':''}</button>`}
-    <div class="body"><div class="title">${esc(i.title || '(untitled)')}</div>
-      ${open ? `${meta.length ? `<div class="meta">${meta.join('')}</div>` : ''}
+    <div class="body"><div class="title">${esc(i.title || '(untitled)')}${badges.length ? ' <span class="badges">' + badges.join('') + '</span>' : ''}</div>
+      ${open ? `<div class="xp">
+        ${meta.length ? `<div class="meta">${meta.join('')}</div>` : ''}
         ${i.notes ? `<div class="notes full">${esc(i.notes)}</div>` : ''}
         ${i.repeat && i.history && i.history.length ? `<div class="hist" style="margin-top:4px">Done ${i.history.length}×, last ${esc(i.history[i.history.length-1])}</div>` : ''}
-        <div class="rowacts"><button class="btn primary" data-act="open">Open</button></div>` : ''}
+        ${!i.done && ui.tab !== 'done' ? `<div class="hist" style="margin-top:4px">${esc(whyText(i))}</div>` : ''}
+        ${!i.parent && i.type !== 'list' ? `<div class="subs">${kids.sort((a,b)=>(a.done-b.done)||cmp(a,b)).map(k => `<div class="sub${k.done?' done':''}" data-id="${k.id}"><button class="chk" data-act="done">${k.done?'✓':''}</button><span class="title" data-act="open">${esc(k.title)}</span>${k.due ? `<span class="pill">${esc(fmtDue(k))}</span>` : ''}</div>`).join('')}
+          ${!i.done ? `<input class="subadd" data-pid="${i.id}" placeholder="+ Add subtask (Enter)">` : ''}</div>` : ''}
+        ${parkOpen === i.id ? `<div class="parkbox"><div class="k">Park until</div><div class="chiprow">
+            <button class="c" data-park="7">1 week</button><button class="c" data-park="30">1 month</button><button class="c" data-park="91">3 months</button>
+            <input type="date" class="parkdate"><button class="c" data-park="none">No date</button></div>
+            <input class="pwait" placeholder="Waiting on… (optional)"></div>` : ''}
+        <div class="rowacts"><button class="btn primary" data-act="open">Open</button>${acts.join('')}</div></div>` : ''}
     </div>${selectMode ? '' : `<span class="chev">${open ? '▾' : '›'}</span>`}</div>`;
+}
+function resurfaceHtml(i){
+  const why = i.letgo ? 'in Let go?' : i.park ? 'parked ' + (i.park.since ? diffDays(today(), i.park.since) + ' days ago' : '') : 'untouched for ' + Math.floor(daysUntouched(i)/7) + ' weeks';
+  return `<div class="rscard" data-id="${i.id}"><div class="k">Daily reminder · ${esc(why)}</div>
+    <div class="title">${esc(i.title)}</div>${i.notes ? `<div class="notes">${esc(i.notes)}</div>` : ''}
+    <div class="rowacts"><button class="btn primary" data-rs="keep">Still matters</button><button class="btn" data-rs="not">Not now</button><button class="btn" data-rs="done">Done</button><button class="btn danger" data-rs="delete">Delete</button><button class="btn" data-rs="open">Open</button></div></div>`;
 }
 function selBarHtml(){
   return `<div class="selbar"><span style="padding:0 6px">${selected.size} selected</span>
@@ -622,6 +766,7 @@ function selBarHtml(){
     <select data-bulk="company"><option value="">Company…</option>${data.settings.companies.map(c=>`<option>${esc(c)}</option>`).join('')}<option value="-">None</option></select>
     <select data-bulk="size"><option value="">Size…</option><option>S</option><option>M</option><option>L</option><option value="-">None</option></select>
     <select data-bulk="when"><option value="">Time…</option><option value="today">Today</option><option value="tomorrow">Tomorrow</option>${WHENS.slice(1).map(w=>`<option>${w}</option>`).join('')}<option value="-">Clear</option></select>
+    <select data-bulk="park"><option value="">Park…</option><option value="7">1 week</option><option value="30">1 month</option><option value="91">3 months</option><option value="none">No date</option></select>
     <button data-bulk="tag">+ Tag</button>
     <button data-bulk="archive">Archive</button>
     <button data-bulk="delete">Delete</button>
@@ -672,6 +817,12 @@ function openEditor(id){
         ${it.repeat && it.repeat.freq==='week' ? `<div class="seg" id="e_rwd" style="margin-top:6px">${WD.map((w,ix)=>`<button data-v="${ix}" class="${(it.repeat.weekdays||[]).includes(ix)?'on':''}">${w}</button>`).join('')}</div><div class="hist" style="margin-top:4px">Pick days for “every Mon and Thu”; leave blank for every N weeks.</div>` : ''}
         ${it.repeat ? `<div class="hist" style="margin-top:6px">${esc(repeatText(it.repeat))}${it.history&&it.history.length ? ' · done ' + it.history.length + '×, last ' + esc(it.history[it.history.length-1]) : ''}</div>` : ''}
       </div>
+      ${!kidsOf(id).length ? `<div class="f"><label>Subtask of</label><select id="e_parent"><option value="">— (not a subtask)</option>${data.items.filter(p => !p.parent && !p.done && p.id !== id && p.type !== 'list').sort((a,b)=>a.title.localeCompare(b.title)).map(p => `<option value="${p.id}"${it.parent===p.id?' selected':''}>${esc(p.title.slice(0,70))}</option>`).join('')}</select></div>` : ''}
+      <div class="row3">
+        <div class="f"><label>Park</label><select id="e_park"><option value="">Not parked</option><option value="nodate"${it.park && !it.park.until?' selected':''}>Parked, no date</option><option value="date"${it.park && it.park.until?' selected':''}>Parked until…</option></select></div>
+        <div class="f"><label>Follow up on</label><input type="date" id="e_puntil" value="${esc(it.park && it.park.until || '')}"></div>
+        <div class="f"><label>Waiting on</label><input type="text" id="e_pwait" value="${esc(it.park && it.park.waiting || '')}"></div>
+      </div>
       <div class="f"><label>Tags</label><input type="text" id="e_tags" value="${esc((it.tags||[]).join(', '))}" placeholder="ski-trip, house">
         <div class="tagsuggest">${tagsAll.filter(t=>!(it.tags||[]).includes(t)).slice(0,12).map(t=>`<button data-addtag="${esc(t)}">#${esc(t)}</button>`).join('')}</div></div>
       <div class="f"><label>Link</label><input type="url" id="e_link" value="${esc(it.link||'')}" placeholder="https://"></div>
@@ -698,6 +849,10 @@ function openEditor(id){
     it.tags = v('e_tags').value.split(/[,\s]+/).map(s=>s.replace(/^#/,'').trim().toLowerCase()).filter(Boolean).filter((t,i,a)=>a.indexOf(t)===i);
     it.link = v('e_link').value.trim() || null;
     it.notes = v('e_notes').value;
+    if(v('e_parent')) it.parent = v('e_parent').value || null;
+    const pm = v('e_park').value, pu = v('e_puntil').value, pw = v('e_pwait').value.trim();
+    if(!pm && !pu) delete it.park;
+    else { it.park = {until: pm === 'nodate' ? null : (pu || addDays(today(), 7)), since: (it.park && it.park.since) || today()}; if(pw) it.park.waiting = pw; }
     if(it.repeat){ if(v('e_rint')) it.repeat.interval = Math.max(1, +v('e_rint').value || 1); if(v('e_rfrom')) it.repeat.from = v('e_rfrom').value; }
   };
   const close = () => { ov.remove(); document.removeEventListener('keydown', onKey); };
@@ -724,7 +879,7 @@ function openEditor(id){
       if(a === 'archive') it.archived = !src.archived;
       const newCo = it.company && !data.settings.companies.includes(it.company) ? it.company : null;
       const newCol = it.collection && !data.settings.collections.includes(it.collection) ? it.collection : null;
-      it.updated = new Date().toISOString();
+      it.updated = new Date().toISOString(); it.touched = it.updated;
       const snap = JSON.parse(JSON.stringify(it));
       mutate(d => { const ix = d.items.findIndex(x=>x.id===id); if(ix>=0) d.items[ix] = JSON.parse(JSON.stringify(snap));
         if(newCo && !d.settings.companies.includes(newCo)) d.settings.companies.push(newCo);
@@ -863,7 +1018,7 @@ app.addEventListener('touchend', e => {
   const dx = e.changedTouches[0].clientX - sw.x, dy = e.changedTouches[0].clientY - sw.y;
   const s = sw; sw = null;
   if(Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.8 || Date.now() - s.t > 700) return;
-  const order = ['tasks','reminders','lists','thoughts','all','done'].concat(data.settings.views.map((v,ix)=>'view:'+ix));
+  const order = ['tasks','reminders','lists','thoughts','all','parked','letgo','done'].concat(data.settings.views.map((v,ix)=>'view:'+ix));
   const i = order.indexOf(ui.tab); const j = i + (dx < 0 ? 1 : -1);
   if(i < 0 || j < 0 || j >= order.length) return;
   const btn = app.querySelector(`[data-tab="${order[j]}"]`); if(btn) btn.click();
@@ -967,10 +1122,28 @@ app.addEventListener('click', e => {
   if(tab){ ui.tab = tab.dataset.tab; selected.clear();
     if(ui.tab.startsWith('view:')){ const v = data.settings.views[+ui.tab.slice(5)]; if(v){ ui.f = JSON.parse(JSON.stringify(v.f)); ui.q = v.q||''; ui.groupBy = v.groupBy||ui.groupBy; ui.sortBy = v.sortBy||ui.sortBy; ui.layout = v.layout||ui.layout; } }
     saveUi(); render(); return; }
+  const rsb = e.target.closest('[data-rs]');
+  if(rsb){ const id = rsb.closest('.rscard').dataset.id, a = rsb.dataset.rs;
+    if(a === 'open'){ openEditor(id); return; }
+    dismissResurface();
+    if(a === 'keep'){ const x = byId(id); if(x.letgo) rescue(id); if(x.park && !x.park.until) unpark(id); nudge(id, 1); }
+    if(a === 'not') nudge(id, -1);
+    if(a === 'done') completeItem(id);
+    if(a === 'delete') deleteItems([id]);
+    return; }
+  const pk = e.target.closest('[data-park]');
+  if(pk){ const row = pk.closest('.item'), id = row.dataset.id, w = row.querySelector('.pwait')?.value.trim();
+    const v = pk.dataset.park; parkItem(id, v === 'none' ? null : addDays(today(), +v), w); return; }
   const btn = e.target.closest('[data-act]');
-  const row = e.target.closest('.item');
+  const row = e.target.closest('.sub') || e.target.closest('.item');
   if(btn){
     const a = btn.dataset.act;
+    if(a === 'up'){ nudge(row.dataset.id, 1); return; }
+    if(a === 'down'){ nudge(row.dataset.id, -1); return; }
+    if(a === 'park'){ parkOpen = parkOpen === row.dataset.id ? null : row.dataset.id; render(); return; }
+    if(a === 'unpark'){ unpark(row.dataset.id); return; }
+    if(a === 'rescue'){ rescue(row.dataset.id); return; }
+    if(a === 'del'){ deleteItems([row.dataset.id]); return; }
     if(a === 'done'){ completeItem(row.dataset.id); return; }
     if(a === 'pick'){ toggleSel(row.dataset.id); return; }
     if(a === 'open'){ openEditor(row.dataset.id); return; }
@@ -988,6 +1161,7 @@ app.addEventListener('click', e => {
   }
   const bulk = e.target.closest('button[data-bulk]');
   if(bulk){ doBulk(bulk.dataset.bulk); return; }
+  if(e.target.closest('.xp') || e.target.closest('.sub')) return;
   if(row){ if(selectMode) toggleSel(row.dataset.id); else { const id = row.dataset.id; expanded.has(id) ? expanded.delete(id) : expanded.add(id); render(); } }
 });
 app.addEventListener('change', e => {
@@ -998,6 +1172,11 @@ app.addEventListener('change', e => {
   if(t.id === 'sortBy'){ ui.sortBy = t.value; saveUi(); render(); }
   if(t.id === 'collsel'){ ui.collection = t.value; saveUi(); render(); }
   if(t.dataset.bulk){ doBulk(t.dataset.bulk, t.value); }
+  if(t.classList.contains('parkdate') && t.value){ const row = t.closest('.item'); parkItem(row.dataset.id, t.value, row.querySelector('.pwait')?.value.trim()); }
+});
+app.addEventListener('keydown', e => {
+  if(e.target.classList.contains('subadd') && e.key === 'Enter'){ e.preventDefault(); const pid = e.target.dataset.pid, v = e.target.value; e.target.value = '';
+    addSubtask(pid, v); setTimeout(() => app.querySelector(`.subadd[data-pid="${pid}"]`)?.focus(), 0); }
 });
 let searchTimer;
 app.addEventListener('input', e => { if(e.target.id === 'search'){ ui.q = e.target.value; clearTimeout(searchTimer); searchTimer = setTimeout(() => { saveUi(); render(); }, 150); } });
@@ -1017,6 +1196,7 @@ function doBulk(a, val){
   if(a === 'tag'){ const t = (prompt('Tag to add')||'').trim().replace(/^#/,'').toLowerCase(); if(t) set(i => { i.tags = [...new Set((i.tags||[]).concat([t]))]; }, 'Tag ' + n + ' #' + t); return; }
   if(!val) return;
   const v = val === '-' ? null : val;
+  if(a === 'park'){ set(i => { i.park = {until: val === 'none' ? null : addDays(today(), +val), since: today()}; i.touched = new Date().toISOString(); }, 'Park ' + n); selected.clear(); return; }
   if(a === 'priority') set(i => { i.priority = v; }, 'Priority ' + n);
   if(a === 'company') set(i => { i.company = v; }, 'Company ' + n);
   if(a === 'size') set(i => { i.size = v; }, 'Size ' + n);
