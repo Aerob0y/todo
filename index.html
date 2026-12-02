@@ -115,6 +115,16 @@ main{padding:12px 16px 120px}
 .parkbox .k,.rscard .k{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:6px}
 .parkbox .chiprow button.c{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:5px 11px;font-size:13px}
 .parkbox input[type=date]{border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:13px;background:var(--panel)}
+.hsec{--sc:var(--accent)}
+.hsec .ghead{color:var(--sc);background:color-mix(in srgb,var(--sc) 11%,transparent);border-radius:8px;padding:6px 10px;margin:0 0 8px}
+.hsec .ghead .c{color:var(--sc);opacity:.8}
+.hsec .ghead .hnote{color:var(--muted)}
+.hsec .list{border-top:3px solid var(--sc)}
+.hsec .lbox{border-top:3px solid var(--sc)}
+.sdot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--sc);margin-right:7px;vertical-align:0}
+.codot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;vertical-align:1px}
+.pco{background:color-mix(in srgb,var(--cc) 15%,transparent);color:var(--cc)}
+.cpick{width:22px;height:22px;border:0;padding:0;background:none;cursor:pointer;margin-right:4px}
 .home{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(300px,1fr);gap:22px;align-items:start}
 .hmain{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:18px;align-items:start}
 .hsec.wide{grid-column:1/-1}
@@ -540,7 +550,7 @@ function homeHtml(rs, lg){
   }).filter(s => s.items.length);
   const block = (key, title, note, count, body, extra) => {
     const shut = coll.includes(key);
-    return `<section class="hsec${extra||''}"><div class="ghead hh" data-hs="${esc(key)}"><span>${shut?'▸':'▾'} ${esc(title)}</span><span class="c">${count}</span>${note?`<span class="hnote">${esc(note)}</span>`:''}</div>${shut ? '' : body}</section>`;
+    return `<section class="hsec${extra||''}" style="--sc:${secColor(key)}"><div class="ghead hh" data-hs="${esc(key)}"><span><i class="sdot"></i>${esc(title)} ${shut?'▸':''}</span><span class="c">${count}</span>${note?`<span class="hnote">${esc(note)}</span>`:''}</div>${shut ? '' : body}</section>`;
   };
   const listBody = (key, items, limit) => {
     const all = homeOpen.has(key), shown = all ? items : items.slice(0, limit);
@@ -568,6 +578,10 @@ function homeHtml(rs, lg){
     <div class="hint" style="display:block;margin-top:14px">Each task shows once, in the first section it fits. Change the sections in ⚙ Settings.</div>`;
 }
 let homeOpen = new Set();
+const PALETTE = ['#1f8a70','#2563a8','#be185d','#7c3aed','#0e7490','#4d7c0f','#a16207','#475569','#c2410c'];
+function coColor(c){ if(!c) return null; const m = data.settings.companyColors || {}; if(m[c]) return m[c]; const ix = data.settings.companies.indexOf(c); return PALETTE[(ix < 0 ? c.length : ix) % PALETTE.length]; }
+const SECCOL = {next:'#1f6f5c', high:'#dc2626', quick:'#16a34a', other:'#78716c', 'side:ai':'#6d5bd0', 'side:parked':'#d97706', 'side:lists':'#2563a8', 'side:thoughts':'#0891b2'};
+function secColor(key){ if(SECCOL[key]) return SECCOL[key]; if(key === 'personal') return coColor('Personal') || '#be185d'; if(key.startsWith('co:')) return coColor(key.slice(3)); return '#1f6f5c'; }
 const AIST = {review:0, ready:1, doing:2};
 const AILBL = {ready:'AI · ready', doing:'AI · in progress', review:'AI · needs review'};
 function aiPrompt(i){
@@ -767,7 +781,7 @@ function render(){
     ${ui.tab === 'letgo' ? `<div class="tabnote">Things you pushed down 3 times. Rescue what still matters and delete the rest.</div>` : ''}
     ${items.length ? `<div class="${ui.layout==='board' && ui.tab!=='done' ? 'board' : ''}">${groups.map(([k, list]) => `
       <section class="group">
-        ${k ? `<div class="ghead">${esc(k)} <span class="c">${list.length}</span></div>` : ''}
+        ${k ? `<div class="ghead"${ui.groupBy==='company' && coColor(k) && data.settings.companies.includes(k) ? ` style="color:${coColor(k)}"` : ''}>${esc(k)} <span class="c">${list.length}</span></div>` : ''}
         <div class="list" data-group="${esc(k)}">${list.map(itemHtml).join('')}</div>
       </section>`).join('')}</div>`
       : `<div class="empty">${data.items.length ? 'Nothing here. ' + (activeFilters||ui.q ? 'Try clearing filters.' : '') : 'Your list is empty. Add your first item above.'}</div>`}`}
@@ -795,7 +809,7 @@ function itemHtml(i){
   const meta = [];
   const t = fmtDue(i); if(t) meta.push(`<span class="pill ${timeCls}">${esc(t)}</span>`);
   if(i.repeat) meta.push(`<span class="pill" title="${esc(repeatText(i.repeat))}">↻ ${esc(repeatText(i.repeat))}</span>`);
-  if(i.company) meta.push(`<span class="pill p-green">${esc(i.company)}</span>`);
+  if(i.company) meta.push(`<span class="pill pco" style="--cc:${coColor(i.company)}">${esc(i.company)}</span>`);
   if(i.priority) meta.push(`<span class="pill ${i.priority==='high'?'p-red':i.priority==='med'?'p-amber':''}">${i.priority==='high'?'High':i.priority==='med'?'Medium':'Low'}</span>`);
   if(i.size) meta.push(`<span class="pill">${esc(i.size)}</span>`);
   if(i.type !== 'task' && ui.tab !== {reminder:'reminders',list:'lists',thought:'thoughts'}[i.type]) meta.push(`<span class="pill">${esc(i.type==='list' ? (i.collection||'List') : TYPES.find(x=>x[0]===i.type)[1])}</span>`);
@@ -826,7 +840,7 @@ function itemHtml(i){
     ${i.priority ? `<span class="prio ${i.priority}"></span>` : ''}
     ${selectMode ? `<button class="chk sq${sel?' done':''}" data-act="pick">${sel?'✓':''}</button>`
                  : `<button class="chk${i.done?' done':''}" data-act="done" title="${i.repeat?'Done, roll to next date':'Mark done'}">${i.done?'✓':''}</button>`}
-    <div class="body"><div class="title">${esc(i.title || '(untitled)')}${badges.length ? ' <span class="badges">' + badges.join('') + '</span>' : ''}</div>
+    <div class="body"><div class="title">${i.company ? `<i class="codot" style="background:${coColor(i.company)}" title="${esc(i.company)}"></i>` : ''}${esc(i.title || '(untitled)')}${badges.length ? ' <span class="badges">' + badges.join('') + '</span>' : ''}</div>
       ${open ? `<div class="xp">
         ${meta.length ? `<div class="meta">${meta.join('')}</div>` : ''}
         ${i.notes ? `<div class="notes full">${esc(i.notes)}</div>` : ''}
@@ -1136,7 +1150,7 @@ function openSettings(){
     ov.innerHTML = `<div class="modal">
       <h2>Settings</h2>
       <h3>Companies</h3>
-      <div class="chips">${data.settings.companies.map((c,ix)=>`<span class="chipedit">${esc(c)}<button data-s="rencomp" data-ix="${ix}" title="Rename">✎</button><button data-s="upcomp" data-ix="${ix}" title="Move left">←</button><button data-s="delcomp" data-ix="${ix}" title="Remove">✕</button></span>`).join('')}
+      <div class="chips">${data.settings.companies.map((c,ix)=>`<span class="chipedit"><input type="color" class="cpick" data-s="cocolor" data-c="${esc(c)}" value="${coColor(c)}" title="Colour">${esc(c)}<button data-s="rencomp" data-ix="${ix}" title="Rename">✎</button><button data-s="upcomp" data-ix="${ix}" title="Move left">←</button><button data-s="delcomp" data-ix="${ix}" title="Remove">✕</button></span>`).join('')}
         <button class="btn" data-s="addcomp">+ Add</button></div>
       <h3>Lists (collections)</h3>
       <div class="chips">${data.settings.collections.map((c,ix)=>`<span class="chipedit">${esc(c)}<button data-s="rencoll" data-ix="${ix}" title="Rename">✎</button><button data-s="delcoll" data-ix="${ix}" title="Remove">✕</button></span>`).join('')}
@@ -1191,6 +1205,7 @@ function openSettings(){
   ov.addEventListener('change', e => {
     const t = e.target, a = t.dataset.s; if(!a) return;
     const c = JSON.parse(JSON.stringify(homeCfg()));
+    if(a === 'cocolor'){ const c = t.dataset.c, v = t.value; mutate(d => { d.settings.companyColors = Object.assign({}, d.settings.companyColors || {}, {[c]: v}); }, 'Colour for ' + c); return; }
     if(a === 'homeon'){ c[+t.dataset.ix].on = t.checked; mutate(d => { d.settings.home = c; }, 'Home sections'); draw(); }
     if(a === 'homeadd' && t.value){ c.push({key:'view:' + t.value}); mutate(d => { d.settings.home = c; }, 'Add Home section'); draw(); }
   });
