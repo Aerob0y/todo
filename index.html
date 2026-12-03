@@ -120,6 +120,34 @@ main{padding:12px 16px 120px}
 .fixbox .k{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:6px}
 .fixbox .chiprow button.c{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:4px 10px;font-size:12px}
 .ndcard{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px dashed var(--muted);border-radius:var(--radius);padding:10px 12px;font-size:14px}
+.desk{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr) minmax(0,1fr);gap:14px;height:calc(100vh - 118px);min-height:560px}
+.dcol{display:flex;flex-direction:column;gap:14px;min-height:0}
+.area{--ac:var(--accent);display:flex;flex-direction:column;min-height:0;background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--ac);border-radius:12px;box-shadow:var(--shadow);transition:background .1s,outline .1s}
+.area.shut{flex:0 0 auto!important}
+.area .ahead{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--ac) 8%,transparent);border-radius:8px 8px 0 0}
+.area .aname{font-weight:650;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--ac);cursor:pointer;user-select:none}
+.area .aname .c{color:var(--muted);font-weight:500;margin-left:4px}
+.area .ahead .hnote{margin-left:auto;font-size:12px;color:var(--muted)}
+.area .sdot{background:var(--ac)}
+.area .abody{flex:1;min-height:0;overflow:auto;padding:8px}
+.area .list{box-shadow:none}
+.area .hsec{margin-bottom:12px}
+.area .hsec .ghead{margin-bottom:6px}
+.area.dropok{outline:3px dashed var(--ac);outline-offset:-3px;background:color-mix(in srgb,var(--ac) 10%,var(--panel))}
+.aempty{color:var(--muted);font-size:13px;padding:14px 6px;text-align:center}
+.holdadd{width:100%;border:1px dashed var(--line);border-radius:8px;padding:9px 10px;background:var(--bg);margin-bottom:8px}
+.donestat{font-size:13px;color:var(--muted);padding:2px 4px 8px}
+.ntabs{display:flex;gap:4px;margin-bottom:8px}
+.ntabs button{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:4px 11px;font-size:13px}
+.ntabs button.on{background:var(--ac);border-color:var(--ac);color:#fff}
+.ndate{display:flex;align-items:center;gap:8px;margin-bottom:6px;font-weight:600;font-size:14px}
+.ndate .iconbtn{padding:3px 9px}
+.note{width:100%;min-height:200px;height:calc(100% - 60px);border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--bg);resize:vertical;font:14px/1.5 system-ui,sans-serif}
+.moveto{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:5px 8px;font-size:13px}
+.bin{position:fixed;right:18px;bottom:18px;z-index:34;width:56px;height:56px;border-radius:14px;border:2px dashed var(--muted);background:var(--panel);font-size:24px;box-shadow:0 4px 14px rgba(0,0,0,.15)}
+.bin .binn{position:absolute;top:-7px;right:-7px;background:var(--red);color:#fff;font-size:11px;border-radius:9px;padding:1px 6px}
+.bin.dropok{border-color:var(--red);background:var(--red-bg);transform:scale(1.12)}
+.item[draggable=true]{cursor:grab}
 .hsec{--sc:var(--accent)}
 .hsec .ghead{color:var(--sc);background:color-mix(in srgb,var(--sc) 11%,transparent);border-radius:8px;padding:6px 10px;margin:0 0 8px}
 .hsec .ghead .c{color:var(--sc);opacity:.8}
@@ -202,6 +230,9 @@ main{padding:12px 16px 120px}
   .hint{display:none}
   .mobileonly{display:inline-block}
   .addbtn{display:none}
+  .desk{display:block;height:auto}.desk .dcol{gap:12px;margin-bottom:12px}.area .abody{max-height:none;overflow:visible}
+  .bin{left:16px;right:auto;bottom:22px;width:50px;height:50px}
+  .note{min-height:160px;height:auto}
   .fab{display:block}
   .addpop .modal{margin:0;align-self:flex-end;width:100%;max-height:92%;border-radius:16px 16px 0 0}
   .bar.collapsed .fwrap{display:none}
@@ -225,7 +256,7 @@ const LS = {
 const DEFAULT_CONN = {owner:'Aerob0y', repo:'todo-data', path:'tasks.json', branch:'main', token:''};
 let conn = Object.assign({}, DEFAULT_CONN, LS.get('conn', {}));
 
-const TYPES = [['task','Task'],['reminder','Reminder'],['list','List item'],['thought','Thought']];
+const TYPES = [['holding','Holding'],['task','Task'],['reminder','Reminder'],['list','List item'],['thought','Thought']];
 const PRIOS = [['high','High'],['med','Medium'],['low','Low']];
 const SIZE_LBL = ['', 'Minutes', '10 minutes', '30 minutes', '1 hour', '2 hours', '4 hours', '1 day', '3 days', '1 week', '1 month'];
 const SIZE_SHORT = ['', '<10m', '10m', '30m', '1h', '2h', '4h', '1d', '3d', '1w', '1mo'];
@@ -400,6 +431,8 @@ async function save(){
 function normalise(d){
   d = d || emptyData();
   d.settings = Object.assign(emptyData().settings, d.settings || {});
+  d.notes = Object.assign({longterm:'', scratch:'', daily:{}}, d.notes || {});
+  d.bin = (d.bin || []).filter(x => !x.binnedAt || Date.now() - Date.parse(x.binnedAt) < 30 * 86400000);
   d.items = (d.items || []).map(i => { const x = Object.assign({tags:[], notes:'', done:false, archived:false, order:0}, i); if(OLD_SIZE[x.size]) x.size = OLD_SIZE[x.size]; return x; });
   return d;
 }
@@ -458,8 +491,9 @@ function restore(snapshot, label){
 function deleteItems(ids){
   ids = ids.concat(data.items.filter(k => ids.includes(k.parent)).map(k => k.id)).filter((x,i,a)=>a.indexOf(x)===i);
   const snaps = ids.map(byId).filter(Boolean).map(x => JSON.parse(JSON.stringify(x)));
-  mutate(d => { d.items = d.items.filter(i => !ids.includes(i.id)); }, 'Delete: ' + snaps.map(s=>s.title).join(', ').slice(0,80));
-  toast(snaps.length === 1 ? 'Deleted' : snaps.length + ' deleted', () => mutate(d => { snaps.forEach(s => { if(!d.items.some(i=>i.id===s.id)) d.items.push(s); }); }, 'Undo delete'));
+  const when = nowIso();
+  mutate(d => { const gone = d.items.filter(i => ids.includes(i.id)); d.items = d.items.filter(i => !ids.includes(i.id)); d.bin = (d.bin || []).concat(gone.map(g => Object.assign(JSON.parse(JSON.stringify(g)), {binnedAt: when}))); }, 'Bin: ' + snaps.map(s=>s.title).join(', ').slice(0,80));
+  toast(snaps.length === 1 ? 'Moved to bin' : snaps.length + ' moved to bin', () => mutate(d => { d.bin = (d.bin||[]).filter(x => !ids.includes(x.id)); snaps.forEach(s => { if(!d.items.some(i=>i.id===s.id)) d.items.push(s); }); }, 'Undo delete'));
 }
 
 
@@ -567,43 +601,104 @@ function homeSections(){
   return out;
 }
 function homeHtml(rs, lg){
-  let pool = data.items.filter(i => isLive(i) && !i.parent && !i.ai && (i.type === 'task' || i.type === 'reminder')).sort((a,b) => score(b) - score(a) || (a.due||'9999').localeCompare(b.due||'9999'));
+  // ---- Tasks area: the section logic from before, compact ----
+  let pool = data.items.filter(i => isLive(i) && !i.parent && !i.ai && i.type === 'task').sort((a,b) => score(b) - score(a) || (a.due||'9999').localeCompare(b.due||'9999'));
   const coll = ui.homeCollapsed || [];
   const secs = homeSections().map(s => {
     let got = pool.filter(s.test); if(s.top) got = got.slice(0, s.top);
     const ids = new Set(got.map(i => i.id)); pool = pool.filter(i => !ids.has(i.id));
     return Object.assign({items:got}, s);
   }).filter(s => s.items.length);
-  const block = (key, title, note, count, body, extra) => {
-    const shut = coll.includes(key);
-    return `<section class="hsec${extra||''}" style="--sc:${secColor(key)}"><div class="ghead hh" data-hs="${esc(key)}"><span><i class="sdot"></i>${esc(title)} ${shut?'▸':''}</span><span class="c">${count}</span>${note?`<span class="hnote">${esc(note)}</span>`:''}</div>${shut ? '' : body}</section>`;
-  };
   const listBody = (key, items, limit) => {
     const all = homeOpen.has(key), shown = all ? items : items.slice(0, limit);
     return `<div class="list">${shown.map(itemHtml).join('')}</div>${items.length > limit ? `<button class="more" data-hmore="${esc(key)}">${all ? 'Show fewer' : 'See all (' + items.length + ')'}</button>` : ''}`;
   };
-  const main = secs.map(s => block(s.key, s.name, s.note, s.items.length, listBody(s.key, s.items, 5), s.key === 'next' ? ' wide' : '')).join('');
-  // side column
-  const parked = data.items.filter(i => isParked(i) && !i.done && !i.parent).sort((a,b) => ((a.park.until)||'9999').localeCompare((b.park.until)||'9999'));
-  const lists = data.settings.collections.map(c => {
-    const its = data.items.filter(i => i.type === 'list' && i.collection === c && !i.done && !i.archived);
-    const open = homeOpen.has('list:'+c);
-    return `<div class="lrow" data-hlist="${esc(c)}"><span>${open?'▾':'▸'} ${esc(c)}</span><span class="c">${its.length}</span></div>${open ? `<div class="list">${its.map(itemHtml).join('') || '<div class="hint" style="display:block;padding:8px 12px">Empty</div>'}</div>` : ''}`;
-  }).join('');
-  const thoughts = data.items.filter(i => i.type === 'thought' && isLive(i)).sort((a,b) => (b.created||'').localeCompare(a.created||''));
+  const taskSecs = secs.map(s => { const shut = coll.includes(s.key);
+    return `<section class="hsec" style="--sc:${secColor(s.key)}"><div class="ghead hh" data-hs="${esc(s.key)}"><span><i class="sdot"></i>${esc(s.name)} ${shut?'▸':''}</span><span class="c">${s.items.length}</span>${s.note?`<span class="hnote">${esc(s.note)}</span>`:''}</div>${shut ? '' : listBody(s.key, s.items, 5)}</section>`; }).join('');
+  const nd = data.items.filter(i => isLive(i) && needsDetail(i)).length;
+  // ---- other areas ----
+  const holding = data.items.filter(i => isLive(i) && !i.parent && (i.type === 'holding' || i.type === 'thought')).sort((a,b) => (b.created||'').localeCompare(a.created||''));
+  const reminders = data.items.filter(i => isLive(i) && !i.parent && i.type === 'reminder').sort((a,b) => ((a.due||'9999') + (a.time||'')).localeCompare((b.due||'9999') + (b.time||'')));
+  const burner = data.items.filter(i => isParked(i) && !i.done && !i.parent).sort((a,b) => ((a.park.until)||'9999').localeCompare((b.park.until)||'9999'));
+  const t = today();
+  const doneToday = data.items.filter(i => i.done && (i.doneAt||'').slice(0,10) === t).sort((a,b) => (b.doneAt||'').localeCompare(a.doneAt||''));
+  const repToday = data.items.filter(i => !i.done && (i.history||[]).includes(t));
+  const weekAgo = addDays(t, -6);
+  const doneWeek = data.items.filter(i => i.done && (i.doneAt||'').slice(0,10) >= weekAgo).length;
   const aiq = data.items.filter(i => i.ai && isLive(i) && !i.parent).sort((a,b) => (AIST[a.aiStatus]??0) - (AIST[b.aiStatus]??0) || score(b) - score(a));
-  const nd = data.items.filter(i => isLive(i) && needsDetail(i));
-  const side = [
-    aiq.length ? block('side:ai', 'AI tickets', 'jobs for Claude or Codex', aiq.length, listBody('side:ai', aiq, 5)) : '',
-    parked.length ? block('side:parked', 'Coming back', 'parked', parked.length, listBody('side:parked', parked, 5)) : '',
-    nd.length ? `<div class="ndcard"><span><b>${nd.length}</b> item${nd.length>1?'s need':' needs'} more detail</span><button class="btn" data-act="gofix">Fill in</button></div>` : '',
-    block('side:lists', 'Lists', '', data.items.filter(i => i.type === 'list' && isLive(i)).length, `<div class="lbox">${lists}</div>`),
-    block('side:thoughts', 'Thoughts', '', thoughts.length, `<input class="thoughtadd" placeholder="+ Capture a thought (Enter)">${listBody('side:thoughts', thoughts, 6)}`)
-  ].join('');
-  return `${rs ? resurfaceHtml(rs) : ''}
-    ${lg ? `<div class="banner"><span>${lg} item${lg>1?'s are':' is'} waiting in <b>Let go?</b> Delete or rescue ${lg>1?'them':'it'}.</span><button class="btn" data-tab="letgo">Review</button></div>` : ''}
-    <div class="home"><div class="hmain">${main || '<div class="empty">Nothing open. Add something with + Add.</div>'}</div><aside class="hside">${side}</aside></div>
-    <div class="hint" style="display:block;margin-top:14px">Each task shows once, in the first section it fits. Change the sections in ⚙ Settings.</div>`;
+  const area = (key, title, color, count, body, opts) => {
+    opts = opts || {};
+    const shut = coll.includes('area:' + key);
+    return `<section class="area${shut ? ' shut' : ''}" data-drop="${key}" style="--ac:${color};flex:${opts.flex||1}">
+      <div class="ahead"><span class="aname" data-hs="area:${key}"><i class="sdot"></i>${esc(title)} <span class="c">${count != null ? count : ''}</span></span>${opts.extra || ''}</div>
+      ${shut ? '' : `<div class="abody">${body}</div>`}</section>`;
+  };
+  const empty = msg => `<div class="aempty">${msg}</div>`;
+  const notes = notesHtml();
+  const col1 = area('holding', 'Holding', '#7c3aed', holding.length,
+      `<input class="holdadd" placeholder="Get it off your mind… (Enter)">` + (holding.length ? `<div class="list">${holding.map(itemHtml).join('')}</div>` : empty('Empty. Type above, or use + Add. Drag things out when you know where they belong.')), {flex:'0 1 auto', extra:`<span class="hnote">default for + Add</span>`})
+    + area('tasks', 'Tasks', '#1f6f5c', data.items.filter(i => isLive(i) && !i.parent && i.type === 'task').length,
+      `${rs ? resurfaceHtml(rs) : ''}${lg ? `<div class="banner"><span>${lg} in <b>Let go?</b></span><button class="btn" data-tab="letgo">Review</button></div>` : ''}${nd ? `<div class="ndcard"><span><b>${nd}</b> need more detail</span><button class="btn" data-act="gofix">Fill in</button></div>` : ''}${taskSecs || empty('No open tasks. Drop something here to make it a task.')}`, {flex:3});
+  const col2 = area('reminders', 'Reminders', '#2563a8', reminders.length, reminders.length ? `<div class="list">${reminders.map(itemHtml).join('')}</div>` : empty('Nothing to remember. Drop items here to make them reminders.'), {flex:2})
+    + area('backburner', 'Back burner', '#d97706', burner.length, burner.length ? `<div class="list">${burner.map(itemHtml).join('')}</div>` : empty('Drop tasks here to park them. Give them a date and they come back marked Follow up.'), {flex:2})
+    + area('done', 'Done', '#16a34a', doneToday.length + repToday.length, `<div class="donestat"><b>${doneToday.length + repToday.length}</b> today · <b>${doneWeek}</b> this week</div>${doneToday.length || repToday.length ? `<div class="list">${doneToday.concat(repToday).map(itemHtml).join('')}</div>` : empty('Drop a task here to complete it.')}`, {flex:1.4});
+  const col3 = area('notes', 'Notes', '#0891b2', null, notes, {flex:3})
+    + area('github', 'GitHub', '#475569', aiq.length, `${aiq.length ? `<div class="list">${aiq.map(itemHtml).join('')}</div>` : empty('Drop a task here to make it an AI ticket for Claude or Codex.')}<div class="hint" style="display:block;padding:6px 4px">Issues and PRs will show here later.</div>`, {flex:1.5});
+  return `<div class="desk"><div class="dcol">${col1}</div><div class="dcol">${col2}</div><div class="dcol">${col3}</div></div>`;
+}
+function notesHtml(){
+  const n = data.notes, tab = ui.noteTab || 'daily';
+  const day = noteDay || today();
+  const tabs = [['daily','Daily'],['scratch','Scratch pad'],['longterm','Long term']];
+  let body;
+  if(tab === 'daily'){
+    const d = pd(day), lbl = day === today() ? 'Today' : WD[d.getDay()] + ' ' + d.getDate() + ' ' + MON[d.getMonth()];
+    const days = Object.keys(n.daily || {}).filter(k => (n.daily[k]||'').trim()).sort().reverse();
+    body = `<div class="ndate"><button class="iconbtn" data-nday="-1">‹</button><span>${esc(lbl)}</span><button class="iconbtn" data-nday="1"${day >= today() ? ' disabled' : ''}>›</button>${day !== today() ? `<button class="more" data-nday="0">Today</button>` : ''}</div>
+      <textarea class="note" id="note_daily" data-note="daily" placeholder="What happened today, decisions, who you spoke to…">${esc((n.daily||{})[day] || '')}</textarea>
+      ${days.length ? `<div class="hint" style="display:block">${days.length} day${days.length>1?'s':''} of notes</div>` : ''}`;
+  } else {
+    body = `<textarea class="note" id="note_${tab}" data-note="${tab}" placeholder="${tab === 'scratch' ? 'Quick scribbles, numbers, half-thoughts' : 'Reference notes you want to keep'}">${esc(n[tab] || '')}</textarea>`;
+  }
+  return `<div class="ntabs">${tabs.map(t => `<button class="${tab===t[0]?'on':''}" data-ntab="${t[0]}">${t[1]}</button>`).join('')}</div>${body}`;
+}
+let noteDay = null, noteTimer = null;
+function binHtml(){ const n = (data.bin||[]).length; return `<button class="bin" data-drop="bin" data-act="openbin" title="Bin · drag here to delete">🗑${n ? `<span class="binn">${n}</span>` : ''}</button>`; }
+function moveItem(id, zone){
+  const it = byId(id); if(!it) return;
+  if(zone === 'done'){ if(!it.done) completeItem(id); return; }
+  if(zone === 'bin'){ deleteItems([id]); return; }
+  const before = JSON.parse(JSON.stringify(it));
+  const label = {holding:'Holding', tasks:'Tasks', reminders:'Reminders', backburner:'Back burner', github:'GitHub'}[zone];
+  if(!label) return;
+  mutate(d => { const x = d.items.find(i => i.id === id); if(!x) return; x.touched = nowIso();
+    if(zone !== 'backburner'){ delete x.park; x.letgo = false; if(x.done && zone !== 'github'){ x.done = false; x.doneAt = null; } }
+    if(zone === 'holding') x.type = 'holding';
+    if(zone === 'tasks') x.type = 'task';
+    if(zone === 'reminders') x.type = 'reminder';
+    if(zone === 'backburner'){ x.park = {until:null, since:today()}; if(x.type === 'holding' || x.type === 'thought') x.type = 'task'; }
+    if(zone === 'github'){ x.ai = true; x.aiStatus = x.aiStatus || 'ready'; if(x.type === 'holding' || x.type === 'thought') x.type = 'task'; }
+  }, 'Move to ' + label + ': ' + it.title);
+  toast('Moved to ' + label, () => restore(before, 'Undo move: ' + it.title));
+}
+function openBin(){
+  const ov = document.createElement('div'); ov.className = 'overlay';
+  const draw = () => {
+    const b = (data.bin||[]).slice().sort((x,y) => (y.binnedAt||'').localeCompare(x.binnedAt||''));
+    ov.innerHTML = `<div class="modal"><h2>Bin</h2><p class="hint" style="display:block">Deleted items stay here for 30 days.</p>
+      ${b.length ? `<div class="list">${b.map(i => `<div class="item" data-bid="${i.id}"><div class="body"><div class="title">${esc(i.title)}</div><div class="hist">Binned ${esc((i.binnedAt||'').slice(0,10))}</div></div><button class="btn" data-b="restore">Restore</button><button class="btn danger" data-b="kill">Delete forever</button></div>`).join('')}</div>` : '<div class="empty">The bin is empty.</div>'}
+      <div class="actions">${b.length ? '<button class="btn danger" data-b="empty">Empty bin</button>' : ''}<button class="btn primary" data-b="close" style="margin-left:auto">Close</button></div></div>`;
+  };
+  ov.addEventListener('click', e => {
+    const btn = e.target.closest('[data-b]'); if(!btn) return;
+    const a = btn.dataset.b, id = btn.closest('[data-bid]')?.dataset.bid;
+    if(a === 'close'){ ov.remove(); return; }
+    if(a === 'restore') mutate(d => { const ix = (d.bin||[]).findIndex(x => x.id === id); if(ix < 0) return; const [x] = d.bin.splice(ix,1); delete x.binnedAt; if(!d.items.some(i => i.id === x.id)) d.items.push(x); }, 'Restore from bin');
+    if(a === 'kill' && confirm('Delete forever?')) mutate(d => { d.bin = (d.bin||[]).filter(x => x.id !== id); }, 'Delete forever');
+    if(a === 'empty' && confirm('Empty the bin? This cannot be undone.')) mutate(d => { d.bin = []; }, 'Empty bin');
+    draw();
+  });
+  draw(); document.body.appendChild(ov);
 }
 let homeOpen = new Set();
 function missingDetail(i){
@@ -709,6 +804,7 @@ function inTab(t, i){
   if(t === 'ai') return !!i.ai && !i.parent && !i.letgo;
   if(!isLive(i) || i.parent) return false;
   if(t.startsWith('view:') || t === 'all') return true;
+  if(t === 'holding') return i.type === 'holding' || i.type === 'thought';
   if(t === 'tasks') return i.type === 'task';
   if(t === 'reminders') return i.type === 'reminder';
   if(t === 'lists') return i.type === 'list' && (!ui.collection || i.collection === ui.collection);
@@ -765,8 +861,8 @@ function render(){
   if(!conn.token){ renderSetup(); return; }
   if(!data){ app.innerHTML = '<div class="empty">Loading your list…</div>'; return; }
   scoreCache = new Map();
-  const tabs = [['home','Home'],['tasks','Tasks'],['reminders','Reminders'],['lists','Lists'],['thoughts','Thoughts'],['all','Everything'],['ai','AI tickets'],['parked','Parked'],['letgo','Let go?'],['done','Done']];
-  const counts = {}; ['tasks','reminders','lists','thoughts','ai','parked','letgo'].forEach(t => counts[t] = data.items.filter(i => inTab(t, i)).length);
+  const tabs = [['home','Home'],['holding','Holding'],['tasks','Tasks'],['reminders','Reminders'],['lists','Lists'],['all','Everything'],['ai','AI tickets'],['parked','Parked'],['letgo','Let go?'],['done','Done']];
+  const counts = {}; ['holding','tasks','reminders','lists','thoughts','ai','parked','letgo'].forEach(t => counts[t] = data.items.filter(i => inTab(t, i)).length);
   if(!counts.letgo) delete counts.letgo;
   if(!counts.ai && ui.tab !== 'ai') tabs.splice(tabs.findIndex(t => t[0] === 'ai'), 1);
   if(ui.tab === 'letgo' && data.settings.letGoReviewed !== today() && counts.letgo) setTimeout(() => mutate(d => { d.settings.letGoReviewed = today(); }, 'Reviewed Let go?'), 0);
@@ -778,6 +874,8 @@ function render(){
   const defType = {tasks:'task', reminders:'reminder', lists:'list', thoughts:'thought'}[ui.tab] || 'task';
   const scrollY = window.scrollY;
   const sFocus = document.activeElement?.id === 'search';
+  const ae = document.activeElement, keepId = ae && ae.id && ae.id !== 'search' && app.contains(ae) ? ae.id : null, keepSel = keepId && ae.selectionStart != null ? [ae.selectionStart, ae.selectionEnd] : null;
+  const areaScroll = {}; app.querySelectorAll('.area[data-drop] .abody').forEach(b => areaScroll[b.parentElement.dataset.drop] = b.scrollTop);
 
   app.innerHTML = `
   <header><div class="wrap">
@@ -828,9 +926,12 @@ function render(){
       : `<div class="empty">${data.items.length ? 'Nothing here. ' + (activeFilters||ui.q ? 'Try clearing filters.' : '') : 'Your list is empty. Add your first item above.'}</div>`}`}
   </div></main>
   <button class="fab" data-act="add" aria-label="Add">+</button>
+  ${binHtml()}
   ${selectMode && selected.size ? selBarHtml() : ''}`;
   if(openMenu){ const b = app.querySelector(`[data-filter="${openMenu}"]`); if(b) b.insertAdjacentHTML('afterend', menuHtml(openMenu)); }
   window.scrollTo(0, scrollY);
+  app.querySelectorAll('.area[data-drop] .abody').forEach(b => { const v = areaScroll[b.parentElement.dataset.drop]; if(v) b.scrollTop = v; });
+  if(keepId){ const el = document.getElementById(keepId); if(el){ el.focus(); if(keepSel && el.setSelectionRange) try{ el.setSelectionRange(keepSel[0], keepSel[1]); }catch(_){} } }
   if(sFocus){ const s = document.getElementById('search'); s.focus(); s.setSelectionRange(s.value.length, s.value.length); }
 }
 let filterOpts = {};
@@ -861,7 +962,7 @@ function itemHtml(i){
   if(i.park && i.park.waiting) meta.push(`<span class="pill p-amber">Waiting on: ${esc(i.park.waiting)}</span>`);
   const sel = selected.has(i.id);
   const open = expanded.has(i.id) && !selectMode;
-  const drag = ui.sortBy==='manual' && ui.layout==='list' && !selectMode && ui.tab!=='done';
+  const drag = (ui.tab === 'home' && !i.parent && !selectMode) || (ui.sortBy==='manual' && ui.layout==='list' && !selectMode && ui.tab!=='done');
   const kids = i.parent ? [] : kidsOf(i.id);
   const kd = kids.filter(k => k.done).length;
   const badges = [];
@@ -902,7 +1003,7 @@ function itemHtml(i){
             <button class="c" data-park="7">1 week</button><button class="c" data-park="30">1 month</button><button class="c" data-park="91">3 months</button>
             <input type="date" class="parkdate"><button class="c" data-park="none">No date</button></div>
             <input class="pwait" placeholder="Waiting on… (optional)"></div>` : ''}
-        <div class="rowacts"><button class="btn primary" data-act="open">Open</button>${acts.join('')}</div></div>` : ''}
+        <div class="rowacts"><button class="btn primary" data-act="open">Open</button>${acts.join('')}${!i.parent ? `<select class="moveto" data-moveto="1"><option value="">Move to…</option>${[['holding','Holding'],['tasks','Tasks'],['reminders','Reminders'],['backburner','Back burner'],['done','Done'],['github','GitHub (AI ticket)'],['bin','Bin']].map(o => `<option value="${o[0]}">${o[1]}</option>`).join('')}</select>` : ''}</div></div>` : ''}
     </div>${selectMode ? '' : `<span class="chev">${open ? '▾' : '›'}</span>`}</div>`;
 }
 function resurfaceHtml(i){
@@ -1063,7 +1164,7 @@ function openEditor(id){
 
 /* ===================== Add pop-up ===================== */
 function openAdd(){
-  const defType = {tasks:'task', reminders:'reminder', lists:'list', thoughts:'thought'}[ui.tab] || 'task';
+  const defType = {tasks:'task', reminders:'reminder', lists:'list', thoughts:'thought'}[ui.tab] || 'holding';
   const st = {title:'', type:defType, collection: ui.tab==='lists' ? (ui.collection||'') : '', when:'', due:'', time:'', priority:'', company:'', size:'', tags:[], repeat:'', notes:'', newCompanies:[], newCollections:[]};
   const ov = document.createElement('div'); ov.className = 'overlay addpop';
   const chip = (attr, v, label, on, extra) => `<button type="button" class="c${on?' on':''}${extra||''}" data-${attr}="${esc(v)}">${esc(label)}</button>`;
@@ -1133,7 +1234,7 @@ function openAdd(){
     mutate(d => { if(!d.items.some(x=>x.id===it.id)) d.items.push(JSON.parse(JSON.stringify(it)));
       addCo.forEach(c => { if(!d.settings.companies.includes(c)) d.settings.companies.push(c); });
       addCol.forEach(c => { if(!d.settings.collections.includes(c)) d.settings.collections.push(c); }); }, 'Add: ' + it.title);
-    const where = {task:'tasks', reminder:'reminders', list:'lists', thought:'thoughts'}[it.type];
+    const where = {holding:'holding', task:'tasks', reminder:'reminders', list:'lists', thought:'thoughts'}[it.type];
     if(ui.tab !== where && ui.tab !== 'all' && !ui.tab.startsWith('view:')) toast('Added to ' + where[0].toUpperCase() + where.slice(1));
     if(again){ st.title = ''; st.notes = ''; st.newCompanies = []; st.newCollections = []; draw(); ov.querySelector('#a_title').focus(); }
     else close();
@@ -1180,7 +1281,7 @@ app.addEventListener('touchend', e => {
   const dx = e.changedTouches[0].clientX - sw.x, dy = e.changedTouches[0].clientY - sw.y;
   const s = sw; sw = null;
   if(Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.8 || Date.now() - s.t > 700) return;
-  const order = ['home','tasks','reminders','lists','thoughts','all','ai','parked','letgo','done'].concat(data.settings.views.map((v,ix)=>'view:'+ix));
+  const order = ['home','holding','tasks','reminders','lists','all','ai','parked','letgo','done'].concat(data.settings.views.map((v,ix)=>'view:'+ix));
   const i = order.indexOf(ui.tab); const j = i + (dx < 0 ? 1 : -1);
   if(i < 0 || j < 0 || j >= order.length) return;
   const btn = app.querySelector(`[data-tab="${order[j]}"]`); if(btn) btn.click();
@@ -1298,6 +1399,11 @@ app.addEventListener('click', e => {
   if(tab){ ui.tab = tab.dataset.tab; selected.clear();
     if(ui.tab.startsWith('view:')){ const v = data.settings.views[+ui.tab.slice(5)]; if(v){ ui.f = JSON.parse(JSON.stringify(v.f)); ui.q = v.q||''; ui.groupBy = v.groupBy||ui.groupBy; ui.sortBy = v.sortBy||ui.sortBy; ui.layout = v.layout||ui.layout; } }
     saveUi(); render(); return; }
+  const nt = e.target.closest('[data-ntab]');
+  if(nt){ ui.noteTab = nt.dataset.ntab; saveUi(); render(); return; }
+  const ndb = e.target.closest('[data-nday]');
+  if(ndb){ const v = +ndb.dataset.nday; noteDay = v === 0 ? null : addDays(noteDay || today(), v); if(noteDay && noteDay >= today()) noteDay = null; render(); return; }
+  if(e.target.closest('[data-act="openbin"]')){ openBin(); return; }
   const hs = e.target.closest('[data-hs]');
   if(hs){ const k = hs.dataset.hs, c = ui.homeCollapsed || []; ui.homeCollapsed = c.includes(k) ? c.filter(x=>x!==k) : c.concat([k]); saveUi(); render(); return; }
   const hm = e.target.closest('[data-hmore]');
@@ -1365,9 +1471,14 @@ app.addEventListener('change', e => {
   if(t.id === 'sortBy'){ ui.sortBy = t.value; saveUi(); render(); }
   if(t.id === 'collsel'){ ui.collection = t.value; saveUi(); render(); }
   if(t.dataset.bulk){ doBulk(t.dataset.bulk, t.value); }
+  if(t.dataset.moveto && t.value){ moveItem(t.closest('.item').dataset.id, t.value); return; }
   if(t.classList.contains('parkdate') && t.value){ const row = t.closest('.item'); parkItem(row.dataset.id, t.value, row.querySelector('.pwait')?.value.trim()); }
 });
 app.addEventListener('keydown', e => {
+  if(e.target.classList.contains('holdadd') && e.key === 'Enter'){ e.preventDefault(); const v = e.target.value.trim(); if(!v) return; e.target.value = '';
+    const {it, newCompanies} = parseQuick(v, 'holding');
+    mutate(d => { if(!d.items.some(x=>x.id===it.id)) d.items.push(JSON.parse(JSON.stringify(it))); newCompanies.forEach(c => { if(!d.settings.companies.includes(c)) d.settings.companies.push(c); }); }, 'Hold: ' + it.title);
+    setTimeout(() => app.querySelector('.holdadd')?.focus(), 0); return; }
   if(e.target.classList.contains('thoughtadd') && e.key === 'Enter'){ e.preventDefault(); const v = e.target.value.trim(); if(!v) return; e.target.value = '';
     const {it, newCompanies} = parseQuick(v, 'thought'); it.type = 'thought';
     mutate(d => { if(!d.items.some(x=>x.id===it.id)) d.items.push(JSON.parse(JSON.stringify(it))); newCompanies.forEach(c => { if(!d.settings.companies.includes(c)) d.settings.companies.push(c); }); }, 'Add thought: ' + it.title);
@@ -1376,7 +1487,11 @@ app.addEventListener('keydown', e => {
     addSubtask(pid, v); setTimeout(() => app.querySelector(`.subadd[data-pid="${pid}"]`)?.focus(), 0); }
 });
 let searchTimer;
-app.addEventListener('input', e => { if(e.target.id === 'search'){ ui.q = e.target.value; clearTimeout(searchTimer); searchTimer = setTimeout(() => { saveUi(); render(); }, 150); } });
+app.addEventListener('input', e => {
+  if(e.target.dataset && e.target.dataset.note){ const k = e.target.dataset.note, v = e.target.value, day = noteDay || today();
+    clearTimeout(noteTimer); setStatus('Typing…');
+    noteTimer = setTimeout(() => mutate(d => { d.notes = d.notes || {longterm:'', scratch:'', daily:{}}; if(k === 'daily'){ d.notes.daily = d.notes.daily || {}; if(v.trim()) d.notes.daily[day] = v; else delete d.notes.daily[day]; } else d.notes[k] = v; }, 'Notes: ' + k), 1200);
+    return; } if(e.target.id === 'search'){ ui.q = e.target.value; clearTimeout(searchTimer); searchTimer = setTimeout(() => { saveUi(); render(); }, 150); } });
 document.addEventListener('keydown', e => {
   if(e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && !document.querySelector('.overlay')){ e.preventDefault(); openAdd(); }
   if(e.key === 'Escape' && openMenu){ openMenu = null; render(); }
@@ -1403,9 +1518,13 @@ function doBulk(a, val){
 /* drag to reorder (manual sort) */
 let dragId = null;
 app.addEventListener('dragstart', e => { const r = e.target.closest('.item'); if(!r) return; dragId = r.dataset.id; r.classList.add('drag'); e.dataTransfer.effectAllowed = 'move'; });
-app.addEventListener('dragend', e => { dragId = null; app.querySelectorAll('.drag,.over').forEach(x => x.classList.remove('drag','over')); });
-app.addEventListener('dragover', e => { const r = e.target.closest('.item'); if(!dragId || !r) return; e.preventDefault(); app.querySelectorAll('.over').forEach(x=>x.classList.remove('over')); r.classList.add('over'); });
+app.addEventListener('dragend', e => { dragId = null; app.querySelectorAll('.drag,.over,.dropok').forEach(x => x.classList.remove('drag','over')); });
+app.addEventListener('dragover', e => { const z = dragId && ui.tab === 'home' ? e.target.closest('[data-drop]') : null;
+  if(z){ e.preventDefault(); app.querySelectorAll('.dropok').forEach(x => x !== z && x.classList.remove('dropok')); z.classList.add('dropok'); return; }
+  const r = e.target.closest('.item'); if(!dragId || !r) return; e.preventDefault(); app.querySelectorAll('.over').forEach(x=>x.classList.remove('over')); r.classList.add('over'); });
 app.addEventListener('drop', e => {
+  const z = dragId && ui.tab === 'home' ? e.target.closest('[data-drop]') : null;
+  if(z){ e.preventDefault(); const id = dragId; dragId = null; app.querySelectorAll('.dropok,.drag').forEach(x => x.classList.remove('dropok','drag')); moveItem(id, z.dataset.drop); return; }
   const r = e.target.closest('.item'); if(!dragId || !r || r.dataset.id === dragId) return; e.preventDefault();
   const listEl = r.closest('.list'); const ids = [...listEl.querySelectorAll('.item')].map(x => x.dataset.id).filter(x => x !== dragId);
   ids.splice(ids.indexOf(r.dataset.id), 0, dragId);
