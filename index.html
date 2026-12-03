@@ -790,20 +790,9 @@ function homeHtml(rs, lg){
   return `${anyOpen ? `<div class="collapsebar"><button class="btn" data-act="collapseall">Collapse all</button></div>` : ''}<div class="desk"><div class="dcol">${col1}</div><div class="dcol">${col2}</div><div class="dcol">${col3}</div></div>`;
 }
 function notesHtml(){
-  const n = data.notes, tab = ui.noteTab || 'daily';
-  const day = noteDay || today();
-  const tabs = [['daily','Daily'],['scratch','Scratch pad'],['longterm','Long term']];
-  let body;
-  if(tab === 'daily'){
-    const d = pd(day), lbl = day === today() ? 'Today' : WD[d.getDay()] + ' ' + d.getDate() + ' ' + MON[d.getMonth()];
-    body = `<div class="ndate"><button class="iconbtn" data-nday="-1">‹</button><span>${esc(lbl)}</span><button class="iconbtn" data-nday="1"${day >= today() ? ' disabled' : ''}>›</button>${day !== today() ? `<button class="more" data-nday="0">Today</button>` : ''}</div>
-      <textarea class="note" id="note_daily" data-note="daily" placeholder="Daily notes">${esc((n.daily||{})[day] || '')}</textarea>`;
-  } else {
-    body = `<textarea class="note" id="note_${tab}" data-note="${tab}" placeholder="${tab === 'scratch' ? 'Scratch pad' : 'Long-term notes'}">${esc(n[tab] || '')}</textarea>`;
-  }
   const open = ui.notesOpen || ui.focusArea === 'notes';
   const fileButton = `<button class="note-filetab ${ui.notebookOpen?'on':''}" data-act="notebook" title="Local Markdown files" aria-label="Local Markdown files">${isPixel() ? pxIcon('notebook') : '🗒'}</button>`;
-  return `<div class="ntabs">${tabs.map(t => `<button class="${open && !ui.notebookOpen && tab===t[0]?'on':''}" data-ntab="${t[0]}">${t[1]}</button>`).join('')}${fileButton}</div>${open ? (ui.notebookOpen ? notebookHtml() : body) : ''}`;
+  return `<div class="ntabs">${fileButton}</div>${open && ui.notebookOpen ? notebookHtml() : ''}`;
 }
 let noteDay = null, noteTimer = null, mdRecent = [], mdFile = null;
 function notebookHtml(){

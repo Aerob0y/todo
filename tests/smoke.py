@@ -67,7 +67,7 @@ try:
         check(pg.locator('.drawer').count() == 1, 'edit panel closes only from its buttons')
         pg.click('[data-e=save]'); pg.wait_for_timeout(2000)
         pg.click('.aname[data-focus=notes]'); pg.wait_for_timeout(200)
-        check(pg.locator('[data-ntab=daily], [data-ntab=scratch], [data-ntab=longterm]').count() == 3, 'Notes should keep its shared note tabs')
+        check(pg.locator('[data-ntab]').count() == 0, 'Notes should show only the local notebook')
         pg.click('[data-act=notebook]'); pg.click('[data-act=mdnew]'); pg.fill('#md_file', '# Smoke heading\n\n- one')
         pg.click('[data-act=mdpreview]'); pg.wait_for_timeout(100)
         check(pg.locator('.mdpreview h1:has-text("Smoke heading")').count() == 1, 'Notes should render Markdown headings')
