@@ -157,6 +157,9 @@ main.homemain{padding-bottom:12px}
 .area .hsec{margin-bottom:12px}
 .area .hsec .ghead{margin-bottom:6px}
 .area.dropok{outline:3px dashed var(--ac);outline-offset:-3px;background:color-mix(in srgb,var(--ac) 10%,var(--panel))}
+.chev2{display:inline-block;width:14px;margin-right:4px}
+.area.shut .ahead{border-bottom:0}
+.collapsebar{display:flex;justify-content:flex-end;margin-bottom:10px}
 .nochk{flex:none;width:8px;height:8px;margin:7px 6px 0;background:var(--ac,var(--accent));opacity:.7}
 body.pixel .nochk{margin-top:8px}
 .aempty{color:var(--muted);font-size:13px;padding:14px 6px;text-align:center}
@@ -734,11 +737,13 @@ function homeHtml(rs, lg){
   const doneWeek = data.items.filter(i => i.done && (i.doneAt||'').slice(0,10) >= weekAgo).length;
   const aiq = data.items.filter(i => i.ai && isLive(i) && !i.parent).sort((a,b) => (AIST[a.aiStatus]??0) - (AIST[b.aiStatus]??0) || score(b) - score(a));
   const AM = {}, ORDER = ['holding','tasks','reminders','backburner','done','notes','github'];
+  const narrow = isNarrow();
   const area = (key, title, color, count, body, opts) => {
     opts = opts || {};
-    const html = `<section class="area${ui.focusArea === key ? ' focus' : ''}" data-drop="${key}" style="--ac:${color};flex:${opts.flex||1}">
-      <div class="ahead"><span class="aname" data-focus="${key}" title="Open full screen">${isPixel() ? pxIcon(key) : ''}<i class="sdot"></i>${esc(title)} <span class="c">${count != null ? count : ''}</span></span>${opts.extra || ''}<button class="expand" data-focus="${key}" title="Full screen">⤢</button></div>
-      <div class="abody">${body}</div></section>`;
+    const shut = narrow && ui.focusArea !== key && !(ui.openAreas || []).includes(key);
+    const html = `<section class="area${ui.focusArea === key ? ' focus' : ''}${shut ? ' shut' : ''}" data-drop="${key}" style="--ac:${color};flex:${opts.flex||1}">
+      <div class="ahead"><span class="aname" data-focus="${key}" title="${narrow ? 'Open or close' : 'Open full screen'}">${narrow && ui.focusArea !== key ? `<span class="chev2">${shut ? '▸' : '▾'}</span>` : ''}${isPixel() ? pxIcon(key) : ''}<i class="sdot"></i>${esc(title)} <span class="c">${count != null ? count : ''}</span></span>${opts.extra || ''}<button class="expand" data-focus="${key}" title="Full screen">⤢</button></div>
+      ${shut ? '' : `<div class="abody">${body}</div>`}</section>`;
     AM[key] = {title, color, count, html};
     return html;
   };
@@ -758,7 +763,8 @@ function homeHtml(rs, lg){
     const rail = ORDER.filter(k => k !== ui.focusArea && AM[k]).map(k => `<button class="railhead" data-drop="${k}" data-focus="${k}" style="--ac:${AM[k].color}">${isPixel() ? pxIcon(k) : '<i class="sdot"></i>'}<span>${esc(AM[k].title)}</span><span class="c">${AM[k].count != null ? AM[k].count : ''}</span></button>`).join('');
     return `<div class="focusview"><div class="fmain">${AM[ui.focusArea].html}</div><aside class="rail"><button class="backbtn" data-act="unfocus">← Back to desk</button>${rail}</aside></div>`;
   }
-  return `<div class="desk"><div class="dcol">${col1}</div><div class="dcol">${col2}</div><div class="dcol">${col3}</div></div>`;
+  const anyOpen = narrow && (ui.openAreas || []).length;
+  return `${anyOpen ? `<div class="collapsebar"><button class="btn" data-act="collapseall">Collapse all</button></div>` : ''}<div class="desk"><div class="dcol">${col1}</div><div class="dcol">${col2}</div><div class="dcol">${col3}</div></div>`;
 }
 function notesHtml(){
   const n = data.notes, tab = ui.noteTab || 'daily';
@@ -816,6 +822,9 @@ function openBin(){
   draw(); document.body.appendChild(ov);
 }
 let homeOpen = new Set();
+const isNarrow = () => window.matchMedia('(max-width:1000px)').matches;
+let lastNarrow = isNarrow();
+window.addEventListener('resize', () => { const n = isNarrow(); if(n !== lastNarrow && data && ui.tab === 'home') render(); lastNarrow = n; });
 const PXI = {
   holding:['.........','#########','#.......#','#.......#','###...###','#..###..#','#.......#','#########','.........'],
   tasks:['#########','#.......#','#......##','#.....#.#','##...#..#','#.#.#...#','#..#....#','#.......#','#########'],
@@ -1531,7 +1540,11 @@ app.addEventListener('click', e => {
     if(ui.tab.startsWith('view:')){ const v = data.settings.views[+ui.tab.slice(5)]; if(v){ ui.f = JSON.parse(JSON.stringify(v.f)); ui.q = v.q||''; ui.groupBy = v.groupBy||ui.groupBy; ui.sortBy = v.sortBy||ui.sortBy; ui.layout = v.layout||ui.layout; } }
     saveUi(); render(); return; }
   const fo = e.target.closest('[data-focus]');
-  if(fo && ui.tab === 'home'){ ui.focusArea = fo.dataset.focus; saveUi(); render(); window.scrollTo(0,0); return; }
+  if(fo && ui.tab === 'home'){
+    const k = fo.dataset.focus;
+    if(isNarrow() && !ui.focusArea && fo.classList.contains('aname')){ const o = ui.openAreas || []; ui.openAreas = o.includes(k) ? o.filter(x => x !== k) : o.concat([k]); saveUi(); render(); return; }
+    ui.focusArea = k; saveUi(); render(); window.scrollTo(0,0); return; }
+  if(e.target.closest('[data-act="collapseall"]')){ ui.openAreas = []; saveUi(); render(); return; }
   if(e.target.closest('[data-act="unfocus"]')){ ui.focusArea = null; saveUi(); render(); return; }
   const nt = e.target.closest('[data-ntab]');
   if(nt){ const was = ui.notesOpen && ui.noteTab === nt.dataset.ntab; ui.noteTab = nt.dataset.ntab; ui.notesOpen = ui.focusArea === 'notes' ? true : !was; saveUi(); render(); if(ui.notesOpen) setTimeout(() => app.querySelector('.note')?.focus(), 0); return; }
