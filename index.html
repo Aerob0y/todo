@@ -73,6 +73,7 @@ header{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px s
 .search{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:5px 12px;font-size:13px;width:160px}
 .bar select{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:5px 8px;font-size:13px}
 .lbl{font-size:12px;color:var(--muted)}
+.controlicon{display:none}
 .fwrap{display:contents}
 .fbox{position:relative;display:inline-block}
 .menu{position:absolute;top:calc(100% + 4px);left:0;z-index:30;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.15);padding:6px;min-width:170px;max-height:320px;overflow:auto;text-align:left;color:var(--ink)}
@@ -306,7 +307,17 @@ body.pixel .nhide{color:#fff}
   .fab{display:block}
   .addpop .modal{margin:0;align-self:flex-end;width:100%;max-height:92%;border-radius:16px 16px 0 0}
   .bar.collapsed .fwrap{display:none}
-  .search{width:100%;order:-1}
+  .search{width:100%;order:-1;flex:0 0 100%}
+  .bar{flex-wrap:wrap;gap:4px}
+  .bar .grow{display:none}
+  .bar .fbox{flex:none}
+  .bar .fbox .fbtn{width:42px;padding:5px 0;text-align:center}
+  .bar .controlword{display:none}
+  .bar .controlicon{display:inline;font-size:20px;line-height:1}
+  .bar .filterarrow{display:none}
+  .bar .control-label{width:20px;text-align:center;line-height:1}
+  .bar #groupBy,.bar #sortBy{flex:0 0 110px;width:110px;min-width:0;padding:5px 3px}
+  .bar .fwrap{display:contents}
   .board{display:block}.board .group{margin-bottom:18px}
   .item{padding:12px}
   .qa select{max-width:90px}
@@ -1059,11 +1070,11 @@ function allTags(){ const s = new Map(); data.items.forEach(i => (i.tags||[]).fo
 function filterBar(activeFilters, home){
   return `<div class="bar${home?' homebar':''}${ui.filtersOpen?'':' collapsed'}">
     <input class="search" id="search" type="search" placeholder="Search" value="${esc(ui.q)}">
-    <span class="fbox"><button class="fbtn${activeFilters || ui.needsDetail?' on':''}" data-filter="all">Filter${activeFilters || ui.needsDetail ? ' · ' + (activeFilters + (ui.needsDetail ? 1 : 0)) : ''} ▾</button></span>
+    <span class="fbox"><button class="fbtn${activeFilters || ui.needsDetail?' on':''}" data-filter="all" title="Filter" aria-label="Filter"><span class="controlword">Filter</span><span class="controlicon">☷</span>${activeFilters || ui.needsDetail ? ' · ' + (activeFilters + (ui.needsDetail ? 1 : 0)) : ''} <span class="filterarrow">▾</span></button></span>
     <span class="fwrap">
       ${!home && ui.tab==='lists' ? `<select id="collsel"><option value="">All lists</option>${data.settings.collections.map(c=>`<option${ui.collection===c?' selected':''}>${esc(c)}</option>`).join('')}</select>` : ''}
-      ${activeFilters || ui.q ? `<button class="fbtn" data-act="clearfilters">Clear</button>` : ''}
-      <span class="grow"></span><span class="lbl">Group</span><select id="groupBy">${[['time','Time'],['company','Company'],['priority','Priority'],['size','Size'],['type','Type'],['collection','List'],['tag','Tag'],['none','None']].map(o=>`<option value="${o[0]}"${ui.groupBy===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select><span class="lbl">Sort</span><select id="sortBy">${[['urgency','Urgency'],['due','Due date'],['priority','Priority'],['size','Size'],['added','Newest'],['title','A–Z'],['manual','Manual (drag)']].map(o=>`<option value="${o[0]}"${ui.sortBy===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select>${home ? '' : `<button class="fbtn" data-act="layout" title="List or board">${ui.layout==='board'?'▤ List':'▦ Board'}</button><button class="fbtn${selectMode?' on':''}" data-act="select">Select</button>${ui.tab.startsWith('view:') ? `<button class="fbtn" data-act="delview">Remove view</button>` : `<button class="fbtn" data-act="saveview" title="Save these filters as a tab">★ Save view</button>`}`}
+      ${activeFilters || ui.q ? `<button class="fbtn" data-act="clearfilters" title="Clear filters" aria-label="Clear filters"><span class="controlword">Clear</span><span class="controlicon">×</span></button>` : ''}
+      <span class="grow"></span><span class="lbl control-label" title="Group"><span class="controlword">Group</span><span class="controlicon">≡</span></span><select id="groupBy" aria-label="Group">${[['time','Time'],['company','Company'],['priority','Priority'],['size','Size'],['type','Type'],['collection','List'],['tag','Tag'],['none','None']].map(o=>`<option value="${o[0]}"${ui.groupBy===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select><span class="lbl control-label" title="Sort"><span class="controlword">Sort</span><span class="controlicon">↕</span></span><select id="sortBy" aria-label="Sort">${[['urgency','Urgency'],['due','Due date'],['priority','Priority'],['size','Size'],['added','Newest'],['title','A–Z'],['manual','Manual (drag)']].map(o=>`<option value="${o[0]}"${ui.sortBy===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select>${home ? '' : `<button class="fbtn" data-act="layout" title="List or board">${ui.layout==='board'?'▤ List':'▦ Board'}</button><button class="fbtn${selectMode?' on':''}" data-act="select">Select</button>${ui.tab.startsWith('view:') ? `<button class="fbtn" data-act="delview">Remove view</button>` : `<button class="fbtn" data-act="saveview" title="Save these filters as a tab">★ Save view</button>`}`}
     </span>
   </div>`;
 }
