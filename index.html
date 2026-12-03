@@ -393,6 +393,7 @@ const SIZE_LBL = ['', 'Minutes', '10 minutes', '30 minutes', '1 hour', '2 hours'
 const SIZE_SHORT = ['', '<10m', '10m', '30m', '1h', '2h', '4h', '1d', '3d', '1w', '1mo'];
 const OLD_SIZE = {S:3, M:6, L:8};
 const sizeOf = i => { const v = i.size; if(v == null || v === '') return null; if(OLD_SIZE[v]) return OLD_SIZE[v]; const n = +v; return n >= 1 && n <= 10 ? n : null; };
+const taskReady = i => !!(i.company && i.priority && sizeOf(i));
 const sizeLabel = n => n ? SIZE_LBL[n] : '';
 function sizeSlider(id, val){
   return `<div class="szwrap"><input type="range" min="1" max="10" step="1" id="${id}" value="${val || 4}" class="sz${val ? '' : ' unset'}" data-set="${val ? 1 : 0}">
@@ -564,7 +565,7 @@ function normalise(d){
   d.settings = Object.assign(emptyData().settings, d.settings || {});
   d.notes = Object.assign({longterm:'', scratch:'', daily:{}}, d.notes || {});
   d.bin = (d.bin || []).filter(x => !x.binnedAt || Date.now() - Date.parse(x.binnedAt) < 30 * 86400000);
-  d.items = (d.items || []).map(i => { const x = Object.assign({tags:[], notes:'', done:false, archived:false, order:0}, i); if(OLD_SIZE[x.size]) x.size = OLD_SIZE[x.size]; return x; });
+  d.items = (d.items || []).map(i => { const x = Object.assign({tags:[], notes:'', done:false, archived:false, order:0}, i); if(OLD_SIZE[x.size]) x.size = OLD_SIZE[x.size]; if(x.type === 'task' && !x.done && !x.archived && !taskReady(x)) x.type = 'holding'; return x; });
   return d;
 }
 async function load(quiet){
@@ -836,16 +837,17 @@ function moveItem(id, zone){
   if(zone === 'bin'){ deleteItems([id]); return; }
   const before = JSON.parse(JSON.stringify(it));
   const label = {holding:'Holding', tasks:'Tasks', reminders:'Reminders', backburner:'Back burner', github:'GitHub'}[zone];
+  const destination = zone === 'tasks' && !taskReady(it) ? 'Holding' : label;
   if(!label) return;
   mutate(d => { const x = d.items.find(i => i.id === id); if(!x) return; x.touched = nowIso();
     if(zone !== 'backburner'){ delete x.park; x.letgo = false; if(x.done && zone !== 'github'){ x.done = false; x.doneAt = null; } }
     if(zone === 'holding') x.type = 'holding';
-    if(zone === 'tasks') x.type = 'task';
+    if(zone === 'tasks') x.type = taskReady(x) ? 'task' : 'holding';
     if(zone === 'reminders') x.type = 'reminder';
-    if(zone === 'backburner'){ x.park = {until:null, since:today()}; if(x.type === 'holding' || x.type === 'thought') x.type = 'task'; }
-    if(zone === 'github'){ x.ai = true; x.aiStatus = x.aiStatus || 'ready'; if(x.type === 'holding' || x.type === 'thought') x.type = 'task'; }
-  }, 'Move to ' + label + ': ' + it.title);
-  toast('Moved to ' + label, () => restore(before, 'Undo move: ' + it.title));
+    if(zone === 'backburner'){ x.park = {until:null, since:today()}; if((x.type === 'holding' || x.type === 'thought') && taskReady(x)) x.type = 'task'; }
+    if(zone === 'github'){ x.ai = true; x.aiStatus = x.aiStatus || 'ready'; if((x.type === 'holding' || x.type === 'thought') && taskReady(x)) x.type = 'task'; }
+  }, 'Move to ' + destination + ': ' + it.title);
+  toast('Moved to ' + destination, () => restore(before, 'Undo move: ' + it.title));
 }
 function openBin(){
   const ov = document.createElement('div'); ov.className = 'overlay';
@@ -896,7 +898,6 @@ function missingDetail(i){
   if(!i.priority) m.push('priority');
   if(!sizeOf(i) && i.type === 'task') m.push('size');
   if(!i.company) m.push('company');
-  if(!(i.notes || '').trim() && !i.link && !(i.park && i.park.waiting) && !(i.aiBrief || '').trim() && !kidsOf(i.id).length) m.push('description');
   return m;
 }
 const needsDetail = i => missingDetail(i).length >= 2;
@@ -1320,6 +1321,7 @@ function openEditor(id){
     grab();
     if(a === 'save' || a === 'done' || a === 'archive'){
       if(it.repeat && !it.due) it.due = today();
+      if(it.type === 'task' && !taskReady(it)) it.type = 'holding';
       if(a === 'archive') it.archived = !src.archived;
       const newCo = it.company && !data.settings.companies.includes(it.company) ? it.company : null;
       const newCol = it.collection && !data.settings.collections.includes(it.collection) ? it.collection : null;
@@ -1416,6 +1418,7 @@ function openAdd(){
     if(!it.repeat && st.repeat){ it.repeat = {freq:st.repeat, interval:1, from:'due'}; if(!it.due){ it.due = today(); it.when = null; } }
     if(st.notes.trim()) it.notes = st.notes;
     if(st.ai || it.ai){ it.ai = true; it.aiStatus = 'ready'; if((st.aiBrief||'').trim()) it.aiBrief = st.aiBrief.trim(); }
+    if(it.type === 'task' && !taskReady(it)) it.type = 'holding';
     const addCo = newCompanies.concat(it.company && !data.settings.companies.includes(it.company) ? [it.company] : []);
     const addCol = newCollections.concat(it.collection && !data.settings.collections.includes(it.collection) ? [it.collection] : []);
     mutate(d => { if(!d.items.some(x=>x.id===it.id)) d.items.push(JSON.parse(JSON.stringify(it)));
