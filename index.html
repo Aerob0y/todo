@@ -124,6 +124,7 @@ main{padding:12px 16px 120px}
 .fixbox .chiprow button.c{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:4px 10px;font-size:12px}
 .ndcard{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px dashed var(--muted);border-radius:var(--radius);padding:10px 12px;font-size:14px}
 .desk{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:14px;height:calc(100vh - var(--hh, 46px) - 24px);min-height:480px}
+.homebar + .desk{height:calc(100vh - var(--hh, 46px) - 88px)}
 main.homemain{padding-bottom:12px}
 .expand{margin-left:auto;border:0;background:none;color:var(--muted);font-size:15px;padding:0 2px;line-height:1}
 .ahead .hnote + .expand{margin-left:8px}
@@ -732,7 +733,9 @@ function homeSections(){
 }
 function homeHtml(rs, lg){
   // ---- Tasks area: the section logic from before, compact ----
-  let pool = data.items.filter(i => isLive(i) && !i.parent && !i.ai && i.type === 'task').sort((a,b) => score(b) - score(a) || (a.due||'9999').localeCompare(b.due||'9999'));
+  const homeMatch = i => matchFilters(i, ui.f, ui.q) && (!ui.needsDetail || needsDetail(i));
+  let pool = data.items.filter(i => isLive(i) && !i.parent && !i.ai && i.type === 'task' && homeMatch(i)).sort((a,b) => score(b) - score(a) || (a.due||'9999').localeCompare(b.due||'9999'));
+  const taskCount = pool.length;
   const coll = ui.homeCollapsed || [];
   const secs = homeSections().map(s => {
     let got = pool.filter(s.test); if(s.top) got = got.slice(0, s.top);
@@ -750,15 +753,15 @@ function homeHtml(rs, lg){
   secs.forEach(sx => { const rows = coll.includes(sx.key) ? 1 : 1.5 + Math.min(sx.items.length, homeOpen.has(sx.key) ? 99 : 5); const k = hgt[0] <= hgt[1] ? 0 : 1; colsA[k].push(sx); hgt[k] += rows; });
   const taskSecs = secs.length ? `<div class="tcols"><div>${colsA[0].map(secHtml).join('')}</div><div>${colsA[1].map(secHtml).join('')}</div></div>` : '';
   // ---- other areas ----
-  const holding = data.items.filter(i => isLive(i) && !i.parent && (i.type === 'holding' || i.type === 'thought')).sort((a,b) => (b.created||'').localeCompare(a.created||''));
-  const reminders = data.items.filter(i => isLive(i) && !i.parent && i.type === 'reminder').sort((a,b) => ((a.due||'9999') + (a.time||'')).localeCompare((b.due||'9999') + (b.time||'')));
-  const burner = data.items.filter(i => isParked(i) && !i.done && !i.parent).sort((a,b) => ((a.park.until)||'9999').localeCompare((b.park.until)||'9999'));
+  const holding = data.items.filter(i => isLive(i) && !i.parent && (i.type === 'holding' || i.type === 'thought') && homeMatch(i)).sort((a,b) => (b.created||'').localeCompare(a.created||''));
+  const reminders = data.items.filter(i => isLive(i) && !i.parent && i.type === 'reminder' && homeMatch(i)).sort((a,b) => ((a.due||'9999') + (a.time||'')).localeCompare((b.due||'9999') + (b.time||'')));
+  const burner = data.items.filter(i => isParked(i) && !i.done && !i.parent && homeMatch(i)).sort((a,b) => ((a.park.until)||'9999').localeCompare((b.park.until)||'9999'));
   const t = today();
-  const doneToday = data.items.filter(i => i.done && (i.doneAt||'').slice(0,10) === t).sort((a,b) => (b.doneAt||'').localeCompare(a.doneAt||''));
-  const repToday = data.items.filter(i => !i.done && (i.history||[]).includes(t));
+  const doneToday = data.items.filter(i => i.done && (i.doneAt||'').slice(0,10) === t && homeMatch(i)).sort((a,b) => (b.doneAt||'').localeCompare(a.doneAt||''));
+  const repToday = data.items.filter(i => !i.done && (i.history||[]).includes(t) && homeMatch(i));
   const weekAgo = addDays(t, -6);
   const doneWeek = data.items.filter(i => i.done && (i.doneAt||'').slice(0,10) >= weekAgo).length;
-  const aiq = data.items.filter(i => i.ai && isLive(i) && !i.parent).sort((a,b) => (AIST[a.aiStatus]??0) - (AIST[b.aiStatus]??0) || score(b) - score(a));
+  const aiq = data.items.filter(i => i.ai && isLive(i) && !i.parent && homeMatch(i)).sort((a,b) => (AIST[a.aiStatus]??0) - (AIST[b.aiStatus]??0) || score(b) - score(a));
   const AM = {}, ORDER = ['holding','tasks','reminders','backburner','done','notes','github'];
   const narrow = isNarrow();
   const area = (key, title, color, count, body, opts) => {
@@ -773,7 +776,7 @@ function homeHtml(rs, lg){
   const empty = () => '';
   const notes = notesHtml();
   const notesOpen = ui.notesOpen || ui.focusArea === 'notes';
-  const col1 = area('tasks', 'Tasks', '#1f6f5c', data.items.filter(i => isLive(i) && !i.parent && i.type === 'task').length,
+  const col1 = area('tasks', 'Tasks', '#1f6f5c', taskCount,
       `${rs ? resurfaceHtml(rs) : ''}${lg ? `<div class="banner"><span>${lg} in <b>Let go?</b></span><button class="btn" data-tab="letgo">Review</button></div>` : ''}${taskSecs || empty('No open tasks. Drop something here to make it a task.')}`, {flex:3})
     + area('notes', 'Notes', '#0891b2', null, notes, {flex: notesOpen ? 2 : 1, extra: notesOpen && ui.focusArea !== 'notes' ? `<button class="nhide" data-act="notesclose" title="Hide notepad">▴</button>` : ''});
   const col2 = area('reminders', 'Reminders', '#2563a8', reminders.length, reminders.length ? `<div class="list">${reminders.map(itemHtml).join('')}</div>` : empty('Nothing to remember. Drop items here to make them reminders.'), {flex:2})
@@ -1039,6 +1042,23 @@ function groupsOf(items){
   return keys.map(k => [k, map.get(k).sort(cmp)]);
 }
 function allTags(){ const s = new Map(); data.items.forEach(i => (i.tags||[]).forEach(t => s.set(t, (s.get(t)||0) + 1))); return [...s.entries()].sort((a,b)=>b[1]-a[1]).map(x=>x[0]); }
+function filterBar(activeFilters, home){
+  return `<div class="bar${home?' homebar':''}${ui.filtersOpen?'':' collapsed'}">
+    <input class="search" id="search" type="search" placeholder="Search" value="${esc(ui.q)}">
+    <button class="fbtn mobileonly${activeFilters?' on':''}" data-act="togglefilters">Filters${activeFilters?' · '+activeFilters:''}</button>
+    <span class="fwrap">
+      ${!home && ui.tab==='lists' ? `<select id="collsel"><option value="">All lists</option>${data.settings.collections.map(c=>`<option${ui.collection===c?' selected':''}>${esc(c)}</option>`).join('')}</select>` : ''}
+      ${filterBtn('time','Time', BUCKETS.map(b=>[b,b]))}
+      ${filterBtn('company','Company', data.settings.companies.map(c=>[c,c]).concat([['(none)','No company']]))}
+      ${filterBtn('priority','Priority', PRIOS.concat([['(none)','No priority']]))}
+      ${filterBtn('size','Size', SIZE_LBL.slice(1).map((l,ix) => [String(ix+1), l]).concat([['(none)','No size']]))}
+      ${filterBtn('tags','Tags', allTags().map(t=>[t,'#'+t]))}
+      <button class="fbtn${ui.needsDetail?' on':''}" data-act="needsdetail" title="Items missing time, priority, size, company or description">Needs detail${ui.needsDetail ? '' : ' · ' + baseItems().filter(needsDetail).length}</button>
+      ${activeFilters || ui.q ? `<button class="fbtn" data-act="clearfilters">Clear</button>` : ''}
+      ${home ? '' : `<span class="grow"></span><span class="lbl">Group</span><select id="groupBy">${[['time','Time'],['company','Company'],['priority','Priority'],['size','Size'],['type','Type'],['collection','List'],['tag','Tag'],['none','None']].map(o=>`<option value="${o[0]}"${ui.groupBy===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select><span class="lbl">Sort</span><select id="sortBy">${[['urgency','Urgency'],['due','Due date'],['priority','Priority'],['size','Size'],['added','Newest'],['title','A–Z'],['manual','Manual (drag)']].map(o=>`<option value="${o[0]}"${ui.sortBy===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select><button class="fbtn" data-act="layout" title="List or board">${ui.layout==='board'?'▤ List':'▦ Board'}</button><button class="fbtn${selectMode?' on':''}" data-act="select">Select</button>${ui.tab.startsWith('view:') ? `<button class="fbtn" data-act="delview">Remove view</button>` : `<button class="fbtn" data-act="saveview" title="Save these filters as a tab">★ Save view</button>`}`}
+    </span>
+  </div>`;
+}
 
 /* ===================== Rendering ===================== */
 const app = document.getElementById('app');
@@ -1078,29 +1098,8 @@ function render(){
     </div>
   </div></header>
   <main><div class="wrap">
-    ${ui.tab === 'home' ? homeHtml(rs, lg) : `
-    <div class="bar${ui.filtersOpen?'':' collapsed'}">
-      <input class="search" id="search" type="search" placeholder="Search" value="${esc(ui.q)}">
-      <button class="fbtn mobileonly${activeFilters?' on':''}" data-act="togglefilters">Filters${activeFilters?' · '+activeFilters:''}</button>
-      <span class="fwrap">
-        ${ui.tab==='lists' ? `<select id="collsel"><option value="">All lists</option>${data.settings.collections.map(c=>`<option${ui.collection===c?' selected':''}>${esc(c)}</option>`).join('')}</select>` : ''}
-        ${filterBtn('time','Time', BUCKETS.map(b=>[b,b]))}
-        ${filterBtn('company','Company', data.settings.companies.map(c=>[c,c]).concat([['(none)','No company']]))}
-        ${filterBtn('priority','Priority', PRIOS.concat([['(none)','No priority']]))}
-        ${filterBtn('size','Size', SIZE_LBL.slice(1).map((l,ix) => [String(ix+1), l]).concat([['(none)','No size']]))}
-        ${filterBtn('tags','Tags', allTags().map(t=>[t,'#'+t]))}
-        <button class="fbtn${ui.needsDetail?' on':''}" data-act="needsdetail" title="Items missing time, priority, size, company or description">Needs detail${ui.needsDetail ? '' : ' · ' + baseItems().filter(needsDetail).length}</button>
-        ${activeFilters || ui.q ? `<button class="fbtn" data-act="clearfilters">Clear</button>` : ''}
-        <span class="grow"></span>
-        <span class="lbl">Group</span>
-        <select id="groupBy">${[['time','Time'],['company','Company'],['priority','Priority'],['size','Size'],['type','Type'],['collection','List'],['tag','Tag'],['none','None']].map(o=>`<option value="${o[0]}"${ui.groupBy===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select>
-        <span class="lbl">Sort</span>
-        <select id="sortBy">${[['urgency','Urgency'],['due','Due date'],['priority','Priority'],['size','Size'],['added','Newest'],['title','A–Z'],['manual','Manual (drag)']].map(o=>`<option value="${o[0]}"${ui.sortBy===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select>
-        <button class="fbtn" data-act="layout" title="List or board">${ui.layout==='board'?'▤ List':'▦ Board'}</button>
-        <button class="fbtn${selectMode?' on':''}" data-act="select">Select</button>
-        ${ui.tab.startsWith('view:') ? `<button class="fbtn" data-act="delview">Remove view</button>` : `<button class="fbtn" data-act="saveview" title="Save these filters as a tab">★ Save view</button>`}
-      </span>
-    </div>
+    ${ui.tab === 'home' ? `${filterBar(activeFilters, true)}${homeHtml(rs, lg)}` : `
+    ${filterBar(activeFilters, false)}
     ${rs ? resurfaceHtml(rs) : ''}
     ${lg ? `<div class="banner"><span>${lg} item${lg>1?'s are':' is'} waiting in <b>Let go?</b> Delete or rescue ${lg>1?'them':'it'}.</span><button class="btn" data-tab="letgo">Review</button></div>` : ''}
     ${items.length ? `<div class="${ui.layout==='board' && ui.tab!=='done' ? 'board' : ''}">${groups.map(([k, list]) => `
