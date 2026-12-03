@@ -659,20 +659,20 @@ function homeHtml(rs, lg){
     AM[key] = {title, color, count, html};
     return html;
   };
-  const empty = msg => `<div class="aempty">${msg}</div>`;
+  const empty = () => '';
   const notes = notesHtml();
   const col1 = area('holding', 'Holding', '#7c3aed', holding.length,
-      `<input class="holdadd" placeholder="Get it off your mind… (Enter)">` + (holding.length ? `<div class="list">${holding.map(itemHtml).join('')}</div>` : empty('Empty. Type above, or use + Add. Drag things out when you know where they belong.')), {flex:'0 1 auto', extra:`<span class="hnote">default for + Add</span>`})
+      `<input class="holdadd" placeholder="Add to holding…">` + (holding.length ? `<div class="list">${holding.map(itemHtml).join('')}</div>` : empty('Empty. Type above, or use + Add. Drag things out when you know where they belong.')), {flex:'0 1 auto'})
     + area('tasks', 'Tasks', '#1f6f5c', data.items.filter(i => isLive(i) && !i.parent && i.type === 'task').length,
       `${rs ? resurfaceHtml(rs) : ''}${lg ? `<div class="banner"><span>${lg} in <b>Let go?</b></span><button class="btn" data-tab="letgo">Review</button></div>` : ''}${nd ? `<div class="ndcard"><span><b>${nd}</b> need more detail</span><button class="btn" data-act="gofix">Fill in</button></div>` : ''}${taskSecs || empty('No open tasks. Drop something here to make it a task.')}`, {flex:3});
   const col2 = area('reminders', 'Reminders', '#2563a8', reminders.length, reminders.length ? `<div class="list">${reminders.map(itemHtml).join('')}</div>` : empty('Nothing to remember. Drop items here to make them reminders.'), {flex:2})
     + area('backburner', 'Back burner', '#d97706', burner.length, burner.length ? `<div class="list">${burner.map(itemHtml).join('')}</div>` : empty('Drop tasks here to park them. Give them a date and they come back marked Follow up.'), {flex:2})
     + area('done', 'Done', '#16a34a', doneToday.length + repToday.length, `<div class="donestat"><b>${doneToday.length + repToday.length}</b> today · <b>${doneWeek}</b> this week</div>${doneToday.length || repToday.length ? `<div class="list">${doneToday.concat(repToday).map(itemHtml).join('')}</div>` : empty('Drop a task here to complete it.')}`, {flex:1.4});
   const col3 = area('notes', 'Notes', '#0891b2', null, notes, {flex:3})
-    + area('github', 'GitHub', '#475569', aiq.length, `${aiq.length ? `<div class="list">${aiq.map(itemHtml).join('')}</div>` : empty('Drop a task here to make it an AI ticket for Claude or Codex.')}<div class="hint" style="display:block;padding:6px 4px">Issues and PRs will show here later.</div>`, {flex:1.5});
+    + area('github', 'GitHub', '#475569', aiq.length, `${aiq.length ? `<div class="list">${aiq.map(itemHtml).join('')}</div>` : empty('Drop a task here to make it an AI ticket for Claude or Codex.')}`, {flex:1.5});
   if(ui.focusArea && AM[ui.focusArea]){
     const rail = ORDER.filter(k => k !== ui.focusArea && AM[k]).map(k => `<button class="railhead" data-drop="${k}" data-focus="${k}" style="--ac:${AM[k].color}"><i class="sdot"></i><span>${esc(AM[k].title)}</span><span class="c">${AM[k].count != null ? AM[k].count : ''}</span></button>`).join('');
-    return `<div class="focusview"><div class="fmain">${AM[ui.focusArea].html}</div><aside class="rail"><button class="backbtn" data-act="unfocus">← Back to desk</button>${rail}<div class="hint" style="display:block;margin-top:8px">Drag items onto a heading to move them there.</div></aside></div>`;
+    return `<div class="focusview"><div class="fmain">${AM[ui.focusArea].html}</div><aside class="rail"><button class="backbtn" data-act="unfocus">← Back to desk</button>${rail}</aside></div>`;
   }
   return `<div class="desk"><div class="dcol">${col1}</div><div class="dcol">${col2}</div><div class="dcol">${col3}</div></div>`;
 }
@@ -685,10 +685,10 @@ function notesHtml(){
     const d = pd(day), lbl = day === today() ? 'Today' : WD[d.getDay()] + ' ' + d.getDate() + ' ' + MON[d.getMonth()];
     const days = Object.keys(n.daily || {}).filter(k => (n.daily[k]||'').trim()).sort().reverse();
     body = `<div class="ndate"><button class="iconbtn" data-nday="-1">‹</button><span>${esc(lbl)}</span><button class="iconbtn" data-nday="1"${day >= today() ? ' disabled' : ''}>›</button>${day !== today() ? `<button class="more" data-nday="0">Today</button>` : ''}</div>
-      <textarea class="note" id="note_daily" data-note="daily" placeholder="What happened today, decisions, who you spoke to…">${esc((n.daily||{})[day] || '')}</textarea>
-      ${days.length ? `<div class="hint" style="display:block">${days.length} day${days.length>1?'s':''} of notes</div>` : ''}`;
+      <textarea class="note" id="note_daily" data-note="daily" placeholder="Daily notes">${esc((n.daily||{})[day] || '')}</textarea>
+`;
   } else {
-    body = `<textarea class="note" id="note_${tab}" data-note="${tab}" placeholder="${tab === 'scratch' ? 'Quick scribbles, numbers, half-thoughts' : 'Reference notes you want to keep'}">${esc(n[tab] || '')}</textarea>`;
+    body = `<textarea class="note" id="note_${tab}" data-note="${tab}" placeholder="${tab === 'scratch' ? 'Scratch pad' : 'Long-term notes'}">${esc(n[tab] || '')}</textarea>`;
   }
   return `<div class="ntabs">${tabs.map(t => `<button class="${tab===t[0]?'on':''}" data-ntab="${t[0]}">${t[1]}</button>`).join('')}</div>${body}`;
 }
@@ -715,7 +715,7 @@ function openBin(){
   const ov = document.createElement('div'); ov.className = 'overlay';
   const draw = () => {
     const b = (data.bin||[]).slice().sort((x,y) => (y.binnedAt||'').localeCompare(x.binnedAt||''));
-    ov.innerHTML = `<div class="modal"><h2>Bin</h2><p class="hint" style="display:block">Deleted items stay here for 30 days.</p>
+    ov.innerHTML = `<div class="modal"><h2>Bin</h2>
       ${b.length ? `<div class="list">${b.map(i => `<div class="item" data-bid="${i.id}"><div class="body"><div class="title">${esc(i.title)}</div><div class="hist">Binned ${esc((i.binnedAt||'').slice(0,10))}</div></div><button class="btn" data-b="restore">Restore</button><button class="btn danger" data-b="kill">Delete forever</button></div>`).join('')}</div>` : '<div class="empty">The bin is empty.</div>'}
       <div class="actions">${b.length ? '<button class="btn danger" data-b="empty">Empty bin</button>' : ''}<button class="btn primary" data-b="close" style="margin-left:auto">Close</button></div></div>`;
   };
@@ -945,8 +945,6 @@ function render(){
     </div>
     ${rs ? resurfaceHtml(rs) : ''}
     ${lg ? `<div class="banner"><span>${lg} item${lg>1?'s are':' is'} waiting in <b>Let go?</b> Delete or rescue ${lg>1?'them':'it'}.</span><button class="btn" data-tab="letgo">Review</button></div>` : ''}
-    ${ui.tab === 'parked' ? `<div class="tabnote">Parked items are off your lists until their follow-up date, then come back to the top marked <b>Follow up</b>. Parked items with no date can pop up as the daily reminder.</div>` : ''}
-    ${ui.tab === 'letgo' ? `<div class="tabnote">Things you pushed down 3 times. Rescue what still matters and delete the rest.</div>` : ''}
     ${items.length ? `<div class="${ui.layout==='board' && ui.tab!=='done' ? 'board' : ''}">${groups.map(([k, list]) => `
       <section class="group">
         ${k ? `<div class="ghead"${ui.groupBy==='company' && coColor(k) && data.settings.companies.includes(k) ? ` style="color:${coColor(k)}"` : ''}>${esc(k)} <span class="c">${list.length}</span></div>` : ''}
