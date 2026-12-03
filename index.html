@@ -786,8 +786,7 @@ function homeHtml(rs, lg){
     const rail = ORDER.filter(k => k !== ui.focusArea && AM[k]).map(k => `<button class="railhead" data-drop="${k}" data-focus="${k}" style="--ac:${AM[k].color}">${isPixel() ? pxIcon(k) : '<i class="sdot"></i>'}<span>${esc(AM[k].title)}</span><span class="c">${AM[k].count != null ? AM[k].count : ''}</span></button>`).join('');
     return `<div class="focusview"><div class="fmain">${AM[ui.focusArea].html}</div><aside class="rail"><button class="backbtn" data-act="unfocus">← Back to desk</button>${rail}</aside></div>`;
   }
-  const anyOpen = narrow && (ui.openAreas || []).length;
-  return `${anyOpen ? `<div class="collapsebar"><button class="btn" data-act="collapseall">Collapse all</button></div>` : ''}<div class="desk"><div class="dcol">${col1}</div><div class="dcol">${col2}</div><div class="dcol">${col3}</div></div>`;
+  return `<div class="desk"><div class="dcol">${col1}</div><div class="dcol">${col2}</div><div class="dcol">${col3}</div></div>`;
 }
 function notesHtml(){
   const open = ui.notesOpen || ui.focusArea === 'notes';

@@ -84,6 +84,7 @@ try:
         pg = ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.goto('http://localhost:8765/'); pg.wait_for_timeout(1500)
         check(pg.locator('.abody').count() == 0, 'stacked layout starts collapsed')
+        check(pg.locator('[data-act=collapseall]').count() == 0, 'mobile layout should not show Collapse all')
         pg.click('.aname[data-focus=tasks]'); pg.wait_for_timeout(200)
         pg.screenshot(path=os.path.join(OUT, 'phone.png'))
         ctx.close(); b.close()
