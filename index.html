@@ -160,6 +160,15 @@ main.homemain{padding-bottom:12px}
 .chev2{display:inline-block;width:14px;margin-right:4px}
 .area.shut .ahead{border-bottom:0}
 .collapsebar{display:flex;justify-content:flex-end;margin-bottom:10px}
+.pxi{fill:currentColor}
+.badges{white-space:nowrap}
+.flag{display:inline-flex;align-items:center;gap:3px;margin-left:6px;vertical-align:-2px;color:var(--muted);font-size:13px}
+.flag .pxi{width:14px;height:14px;margin:0!important;vertical-align:0}
+.f-follow{color:var(--amber)}
+.f-ai{color:#6d5bd0}.f-ai-review{color:var(--amber)}.f-ai-doing{color:var(--blue)}
+.f-detail{color:var(--muted);opacity:.8}
+body.pixel .flag{font-size:16px}
+body.pixel .flag .pxi{width:15px;height:15px}
 .nochk{flex:none;width:8px;height:8px;margin:7px 6px 0;background:var(--ac,var(--accent));opacity:.7}
 body.pixel .nochk{margin-top:8px}
 .aempty{color:var(--muted);font-size:13px;padding:14px 6px;text-align:center}
@@ -834,6 +843,10 @@ const PXI = {
   done:['....#....','....#....','...###...','#########','.#######.','..#####..','..##.##..','.##...##.','.#.....#.'],
   notes:['.#######.','#.......#','.#.###.#.','.#.....#.','.#.###.#.','.#.....#.','.#.##..#.','#.......#','.#######.'],
   github:['....#....','..#####..','.#.....#.','.#.#.#.#.','.#.....#.','.#.###.#.','..#####..','.#.###.#.','.........'],
+  flag:['.#.......','.######..','.#######.','.######..','.#####...','.#.......','.#.......','.#.......','.#.......'],
+  q:['..#####..','.##...##.','.....##..','....##...','...##....','...##....','.........','...##....','...##....'],
+  hourglass:['#########','.#.....#.','..#...#..','...#.#...','....#....','...#.#...','..#.#.#..','.#######.','#########'],
+  stack:['#########','#.......#','#########','.........','#########','#.......#','#########','.........','.........'],
   bin:['....####....','############','............','.##########.','.#.#.##.#.#.','.#.#.##.#.#.','.#.#.##.#.#.','.#.#.##.#.#.','.#.#.##.#.#.','.#........#.','..########..','............']
 };
 function pxIcon(k){ const m = PXI[k]; if(!m) return ''; let d = ''; m.forEach((row, y) => [...row].forEach((c, x) => { if(c === '#') d += `M${x} ${y}h1v1h-1z`; }));
@@ -1104,11 +1117,12 @@ function itemHtml(i){
   const kids = i.parent ? [] : kidsOf(i.id);
   const kd = kids.filter(k => k.done).length;
   const badges = [];
-  if(needsDetail(i)) badges.push(`<span class="pill p-thin" title="Missing ${esc(missingDetail(i).join(', '))}">needs detail</span>`);
-  if(i.ai) badges.push(`<span class="pill p-purple">${esc(AILBL[i.aiStatus||'ready'] || 'AI')}</span>`);
-  if(isFollowUp(i) && !i.done) badges.push(`<span class="pill p-amber">Follow up</span>`);
-  if(isParked(i)) badges.push(`<span class="pill">${i.park.until ? 'back ' + esc(fmtDue({due:i.park.until})) : 'parked'}</span>`);
-  if(kids.length) badges.push(`<span class="pill">${kd}/${kids.length}</span>`);
+  const flag = (cls, icon, tip, txt) => `<span class="flag ${cls}" title="${esc(tip)}">${pxIcon(icon)}${txt ? `<span>${esc(txt)}</span>` : ''}</span>`;
+  if(isFollowUp(i) && !i.done) badges.push(flag('f-follow', 'flag', 'Follow up' + (i.park && i.park.waiting ? ' · waiting on ' + i.park.waiting : '')));
+  if(i.ai) badges.push(flag('f-ai f-ai-' + (i.aiStatus||'ready'), 'github', AILBL[i.aiStatus||'ready'] || 'AI ticket'));
+  if(isParked(i)) badges.push(flag('f-park', 'hourglass', i.park.until ? 'Parked · back ' + fmtDue({due:i.park.until}) : 'Parked, no date'));
+  if(kids.length) badges.push(flag('f-subs', 'stack', kd + ' of ' + kids.length + ' subtasks done', kd + '/' + kids.length));
+  if(needsDetail(i)) badges.push(flag('f-detail', 'q', 'Needs detail · missing ' + missingDetail(i).join(', ')));
   const acts = [];
   if(open && !i.done){
     if(ui.tab === 'letgo') acts.push(`<button class="btn primary" data-act="rescue">Rescue</button><button class="btn danger" data-act="del">Delete</button>`);
