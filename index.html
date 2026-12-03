@@ -394,6 +394,7 @@ const SIZE_SHORT = ['', '<10m', '10m', '30m', '1h', '2h', '4h', '1d', '3d', '1w'
 const OLD_SIZE = {S:3, M:6, L:8};
 const sizeOf = i => { const v = i.size; if(v == null || v === '') return null; if(OLD_SIZE[v]) return OLD_SIZE[v]; const n = +v; return n >= 1 && n <= 10 ? n : null; };
 const taskReady = i => !!(i.company && i.priority && sizeOf(i));
+const stripListFields = i => { ['due','time','when','repeat','company','priority','size','park'].forEach(k => delete i[k]); return i; };
 const sizeLabel = n => n ? SIZE_LBL[n] : '';
 function sizeSlider(id, val){
   return `<div class="szwrap"><input type="range" min="1" max="10" step="1" id="${id}" value="${val || 4}" class="sz${val ? '' : ' unset'}" data-set="${val ? 1 : 0}">
@@ -565,7 +566,7 @@ function normalise(d){
   d.settings = Object.assign(emptyData().settings, d.settings || {});
   d.notes = Object.assign({longterm:'', scratch:'', daily:{}}, d.notes || {});
   d.bin = (d.bin || []).filter(x => !x.binnedAt || Date.now() - Date.parse(x.binnedAt) < 30 * 86400000);
-  d.items = (d.items || []).map(i => { const x = Object.assign({tags:[], notes:'', done:false, archived:false, order:0}, i); if(OLD_SIZE[x.size]) x.size = OLD_SIZE[x.size]; if(x.type === 'task' && !x.done && !x.archived && !taskReady(x)) x.type = 'holding'; return x; });
+  d.items = (d.items || []).map(i => { const x = Object.assign({tags:[], notes:'', done:false, archived:false, order:0}, i); if(OLD_SIZE[x.size]) x.size = OLD_SIZE[x.size]; if(x.type === 'list') stripListFields(x); if(x.type === 'task' && !x.done && !x.archived && !taskReady(x)) x.type = 'holding'; return x; });
   return d;
 }
 async function load(quiet){
@@ -809,7 +810,7 @@ const activeFile = () => mdFiles[notebookKind()];
 function notebookHtml(){
   const kind = notebookKind(), file = activeFile(), recent = mdRecents[kind].map((f,i) => `<button data-mdrecent="${i}" class="${file && file.name === f.name ? 'on' : ''}" title="Open ${esc(f.name)}">${esc(f.name)}</button>`).join('') || '<span class="hint">No recent files</span>';
   const content = file ? file.text : '';
-  return `<div class="notebook"><aside class="notebook-list"><button data-act="noteopen">Open file</button>${recent}</aside><section class="notebook-main"><div class="notebook-tools"><button data-act="mdnew">New</button><button data-act="mdpreview" class="${ui.mdPreview?'on':''}">${ui.mdPreview?'Edit':'Preview'}</button><button data-act="notesave"${file?'':' disabled'}>Save</button><button data-act="savetxt"${file?'':' disabled'}>Save as .txt</button><span class="notebook-name">${file ? esc(file.name) : (kind === 'longterm' ? 'Long-term files' : 'Notes files')}</span></div>${ui.mdPreview ? `<div class="mdpreview" data-mdpreview>${markdown(content)}</div>` : `<textarea class="mdfile" id="md_file" placeholder="Open or create a text file">${esc(content)}</textarea>`}</section></div>`;
+  return `<div class="notebook"><aside class="notebook-list"><button data-act="noteopen">Open file</button>${recent}</aside><section class="notebook-main"><div class="notebook-tools"><button data-act="mdnew">New</button><button data-act="mdpreview" class="${ui.mdPreview?'on':''}">${ui.mdPreview?'Edit':'Preview'}</button><button data-act="notesave"${file?'':' disabled'}>${file && !file.handle ? 'Save new note' : 'Save'}</button><button data-act="savetxt"${file?'':' disabled'}>Save as .txt</button><span class="notebook-name">${file ? esc(file.name) : (kind === 'longterm' ? 'Long-term files' : 'Notes files')}</span></div>${ui.mdPreview ? `<div class="mdpreview" data-mdpreview>${markdown(content)}</div>` : `<textarea class="mdfile" id="md_file" placeholder="Open or create a text file">${esc(content)}</textarea>`}</section></div>`;
 }
 function markdown(text){
   const inline = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/\*([^*]+)\*/g, '<em>$1</em>').replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
@@ -848,7 +849,7 @@ function moveItem(id, zone){
     if(zone === 'holding') x.type = 'holding';
     if(zone === 'tasks') x.type = taskReady(x) ? 'task' : 'holding';
     if(zone === 'reminders') x.type = 'reminder';
-    if(zone === 'lists') x.type = 'list';
+    if(zone === 'lists'){ x.type = 'list'; stripListFields(x); }
     if(zone === 'backburner'){ x.park = {until:null, since:today()}; if((x.type === 'holding' || x.type === 'thought') && taskReady(x)) x.type = 'task'; }
     if(zone === 'github'){ x.ai = true; x.aiStatus = x.aiStatus || 'ready'; if((x.type === 'holding' || x.type === 'thought') && taskReady(x)) x.type = 'task'; }
   }, 'Move to ' + destination + ': ' + it.title);
@@ -1051,15 +1052,9 @@ function allTags(){ const s = new Map(); data.items.forEach(i => (i.tags||[]).fo
 function filterBar(activeFilters, home){
   return `<div class="bar${home?' homebar':''}${ui.filtersOpen?'':' collapsed'}">
     <input class="search" id="search" type="search" placeholder="Search" value="${esc(ui.q)}">
-    <button class="fbtn mobileonly${activeFilters?' on':''}" data-act="togglefilters">Filters${activeFilters?' · '+activeFilters:''}</button>
+    <span class="fbox"><button class="fbtn${activeFilters || ui.needsDetail?' on':''}" data-filter="all">Filter${activeFilters || ui.needsDetail ? ' · ' + (activeFilters + (ui.needsDetail ? 1 : 0)) : ''} ▾</button></span>
     <span class="fwrap">
       ${!home && ui.tab==='lists' ? `<select id="collsel"><option value="">All lists</option>${data.settings.collections.map(c=>`<option${ui.collection===c?' selected':''}>${esc(c)}</option>`).join('')}</select>` : ''}
-      ${filterBtn('time','Time', BUCKETS.map(b=>[b,b]))}
-      ${filterBtn('company','Company', data.settings.companies.map(c=>[c,c]).concat([['(none)','No company']]))}
-      ${filterBtn('priority','Priority', PRIOS.concat([['(none)','No priority']]))}
-      ${filterBtn('size','Size', SIZE_LBL.slice(1).map((l,ix) => [String(ix+1), l]).concat([['(none)','No size']]))}
-      ${filterBtn('tags','Tags', allTags().map(t=>[t,'#'+t]))}
-      <button class="fbtn${ui.needsDetail?' on':''}" data-act="needsdetail" title="Items missing time, priority, size, company or description">Needs detail${ui.needsDetail ? '' : ' · ' + baseItems().filter(needsDetail).length}</button>
       ${activeFilters || ui.q ? `<button class="fbtn" data-act="clearfilters">Clear</button>` : ''}
       <span class="grow"></span><span class="lbl">Group</span><select id="groupBy">${[['time','Time'],['company','Company'],['priority','Priority'],['size','Size'],['type','Type'],['collection','List'],['tag','Tag'],['none','None']].map(o=>`<option value="${o[0]}"${ui.groupBy===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select><span class="lbl">Sort</span><select id="sortBy">${[['urgency','Urgency'],['due','Due date'],['priority','Priority'],['size','Size'],['added','Newest'],['title','A–Z'],['manual','Manual (drag)']].map(o=>`<option value="${o[0]}"${ui.sortBy===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select>${home ? '' : `<button class="fbtn" data-act="layout" title="List or board">${ui.layout==='board'?'▤ List':'▦ Board'}</button><button class="fbtn${selectMode?' on':''}" data-act="select">Select</button>${ui.tab.startsWith('view:') ? `<button class="fbtn" data-act="delview">Remove view</button>` : `<button class="fbtn" data-act="saveview" title="Save these filters as a tab">★ Save view</button>`}`}
     </span>
@@ -1117,7 +1112,7 @@ function render(){
   </div></main>
   <button class="fab" data-act="add" aria-label="Add">+</button>
   ${selectMode && selected.size ? selBarHtml() : ''}`;
-  if(openMenu){ const b = app.querySelector(`[data-filter="${openMenu}"]`); if(b) b.insertAdjacentHTML('afterend', menuHtml(openMenu)); }
+  if(openMenu){ const b = app.querySelector('[data-filter="all"]'); if(b) b.insertAdjacentHTML('afterend', menuHtml(openMenu)); }
   window.scrollTo(0, scrollY);
   const hd = app.querySelector('header'); if(hd) document.documentElement.style.setProperty('--hh', hd.offsetHeight + 'px');
   app.querySelector('main')?.classList.toggle('homemain', ui.tab === 'home');
@@ -1133,25 +1128,36 @@ function filterBtn(key, label, opts){
   return `<span class="fbox"><button class="fbtn${n?' on':''}" data-filter="${key}">${label}${n ? ' · ' + (n===1 ? esc((opts.find(o=>o[0]===ui.f[key][0])||[0,ui.f[key][0]])[1]) : n) : ''} ▾</button></span>`;
 }
 function menuHtml(key){
+  if(key === 'all') return `<div class="menu filtermenu" data-menu="all">
+    ${filterBtn('time','Time', BUCKETS.map(b=>[b,b]))}
+    ${filterBtn('company','Company', data.settings.companies.map(c=>[c,c]).concat([['(none)','No company']]))}
+    ${filterBtn('priority','Priority', PRIOS.concat([['(none)','No priority']]))}
+    ${filterBtn('size','Size', SIZE_LBL.slice(1).map((l,ix) => [String(ix+1), l]).concat([['(none)','No size']]))}
+    ${filterBtn('tags','Tags', allTags().map(t=>[t,'#'+t]))}
+    <button class="fbtn${ui.needsDetail?' on':''}" data-act="needsdetail">Needs detail${ui.needsDetail ? '' : ' · ' + baseItems().filter(needsDetail).length}</button>
+  </div>`;
   const opts = filterOpts[key] || [];
   if(!opts.length) return `<div class="menu"><div class="lbl" style="padding:6px">Nothing to filter yet</div></div>`;
   return `<div class="menu" data-menu="${key}">${opts.map(o => `<label><input type="checkbox" data-fval="${esc(o[0])}"${ui.f[key].includes(o[0])?' checked':''}> ${esc(o[1])}</label>`).join('')}</div>`;
 }
 function itemHtml(i){
+  const isList = i.type === 'list';
   const b = bucket(i);
   const timeCls = b==='Overdue' ? 'p-red' : b==='Today' ? 'p-amber' : b==='This week' ? 'p-blue' : '';
   const meta = [];
-  const t = fmtDue(i); if(t) meta.push(`<span class="pill ${timeCls}">${esc(t)}</span>`);
-  if(i.repeat) meta.push(`<span class="pill" title="${esc(repeatText(i.repeat))}">↻ ${esc(repeatText(i.repeat))}</span>`);
-  if(i.company) meta.push(`<span class="pill pco" style="--cc:${coColor(i.company)}">${esc(i.company)}</span>`);
-  if(i.priority) meta.push(`<span class="pill ${i.priority==='high'?'p-red':i.priority==='med'?'p-amber':''}">${i.priority==='high'?'High':i.priority==='med'?'Medium':'Low'}</span>`);
-  if(sizeOf(i)) meta.push(`<span class="pill" title="Size">⏱ ${esc(SIZE_LBL[sizeOf(i)])}</span>`);
+  if(!isList){
+    const t = fmtDue(i); if(t) meta.push(`<span class="pill ${timeCls}">${esc(t)}</span>`);
+    if(i.repeat) meta.push(`<span class="pill" title="${esc(repeatText(i.repeat))}">↻ ${esc(repeatText(i.repeat))}</span>`);
+    if(i.company) meta.push(`<span class="pill pco" style="--cc:${coColor(i.company)}">${esc(i.company)}</span>`);
+    if(i.priority) meta.push(`<span class="pill ${i.priority==='high'?'p-red':i.priority==='med'?'p-amber':''}">${i.priority==='high'?'High':i.priority==='med'?'Medium':'Low'}</span>`);
+    if(sizeOf(i)) meta.push(`<span class="pill" title="Size">⏱ ${esc(SIZE_LBL[sizeOf(i)])}</span>`);
+  }
   if(i.type !== 'task' && ui.tab !== {reminder:'reminders',list:'lists',thought:'thoughts'}[i.type]) meta.push(`<span class="pill">${esc(i.type==='list' ? (i.collection||'List') : TYPES.find(x=>x[0]===i.type)[1])}</span>`);
   else if(i.type==='list' && i.collection && ui.collection !== i.collection) meta.push(`<span class="pill">${esc(i.collection)}</span>`);
   (i.tags||[]).forEach(tg => meta.push(`<span class="pill p-tag">#${esc(tg)}</span>`));
   if(i.link) meta.push(`<a class="pill p-blue" href="${esc(i.link)}" target="_blank" rel="noopener" data-stop="1">link ↗</a>`);
   if(i.archived) meta.push(`<span class="pill">Archived</span>`);
-  if(i.park && i.park.waiting) meta.push(`<span class="pill p-amber">Waiting on: ${esc(i.park.waiting)}</span>`);
+  if(!isList && i.park && i.park.waiting) meta.push(`<span class="pill p-amber">Waiting on: ${esc(i.park.waiting)}</span>`);
   const sel = selected.has(i.id);
   const open = expanded.has(i.id) && !selectMode;
   const drag = (ui.tab === 'home' && !i.parent && !selectMode) || (ui.sortBy==='manual' && ui.layout==='list' && !selectMode && ui.tab!=='done');
@@ -1159,13 +1165,13 @@ function itemHtml(i){
   const kd = kids.filter(k => k.done).length;
   const badges = [];
   const flag = (cls, icon, tip, txt) => `<span class="flag ${cls}" title="${esc(tip)}">${pxIcon(icon)}${txt ? `<span>${esc(txt)}</span>` : ''}</span>`;
-  if(isFollowUp(i) && !i.done) badges.push(flag('f-follow', 'flag', 'Follow up' + (i.park && i.park.waiting ? ' · waiting on ' + i.park.waiting : '')));
+  if(!isList && isFollowUp(i) && !i.done) badges.push(flag('f-follow', 'flag', 'Follow up' + (i.park && i.park.waiting ? ' · waiting on ' + i.park.waiting : '')));
   if(i.ai) badges.push(flag('f-ai f-ai-' + (i.aiStatus||'ready'), 'github', AILBL[i.aiStatus||'ready'] || 'AI ticket'));
-  if(isParked(i)) badges.push(flag('f-park', 'hourglass', i.park.until ? 'Parked · back ' + fmtDue({due:i.park.until}) : 'Parked, no date'));
+  if(!isList && isParked(i)) badges.push(flag('f-park', 'hourglass', i.park.until ? 'Parked · back ' + fmtDue({due:i.park.until}) : 'Parked, no date'));
   if(kids.length) badges.push(flag('f-subs', 'stack', kd + ' of ' + kids.length + ' subtasks done', kd + '/' + kids.length));
-  if(needsDetail(i)) badges.push(flag('f-detail', 'q', 'Needs detail · missing ' + missingDetail(i).join(', ')));
+  if(!isList && needsDetail(i)) badges.push(flag('f-detail', 'q', 'Needs detail · missing ' + missingDetail(i).join(', ')));
   const acts = [];
-  if(open && !i.done){
+  if(open && !i.done && !isList){
     if(ui.tab === 'letgo') acts.push(`<button class="btn primary" data-act="rescue">Rescue</button><button class="btn danger" data-act="del">Delete</button>`);
     else {
       acts.push(`<button class="btn" data-act="up" title="Matters more">↑ Up</button><button class="btn" data-act="down" title="Not now">↓ Down</button>`);
@@ -1174,25 +1180,25 @@ function itemHtml(i){
   }
   return `<div class="item${i.done?' done':''}${sel?' sel':''}" data-id="${i.id}"${drag?' draggable="true"':''}>
     ${i.priority ? `<span class="prio ${i.priority}"></span>` : ''}
-    ${selectMode ? `<button class="chk sq${sel?' done':''}" data-act="pick">${sel?'✓':''}</button>`
+    ${isList ? `<span class="nochk"></span>` : selectMode ? `<button class="chk sq${sel?' done':''}" data-act="pick">${sel?'✓':''}</button>`
                  : (i.type === 'holding' || i.type === 'thought') && !i.done ? `<span class="nochk"></span>` : `<button class="chk${i.done?' done':''}${i.company?' co':''}" data-act="done"${i.company ? ` style="--cc:${coColor(i.company)}"` : ''} title="${(i.company ? i.company + ' · ' : '') + (i.repeat?'Done, roll to next date':'Mark done')}">${i.done?'✓':''}</button>`}
     <div class="body"><div class="title">${esc(i.title || '(untitled)')}${badges.length ? ' <span class="badges">' + badges.join('') + '</span>' : ''}</div>
       ${open ? `<div class="xp">
         ${meta.length ? `<div class="meta">${meta.join('')}</div>` : ''}
         ${i.notes ? `<div class="notes full">${esc(i.notes)}</div>` : ''}
-        ${i.repeat && i.history && i.history.length ? `<div class="hist" style="margin-top:4px">Done ${i.history.length}×, last ${esc(i.history[i.history.length-1])}</div>` : ''}
-        ${!i.done && ui.tab !== 'done' ? `<div class="hist" style="margin-top:4px">${esc(whyText(i))}</div>` : ''}
-        ${(() => { const m = missingDetail(i); if(!m.length) return ''; const q = [];
+        ${!isList && i.repeat && i.history && i.history.length ? `<div class="hist" style="margin-top:4px">Done ${i.history.length}×, last ${esc(i.history[i.history.length-1])}</div>` : ''}
+        ${!isList && !i.done && ui.tab !== 'done' ? `<div class="hist" style="margin-top:4px">${esc(whyText(i))}</div>` : ''}
+        ${!isList ? (() => { const m = missingDetail(i); if(!m.length) return ''; const q = [];
           if(m.includes('time')) q.push(['when:today','Today'],['when:This week','This week'],['when:Soon','Soon'],['when:Someday','Someday']);
           if(m.includes('priority')) q.push(['prio:high','High'],['prio:med','Medium'],['prio:low','Low']);
           if(m.includes('size')) q.push(['size:2','10 min'],['size:3','30 min'],['size:4','1 hour'],['size:6','4 hours'],['size:7','1 day'],['size:9','1 week']);
           if(m.includes('company')) data.settings.companies.forEach(c => q.push(['co:' + c, c]));
-          return `<div class="fixbox"><div class="k">Missing: ${esc(m.join(', '))}</div><div class="chiprow">${q.map(x => `<button class="c" data-qf="${esc(x[0])}">${esc(x[1])}</button>`).join('')}${m.includes('description') ? `<button class="c" data-act="open">+ Description</button>` : ''}</div></div>`; })()}
+          return `<div class="fixbox"><div class="k">Missing: ${esc(m.join(', '))}</div><div class="chiprow">${q.map(x => `<button class="c" data-qf="${esc(x[0])}">${esc(x[1])}</button>`).join('')}${m.includes('description') ? `<button class="c" data-act="open">+ Description</button>` : ''}</div></div>`; })() : ''}
         ${i.ai ? `<div class="aibox">${i.aiBrief ? `<div><b>Brief for the AI:</b> ${esc(i.aiBrief)}</div>` : '<div class="hist">No brief yet. Open to add instructions for the AI.</div>'}${i.aiResult ? `<div style="margin-top:6px"><b>AI result:</b> <span style="white-space:pre-wrap">${esc(i.aiResult)}</span></div>` : ''}
           <div class="rowacts"><button class="btn" data-act="copyai">Copy prompt</button>${i.aiStatus === 'review' ? `<button class="btn" data-act="aiaccept">Looks good · done</button><button class="btn" data-act="aiready">Send back</button>` : ''}</div></div>` : ''}
         ${!i.parent && i.type !== 'list' ? `<div class="subs">${kids.sort((a,b)=>(a.done-b.done)||cmp(a,b)).map(k => `<div class="sub${k.done?' done':''}" data-id="${k.id}"><button class="chk" data-act="done">${k.done?'✓':''}</button><span class="title" data-act="open">${esc(k.title)}</span>${k.due ? `<span class="pill">${esc(fmtDue(k))}</span>` : ''}</div>`).join('')}
           ${!i.done ? `<input class="subadd" data-pid="${i.id}" placeholder="+ Add subtask (Enter)">` : ''}</div>` : ''}
-        ${parkOpen === i.id ? `<div class="parkbox"><div class="k">Park until</div><div class="chiprow">
+        ${!isList && parkOpen === i.id ? `<div class="parkbox"><div class="k">Park until</div><div class="chiprow">
             <button class="c" data-park="7">1 week</button><button class="c" data-park="30">1 month</button><button class="c" data-park="91">3 months</button>
             <input type="date" class="parkdate"><button class="c" data-park="none">No date</button></div>
             <input class="pwait" placeholder="Waiting on… (optional)"></div>` : ''}
@@ -1244,6 +1250,7 @@ function openEditor(id){
       <div class="f"><label>Title</label><input type="text" id="e_title" value="${esc(it.title)}"></div>
       <div class="f"><label>Type</label><div class="seg" id="e_type">${TYPES.map(t=>`<button data-v="${t[0]}" class="${it.type===t[0]?'on':''}">${t[1]}</button>`).join('')}</div></div>
       ${it.type==='list' ? `<div class="f"><label>List</label><select id="e_coll"><option value="">—</option>${data.settings.collections.map(c=>`<option${it.collection===c?' selected':''}>${esc(c)}</option>`).join('')}<option value="__new">+ New list…</option></select></div>` : ''}
+      ${it.type==='list' ? '' : `
       <div class="row2">
         <div class="f"><label>Company</label><select id="e_company"><option value="">—</option>${data.settings.companies.map(c=>`<option${it.company===c?' selected':''}>${esc(c)}</option>`).join('')}<option value="__new">+ New company…</option></select></div>
         <div class="f"><label>Priority</label><select id="e_prio"><option value="">—</option>${PRIOS.map(p=>`<option value="${p[0]}"${it.priority===p[0]?' selected':''}>${p[1]}</option>`).join('')}</select></div>
@@ -1273,6 +1280,7 @@ function openEditor(id){
         ${it.ai ? `<textarea id="e_aibrief" placeholder="Instructions for the AI: what to do, where the files are, what done looks like" style="min-height:70px">${esc(it.aiBrief||'')}</textarea>
         <select id="e_aistatus" style="margin-top:6px">${[['ready','Ready for AI'],['doing','AI in progress'],['review','Needs my review']].map(o=>`<option value="${o[0]}"${(it.aiStatus||'ready')===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select>
         ${it.aiResult ? `<div class="hist" style="margin-top:6px;white-space:pre-wrap">AI result: ${esc(it.aiResult)}</div>` : ''}` : ''}</div>
+      `}
       <div class="f"><label>Tags</label><input type="text" id="e_tags" value="${esc((it.tags||[]).join(', '))}" placeholder="ski-trip, house">
         <div class="tagsuggest">${tagsAll.filter(t=>!(it.tags||[]).includes(t)).slice(0,12).map(t=>`<button data-addtag="${esc(t)}">#${esc(t)}</button>`).join('')}</div></div>
       <div class="f"><label>Link</label><input type="url" id="e_link" value="${esc(it.link||'')}" placeholder="https://"></div>
@@ -1280,7 +1288,7 @@ function openEditor(id){
       <div class="hist" style="margin-top:12px">Added ${esc((it.created||'').slice(0,10))}${it.doneAt ? ' · done ' + esc(it.doneAt.slice(0,10)) : ''}</div>
       <div class="actions">
         <button class="btn primary" data-e="save">Save</button>
-        <button class="btn" data-e="done">${src.done ? 'Reopen' : it.repeat ? 'Done (roll on)' : 'Mark done'}</button>
+        ${it.type==='list' ? '' : `<button class="btn" data-e="done">${src.done ? 'Reopen' : it.repeat ? 'Done (roll on)' : 'Mark done'}</button>`}
         <button class="btn" data-e="archive">${src.archived ? 'Unarchive' : 'Archive'}</button>
         <button class="btn danger" data-e="delete">Delete</button>
         <button class="btn" data-e="close" style="margin-left:auto">Cancel</button>
@@ -1291,20 +1299,20 @@ function openEditor(id){
     const v = id => ov.querySelector('#'+id);
     it.title = v('e_title').value.trim();
     if(v('e_coll')) it.collection = v('e_coll').value || null;
-    it.company = v('e_company').value || null;
-    it.priority = v('e_prio').value || null;
-    it.due = v('e_due').value || null;
-    it.time = v('e_time').value || null;
+    if(v('e_company')) it.company = v('e_company').value || null;
+    if(v('e_prio')) it.priority = v('e_prio').value || null;
+    if(v('e_due')) it.due = v('e_due').value || null;
+    if(v('e_time')) it.time = v('e_time').value || null;
     if(it.due) it.when = null;
     it.tags = v('e_tags').value.split(/[,\s]+/).map(s=>s.replace(/^#/,'').trim().toLowerCase()).filter(Boolean).filter((t,i,a)=>a.indexOf(t)===i);
     it.link = v('e_link').value.trim() || null;
     it.notes = v('e_notes').value;
-    it.size = readSlider(v('e_size'));
+    if(v('e_size')) it.size = readSlider(v('e_size'));
     if(v('e_parent')) it.parent = v('e_parent').value || null;
     if(v('e_aibrief')){ it.aiBrief = v('e_aibrief').value.trim(); it.aiStatus = v('e_aistatus').value; }
-    const pm = v('e_park').value, pu = v('e_puntil').value, pw = v('e_pwait').value.trim();
-    if(!pm && !pu) delete it.park;
-    else { it.park = {until: pm === 'nodate' ? null : (pu || addDays(today(), 7)), since: (it.park && it.park.since) || today()}; if(pw) it.park.waiting = pw; }
+    if(v('e_park')){ const pm = v('e_park').value, pu = v('e_puntil').value, pw = v('e_pwait').value.trim();
+      if(!pm && !pu) delete it.park;
+      else { it.park = {until: pm === 'nodate' ? null : (pu || addDays(today(), 7)), since: (it.park && it.park.since) || today()}; if(pw) it.park.waiting = pw; } }
     if(it.repeat){ if(v('e_rint')) it.repeat.interval = Math.max(1, +v('e_rint').value || 1); if(v('e_rfrom')) it.repeat.from = v('e_rfrom').value; }
   };
   const close = () => { ov.remove(); document.removeEventListener('keydown', onKey); };
@@ -1326,7 +1334,7 @@ function openEditor(id){
     grab();
     if(a === 'save' || a === 'done' || a === 'archive'){
       if(it.repeat && !it.due) it.due = today();
-      if(it.type === 'task' && !taskReady(it)) it.type = 'holding';
+      if(it.type === 'list') stripListFields(it); else if(it.type === 'task' && !taskReady(it)) it.type = 'holding';
       if(a === 'archive') it.archived = !src.archived;
       const newCo = it.company && !data.settings.companies.includes(it.company) ? it.company : null;
       const newCol = it.collection && !data.settings.collections.includes(it.collection) ? it.collection : null;
@@ -1372,6 +1380,7 @@ function openAdd(){
         <div class="hint" style="display:block;margin-top:6px">Shorthand still works in the title: <code>!high</code> <code>@ZQN</code> <code>^fri</code> <code>~S</code> <code>#tag</code> <code>*weekly</code></div>
         <div class="sec"><div class="k">Type</div><div class="chiprow">${TYPES.map(t => chip('type', t[0], t[1], st.type===t[0])).join('')}</div></div>
         ${st.type==='list' ? `<div class="sec"><div class="k">List</div><div class="chiprow">${colls.map(c => chip('coll', c, c, st.collection===c)).join('')}${chip('coll','__new','+ New list',false,' newc')}</div></div>` : ''}
+        ${st.type==='list' ? '' : `
         <div class="sec"><div class="k">When</div><div class="chiprow">
           ${[['today','Today'],['tomorrow','Tomorrow'],['This week','This week'],['Soon','Soon'],['Someday','Someday']].map(w => chip('when', w[0], w[1], st.when===w[0])).join('')}
           <input type="date" id="a_due" value="${esc(st.due)}" title="Pick a date">
@@ -1380,10 +1389,11 @@ function openAdd(){
         <div class="sec"><div class="k">Priority</div><div class="chiprow">${PRIOS.map(p => chip('prio', p[0], p[1], st.priority===p[0])).join('')}</div></div>
         <div class="sec"><div class="k">Company</div><div class="chiprow">${companies.map(c => chip('comp', c, c, st.company===c)).join('')}${chip('comp','__new','+ New',false,' newc')}</div></div>
         <div class="sec"><div class="k">Size · how long it will take</div>${sizeSlider('a_size', st.size || null)}</div>
+        `}
         <div class="sec"><div class="k">Tags</div><div class="chiprow">${tags.map(t => chip('tag', t, '#'+t, st.tags.includes(t))).join('')}<input class="newtag" id="a_newtag" placeholder="+ new tag"></div></div>
-        <div class="sec"><div class="k">AI</div><div class="chiprow">${chip('ai', '1', 'AI ticket · Claude or Codex can do this', st.ai)}</div></div>
+        ${st.type==='list' ? '' : `<div class="sec"><div class="k">AI</div><div class="chiprow">${chip('ai', '1', 'AI ticket · Claude or Codex can do this', st.ai)}</div></div>
         ${st.ai ? `<div class="sec"><div class="k">Brief for the AI</div><textarea id="a_aibrief" style="width:100%;min-height:60px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)" placeholder="What to do, where the files are, what done looks like">${esc(st.aiBrief||'')}</textarea></div>` : ''}
-        <div class="sec"><div class="k">Repeat</div><div class="chiprow">${[['','Never'],['day','Daily'],['week','Weekly'],['month','Monthly'],['year','Yearly']].map(r => chip('rep', r[0], r[1], st.repeat===r[0])).join('')}</div></div>
+        <div class="sec"><div class="k">Repeat</div><div class="chiprow">${[['','Never'],['day','Daily'],['week','Weekly'],['month','Monthly'],['year','Yearly']].map(r => chip('rep', r[0], r[1], st.repeat===r[0])).join('')}</div></div>`}
         <div class="sec"><div class="k">Notes</div><textarea id="a_notes" style="width:100%;min-height:60px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)">${esc(st.notes)}</textarea></div>
         <div class="actions">
           <button class="btn primary" data-go="add">Add</button>
@@ -1395,8 +1405,8 @@ function openAdd(){
   const grab = () => {
     const q = id => ov.querySelector('#'+id);
     if(q('a_aibrief')) st.aiBrief = q('a_aibrief').value;
-    st.size = readSlider(q('a_size'));
-    st.title = q('a_title').value; st.due = q('a_due').value; st.time = q('a_time').value; st.notes = q('a_notes').value;
+    if(q('a_size')) st.size = readSlider(q('a_size'));
+    st.title = q('a_title').value; st.due = q('a_due')?.value || ''; st.time = q('a_time')?.value || ''; st.notes = q('a_notes').value;
     const nt = q('a_newtag').value.split(/[,\s]+/).map(x=>x.replace(/^#/,'').trim().toLowerCase()).filter(Boolean);
     nt.forEach(t => { if(!st.tags.includes(t)) st.tags.push(t); });
   };
@@ -1423,7 +1433,7 @@ function openAdd(){
     if(!it.repeat && st.repeat){ it.repeat = {freq:st.repeat, interval:1, from:'due'}; if(!it.due){ it.due = today(); it.when = null; } }
     if(st.notes.trim()) it.notes = st.notes;
     if(st.ai || it.ai){ it.ai = true; it.aiStatus = 'ready'; if((st.aiBrief||'').trim()) it.aiBrief = st.aiBrief.trim(); }
-    if(it.type === 'task' && !taskReady(it)) it.type = 'holding';
+    if(it.type === 'list') stripListFields(it); else if(it.type === 'task' && !taskReady(it)) it.type = 'holding';
     const addCo = newCompanies.concat(it.company && !data.settings.companies.includes(it.company) ? [it.company] : []);
     const addCol = newCollections.concat(it.collection && !data.settings.collections.includes(it.collection) ? [it.collection] : []);
     mutate(d => { if(!d.items.some(x=>x.id===it.id)) d.items.push(JSON.parse(JSON.stringify(it)));
@@ -1588,10 +1598,10 @@ app.addEventListener('submit', async e => {
 });
 app.addEventListener('click', e => {
   if(e.target.closest('[data-stop]')) return;
-  const menu = e.target.closest('.menu');
-  if(menu){ return; }
   const fb = e.target.closest('[data-filter]');
   if(fb){ openMenu = openMenu === fb.dataset.filter ? null : fb.dataset.filter; render(); return; }
+  const menu = e.target.closest('.menu');
+  if(menu && !e.target.closest('[data-act]')) return;
   if(openMenu){ openMenu = null; render(); }
   const tab = e.target.closest('[data-tab]');
   if(tab){ ui.tab = tab.dataset.tab; selected.clear();
@@ -1649,7 +1659,7 @@ app.addEventListener('click', e => {
     const a = btn.dataset.act;
     if(a === 'up'){ nudge(row.dataset.id, 1); return; }
     if(a === 'gofix'){ ui.tab = 'all'; ui.needsDetail = true; saveUi(); render(); window.scrollTo(0,0); return; }
-    if(a === 'needsdetail'){ ui.needsDetail = !ui.needsDetail; saveUi(); render(); return; }
+    if(a === 'needsdetail'){ ui.needsDetail = !ui.needsDetail; openMenu = null; saveUi(); render(); return; }
     if(a === 'copyai'){ const txt = aiPrompt(byId(row.dataset.id)); (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast('Prompt copied · paste it into Claude or Codex'), () => { prompt('Copy this prompt', txt); }); return; }
     if(a === 'aiaccept'){ const id = row.dataset.id; mutate(d => { const x = d.items.find(i=>i.id===id); if(x){ x.aiStatus = 'accepted'; } }, 'Accept AI work'); completeItem(id); return; }
     if(a === 'aiready'){ const id = row.dataset.id; const n = prompt('What should the AI change? (added to the brief)') || ''; mutate(d => { const x = d.items.find(i=>i.id===id); if(x){ x.aiStatus = 'ready'; if(n) x.aiBrief = (x.aiBrief ? x.aiBrief + '\n' : '') + 'Feedback: ' + n; } }, 'Send back to AI'); return; }
