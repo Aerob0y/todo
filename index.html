@@ -133,7 +133,7 @@ main.homemain{padding-bottom:12px}
 .fmain{display:flex;min-height:0}.fmain .area{flex:1!important}
 .fmain .area .expand{display:none}
 .area.focus .abody{padding:12px 16px}
-.area.focus[data-drop=tasks] .abody{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-count:auto;gap:14px;align-content:start}
+.area.focus[data-drop=tasks] .abody{display:block;gap:14px;align-content:start}
 .area.focus[data-drop=tasks] .abody > .rscard,.area.focus[data-drop=tasks] .abody > .banner,.area.focus[data-drop=tasks] .abody > .ndcard,.area.focus[data-drop=tasks] .abody > .hsec[style*="1f6f5c"]:first-of-type{grid-column:1/-1}
 .area.focus .hsec{margin:0}
 .area.focus .note{height:calc(100% - 70px);min-height:300px}
@@ -179,10 +179,8 @@ body.pixel .nhide{color:#fff}
 .bin .binn{position:absolute;top:-7px;right:-7px;background:var(--red);color:#fff;font-size:11px;border-radius:9px;padding:1px 6px}
 .bin.dropok{border-color:var(--red);background:var(--red-bg);transform:scale(1.12)}
 .item[draggable=true]{cursor:grab}
-.desk .area[data-drop=tasks] .abody{column-count:2;column-gap:12px}
-.desk .area[data-drop=tasks] .abody > *{break-inside:avoid}
+.tcols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}
 .desk .area[data-drop=tasks] .hnote{display:none}
-.desk .area[data-drop=tasks] .abody > .rscard,.desk .area[data-drop=tasks] .abody > .banner,.desk .area[data-drop=tasks] .abody > .ndcard{column-span:all}
 @media (min-width:1001px){
   .desk .area{min-height:46px;transition:flex-grow .35s ease .12s}
   .desk .dcol:hover .area{flex-grow:.6!important}
@@ -275,8 +273,7 @@ body.pixel .nhide{color:#fff}
   .mobileonly{display:inline-block}
   .addbtn{display:none}
   .focusview{display:flex;flex-direction:column-reverse;height:auto}.rail{flex-direction:row;overflow-x:auto;gap:8px}.rail .hint{display:none!important}.backbtn{padding:10px 12px;font-size:14px;white-space:nowrap}.railhead{padding:10px;white-space:nowrap}
-  .area.focus[data-drop=tasks] .abody{display:block}
-  .desk .area[data-drop=tasks] .abody{column-count:1}
+  .tcols{grid-template-columns:1fr}
   .desk{display:block;height:auto}.desk .dcol{gap:12px;margin-bottom:12px}.area .abody{max-height:none;overflow:visible}
   .bin{left:16px;right:auto;bottom:22px;width:50px;height:50px}
   .note{min-height:160px;height:auto}
@@ -723,8 +720,12 @@ function homeHtml(rs, lg){
     const all = homeOpen.has(key), shown = all ? items : items.slice(0, limit);
     return `<div class="list">${shown.map(itemHtml).join('')}</div>${items.length > limit ? `<button class="more" data-hmore="${esc(key)}">${all ? 'Show fewer' : 'See all (' + items.length + ')'}</button>` : ''}`;
   };
-  const taskSecs = secs.map(s => { const shut = coll.includes(s.key);
-    return `<section class="hsec" style="--sc:${secColor(s.key)}"><div class="ghead hh" data-hs="${esc(s.key)}"><span><i class="sdot"></i>${esc(s.name)} ${shut?'▸':''}</span><span class="c">${s.items.length}</span>${s.note?`<span class="hnote">${esc(s.note)}</span>`:''}</div>${shut ? '' : listBody(s.key, s.items, 5)}</section>`; }).join('');
+  const secHtml = s => { const shut = coll.includes(s.key);
+    return `<section class="hsec" style="--sc:${secColor(s.key)}"><div class="ghead hh" data-hs="${esc(s.key)}"><span><i class="sdot"></i>${esc(s.name)} ${shut?'▸':''}</span><span class="c">${s.items.length}</span>${s.note?`<span class="hnote">${esc(s.note)}</span>`:''}</div>${shut ? '' : listBody(s.key, s.items, 5)}</section>`; };
+  // two balanced columns: each section goes to the shorter column (by rows shown)
+  const colsA = [[], []], hgt = [0, 0];
+  secs.forEach(sx => { const rows = coll.includes(sx.key) ? 1 : 1.5 + Math.min(sx.items.length, homeOpen.has(sx.key) ? 99 : 5); const k = hgt[0] <= hgt[1] ? 0 : 1; colsA[k].push(sx); hgt[k] += rows; });
+  const taskSecs = secs.length ? `<div class="tcols"><div>${colsA[0].map(secHtml).join('')}</div><div>${colsA[1].map(secHtml).join('')}</div></div>` : '';
   const nd = data.items.filter(i => isLive(i) && needsDetail(i)).length;
   // ---- other areas ----
   const holding = data.items.filter(i => isLive(i) && !i.parent && (i.type === 'holding' || i.type === 'thought')).sort((a,b) => (b.created||'').localeCompare(a.created||''));
