@@ -157,6 +157,8 @@ main.homemain{padding-bottom:12px}
 .area .hsec{margin-bottom:12px}
 .area .hsec .ghead{margin-bottom:6px}
 .area.dropok{outline:3px dashed var(--ac);outline-offset:-3px;background:color-mix(in srgb,var(--ac) 10%,var(--panel))}
+.nochk{flex:none;width:8px;height:8px;margin:7px 6px 0;background:var(--ac,var(--accent));opacity:.7}
+body.pixel .nochk{margin-top:8px}
 .aempty{color:var(--muted);font-size:13px;padding:14px 6px;text-align:center}
 .holdadd{width:100%;border:1px dashed var(--line);border-radius:8px;padding:9px 10px;background:var(--bg);margin-bottom:8px}
 .donestat{font-size:13px;color:var(--muted);padding:2px 4px 8px}
@@ -725,7 +727,7 @@ function homeHtml(rs, lg){
   const empty = () => '';
   const notes = notesHtml();
   const col1 = area('holding', 'Holding', '#7c3aed', holding.length,
-      `<input class="holdadd" placeholder="Add to holding…">` + (holding.length ? `<div class="list">${holding.map(itemHtml).join('')}</div>` : empty('Empty. Type above, or use + Add. Drag things out when you know where they belong.')), {flex:'0 1 auto'})
+      (holding.length ? `<div class="list">${holding.map(itemHtml).join('')}</div>` : empty('Empty. Type above, or use + Add. Drag things out when you know where they belong.')), {flex:'0 1 auto'})
     + area('tasks', 'Tasks', '#1f6f5c', data.items.filter(i => isLive(i) && !i.parent && i.type === 'task').length,
       `${rs ? resurfaceHtml(rs) : ''}${lg ? `<div class="banner"><span>${lg} in <b>Let go?</b></span><button class="btn" data-tab="letgo">Review</button></div>` : ''}${nd ? `<div class="ndcard"><span><b>${nd}</b> need more detail</span><button class="btn" data-act="gofix">Fill in</button></div>` : ''}${taskSecs || empty('No open tasks. Drop something here to make it a task.')}`, {flex:3});
   const col2 = area('reminders', 'Reminders', '#2563a8', reminders.length, reminders.length ? `<div class="list">${reminders.map(itemHtml).join('')}</div>` : empty('Nothing to remember. Drop items here to make them reminders.'), {flex:2})
@@ -1088,7 +1090,7 @@ function itemHtml(i){
   return `<div class="item${i.done?' done':''}${sel?' sel':''}" data-id="${i.id}"${drag?' draggable="true"':''}>
     ${i.priority ? `<span class="prio ${i.priority}"></span>` : ''}
     ${selectMode ? `<button class="chk sq${sel?' done':''}" data-act="pick">${sel?'✓':''}</button>`
-                 : `<button class="chk${i.done?' done':''}" data-act="done" title="${i.repeat?'Done, roll to next date':'Mark done'}">${i.done?'✓':''}</button>`}
+                 : (i.type === 'holding' || i.type === 'thought') && !i.done ? `<span class="nochk"></span>` : `<button class="chk${i.done?' done':''}" data-act="done" title="${i.repeat?'Done, roll to next date':'Mark done'}">${i.done?'✓':''}</button>`}
     <div class="body"><div class="title">${i.company ? `<i class="codot" style="background:${coColor(i.company)}" title="${esc(i.company)}"></i>` : ''}${esc(i.title || '(untitled)')}${badges.length ? ' <span class="badges">' + badges.join('') + '</span>' : ''}</div>
       ${open ? `<div class="xp">
         ${meta.length ? `<div class="meta">${meta.join('')}</div>` : ''}
