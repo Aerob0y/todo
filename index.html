@@ -175,6 +175,14 @@ body.pixel .nochk{margin-top:8px}
 .holdadd{width:100%;border:1px dashed var(--line);border-radius:8px;padding:9px 10px;background:var(--bg);margin-bottom:8px}
 .donestat{font-size:13px;color:var(--muted);padding:2px 4px 8px}
 .ntabs{display:flex;gap:4px;margin-bottom:8px;flex-wrap:wrap}
+.ntools{display:flex;gap:4px;align-items:center;margin:-2px 0 8px;flex-wrap:wrap}
+.ntools button{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:3px 9px;font-size:12px}
+.ntools button.on{background:var(--soft);border-color:var(--ac)}
+.mdpreview{min-height:200px;height:calc(100% - 60px);overflow:auto;border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--bg);font-size:14px;line-height:1.55}
+.mdpreview h1,.mdpreview h2,.mdpreview h3{line-height:1.2;margin:1em 0 .45em}.mdpreview h1:first-child,.mdpreview h2:first-child,.mdpreview h3:first-child{margin-top:0}
+.mdpreview p{margin:.45em 0}.mdpreview ul,.mdpreview ol{margin:.45em 0;padding-left:1.4em}.mdpreview blockquote{margin:.6em 0;padding-left:.8em;border-left:3px solid var(--ac);color:var(--muted)}
+.mdpreview code{background:var(--soft);padding:1px 4px;border-radius:4px}.mdpreview pre{overflow:auto;background:var(--soft);padding:9px;border-radius:6px}.mdpreview pre code{padding:0;background:none}
+.mdpreview a{color:var(--blue)}.mdrecent{font-size:12px;color:var(--muted);width:100%;margin-top:2px}.mdrecent button{margin:2px 4px 0 0;max-width:180px;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
 .nhide{border:0;background:none;color:inherit;font-size:14px;padding:0 4px;margin-left:auto}
 .nhide + .expand{margin-left:6px}
 body.pixel .nhide{color:#fff}
@@ -781,19 +789,43 @@ function notesHtml(){
   const day = noteDay || today();
   const tabs = [['daily','Daily'],['scratch','Scratch pad'],['longterm','Long term']];
   let body;
+  const source = tab === 'daily' ? (n.daily||{})[day] || '' : n[tab] || '';
+  const tools = `<div class="ntools"><button data-act="notepreview" class="${ui.notePreview?'on':''}">${ui.notePreview?'Edit':'Preview'}</button><button data-act="noteopen">Open .md</button><button data-act="notesave">Save .md</button>${mdRecent.length ? `<span class="mdrecent">Recent: ${mdRecent.map((f,i) => `<button data-mdrecent="${i}" title="Open ${esc(f.name)}">${esc(f.name)}</button>`).join('')}</span>` : ''}</div>`;
+  const editor = ui.notePreview ? `<div class="mdpreview" data-mdpreview>${markdown(source)}</div>` : `<textarea class="note" id="note_${tab}" data-note="${tab}" placeholder="${tab === 'daily' ? 'Daily notes' : tab === 'scratch' ? 'Scratch pad' : 'Long-term notes'}">${esc(source)}</textarea>`;
   if(tab === 'daily'){
     const d = pd(day), lbl = day === today() ? 'Today' : WD[d.getDay()] + ' ' + d.getDate() + ' ' + MON[d.getMonth()];
     const days = Object.keys(n.daily || {}).filter(k => (n.daily[k]||'').trim()).sort().reverse();
     body = `<div class="ndate"><button class="iconbtn" data-nday="-1">‹</button><span>${esc(lbl)}</span><button class="iconbtn" data-nday="1"${day >= today() ? ' disabled' : ''}>›</button>${day !== today() ? `<button class="more" data-nday="0">Today</button>` : ''}</div>
-      <textarea class="note" id="note_daily" data-note="daily" placeholder="Daily notes">${esc((n.daily||{})[day] || '')}</textarea>
-`;
+      ${tools}${editor}`;
   } else {
-    body = `<textarea class="note" id="note_${tab}" data-note="${tab}" placeholder="${tab === 'scratch' ? 'Scratch pad' : 'Long-term notes'}">${esc(n[tab] || '')}</textarea>`;
+    body = `${tools}${editor}`;
   }
   const open = ui.notesOpen || ui.focusArea === 'notes';
   return `<div class="ntabs">${tabs.map(t => `<button class="${open && tab===t[0]?'on':''}" data-ntab="${t[0]}">${t[1]}</button>`).join('')}</div>${open ? body : ''}`;
 }
-let noteDay = null, noteTimer = null;
+let noteDay = null, noteTimer = null, mdRecent = [];
+function markdown(text){
+  const inline = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/\*([^*]+)\*/g, '<em>$1</em>').replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+  const lines = String(text || '').replace(/\r/g, '').split('\n'), out = []; let list = null, code = false;
+  const closeList = () => { if(list){ out.push(`</${list}>`); list = null; } };
+  for(const line of lines){
+    if(line.startsWith('```')){ closeList(); out.push(code ? '</code></pre>' : '<pre><code>'); code = !code; continue; }
+    if(code){ out.push(esc(line) + '\n'); continue; }
+    let m = line.match(/^(#{1,3})\s+(.+)$/); if(m){ closeList(); out.push(`<h${m[1].length}>${inline(m[2])}</h${m[1].length}>`); continue; }
+    m = line.match(/^[-*]\s+(.+)$/); if(m){ if(list !== 'ul'){ closeList(); out.push('<ul>'); list = 'ul'; } out.push(`<li>${inline(m[1])}</li>`); continue; }
+    m = line.match(/^\d+\.\s+(.+)$/); if(m){ if(list !== 'ol'){ closeList(); out.push('<ol>'); list = 'ol'; } out.push(`<li>${inline(m[1])}</li>`); continue; }
+    closeList(); if(/^>\s?/.test(line)) out.push(`<blockquote>${inline(line.replace(/^>\s?/,''))}</blockquote>`); else if(/^---+$/.test(line)) out.push('<hr>'); else if(line) out.push(`<p>${inline(line)}</p>`);
+  }
+  closeList(); if(code) out.push('</code></pre>'); return out.join('');
+}
+function noteValue(){ const tab = ui.noteTab || 'daily', day = noteDay || today(); return tab === 'daily' ? (data.notes.daily||{})[day] || '' : data.notes[tab] || ''; }
+function setNote(value, label){ const tab = ui.noteTab || 'daily', day = noteDay || today(); clearTimeout(noteTimer); mutate(d => { d.notes = d.notes || {longterm:'', scratch:'', daily:{}}; if(tab === 'daily'){ d.notes.daily = d.notes.daily || {}; if(value.trim()) d.notes.daily[day] = value; else delete d.notes.daily[day]; } else d.notes[tab] = value; }, label || 'Notes: ' + tab); }
+function mdDb(){ return new Promise((ok, bad) => { const r = indexedDB.open('todo-md-files', 1); r.onupgradeneeded = () => r.result.createObjectStore('files', {keyPath:'name'}); r.onsuccess = () => ok(r.result); r.onerror = () => bad(r.error); }); }
+async function loadMdRecent(){ try{ const db = await mdDb(), tx = db.transaction('files','readonly'), r = tx.objectStore('files').getAll(); r.onsuccess = () => { mdRecent = r.result.sort((a,b) => b.opened - a.opened).slice(0,5); render(); }; }catch(_){ } }
+async function rememberMd(handle){ try{ const db = await mdDb(), tx = db.transaction('files','readwrite'); tx.objectStore('files').put({name:handle.name, handle, opened:Date.now()}); tx.oncomplete = loadMdRecent; }catch(_){ } }
+async function openMd(handle){ try{ const file = await handle.getFile(); if(!/\.md(?:own)?$/i.test(file.name)) throw new Error('Choose a Markdown file.'); if(noteValue().trim() && !confirm('Replace this note with ' + file.name + '?')) return; setNote(await file.text(), 'Open Markdown: ' + file.name); await rememberMd(handle); toast('Opened ' + file.name); }catch(err){ if(err.name !== 'AbortError') toast(err.message || 'Could not open that file.'); } }
+async function chooseMd(){ if(window.showOpenFilePicker){ try{ const [handle] = await showOpenFilePicker({types:[{description:'Markdown',accept:{'text/markdown':['.md','.mdown']}}],multiple:false}); await openMd(handle); }catch(err){ if(err.name !== 'AbortError') toast(err.message || 'Could not open that file.'); } return; } const input = document.createElement('input'); input.type = 'file'; input.accept = '.md,.mdown,text/markdown'; input.onchange = async () => { const file = input.files[0]; if(!file || (noteValue().trim() && !confirm('Replace this note with ' + file.name + '?'))) return; setNote(await file.text(), 'Open Markdown: ' + file.name); toast('Opened ' + file.name); }; input.click(); }
+async function saveMd(){ const text = noteValue(), suggestedName = ((ui.noteTab || 'note') + '-' + today() + '.md'); try{ if(window.showSaveFilePicker){ const handle = await showSaveFilePicker({suggestedName,types:[{description:'Markdown',accept:{'text/markdown':['.md']}}]}); const w = await handle.createWritable(); await w.write(text); await w.close(); await rememberMd(handle); toast('Saved ' + handle.name); return; } const blob = new Blob([text],{type:'text/markdown'}), url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = suggestedName; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); toast('Downloaded ' + suggestedName); }catch(err){ if(err.name !== 'AbortError') toast(err.message || 'Could not save that file.'); } }
 function binHtml(){ const n = (data.bin||[]).length; return `<button class="bin" data-drop="bin" data-act="openbin" title="Bin · drag here to delete">${isPixel() ? pxIcon('bin') : '🗑'}${n ? `<span class="binn">${n}</span>` : ''}</button>`; }
 function moveItem(id, zone){
   const it = byId(id); if(!it) return;
@@ -1563,6 +1595,11 @@ app.addEventListener('click', e => {
   if(e.target.closest('[data-act="unfocus"]')){ ui.focusArea = null; saveUi(); render(); return; }
   const nt = e.target.closest('[data-ntab]');
   if(nt){ const was = ui.notesOpen && ui.noteTab === nt.dataset.ntab; ui.noteTab = nt.dataset.ntab; ui.notesOpen = ui.focusArea === 'notes' ? true : !was; saveUi(); render(); if(ui.notesOpen) setTimeout(() => app.querySelector('.note')?.focus(), 0); return; }
+  if(e.target.closest('[data-act="notepreview"]')){ ui.notePreview = !ui.notePreview; saveUi(); render(); return; }
+  if(e.target.closest('[data-act="noteopen"]')){ chooseMd(); return; }
+  if(e.target.closest('[data-act="notesave"]')){ saveMd(); return; }
+  const recent = e.target.closest('[data-mdrecent]');
+  if(recent){ const f = mdRecent[+recent.dataset.mdrecent]; if(f) openMd(f.handle); return; }
   if(e.target.closest('[data-act="notesclose"]')){ ui.notesOpen = false; saveUi(); render(); return; }
   const ndb = e.target.closest('[data-nday]');
   if(ndb){ const v = +ndb.dataset.nday; noteDay = v === 0 ? null : addDays(noteDay || today(), v); if(noteDay && noteDay >= today()) noteDay = null; render(); return; }
@@ -1699,6 +1736,7 @@ app.addEventListener('drop', e => {
 /* ===================== Start ===================== */
 if('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(conn.token){ const c = LS.get('cache', null); if(c && c.data){ data = normalise(c.data); sha = c.sha; } render(); load(!!data); } else render();
+loadMdRecent();
 </script>
 </body>
 </html>

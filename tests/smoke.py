@@ -65,6 +65,12 @@ try:
         pg.mouse.click(5, 300); pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
         check(pg.locator('.drawer').count() == 1, 'edit panel closes only from its buttons')
         pg.click('[data-e=save]'); pg.wait_for_timeout(2000)
+        pg.click('.aname[data-focus=notes]'); pg.wait_for_timeout(200)
+        pg.click('[data-ntab=scratch]'); pg.fill('#note_scratch', '# Smoke heading\n\n- one'); pg.wait_for_timeout(1300)
+        pg.click('[data-act=notepreview]'); pg.wait_for_timeout(100)
+        check(pg.locator('.mdpreview h1:has-text("Smoke heading")').count() == 1, 'Notes should render Markdown headings')
+        check(pg.locator('.mdpreview li:has-text("one")').count() == 1, 'Notes should render Markdown lists')
+        pg.screenshot(path=os.path.join(OUT, 'notes.png'))
         ctx.close()
         # ---- phone ----
         ctx = b.new_context(viewport={'width': 390, 'height': 844}); ctx.route('https://api.github.com/**', api); ctx.add_init_script(INIT)
