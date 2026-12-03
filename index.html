@@ -28,7 +28,7 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 .hidden{display:none!important}
-header{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 16px 0}
+header{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line);padding:6px 16px}
 .wrap{max-width:none;margin:0}
 .toprow{display:flex;gap:8px;align-items:center}
 .brand{font-weight:650;font-size:17px;margin-right:4px;white-space:nowrap}
@@ -57,7 +57,8 @@ header{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px s
 .qa button{border:0;background:var(--accent);color:var(--accent-ink);border-radius:var(--radius);padding:0 16px;font-weight:600}
 .hint{font-size:12px;color:var(--muted);margin:4px 2px 0}
 .hint code{background:var(--soft);padding:0 4px;border-radius:4px}
-.tabs{display:flex;gap:2px;overflow-x:auto;margin-top:8px;scrollbar-width:none}
+.tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;flex:1;min-width:0}
+.toprow .status{margin-left:8px}
 .tabs::-webkit-scrollbar{display:none}
 .tab{border:0;background:none;padding:8px 12px;border-bottom:2px solid transparent;color:var(--muted);white-space:nowrap}
 .tab.on{color:var(--ink);border-color:var(--accent);font-weight:600}
@@ -120,7 +121,7 @@ main{padding:12px 16px 120px}
 .fixbox .k{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:6px}
 .fixbox .chiprow button.c{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:4px 10px;font-size:12px}
 .ndcard{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px dashed var(--muted);border-radius:var(--radius);padding:10px 12px;font-size:14px}
-.desk{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr) minmax(0,1fr);gap:14px;height:calc(100vh - 118px);min-height:560px}
+.desk{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr) minmax(0,1fr);gap:14px;height:calc(100vh - 82px);min-height:560px}
 .dcol{display:flex;flex-direction:column;gap:14px;min-height:0}
 .area{--ac:var(--accent);display:flex;flex-direction:column;min-height:0;background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--ac);border-radius:12px;box-shadow:var(--shadow);transition:background .1s,outline .1s}
 .area.shut{flex:0 0 auto!important}
@@ -225,7 +226,8 @@ main{padding:12px 16px 120px}
 .setup p{color:var(--muted)}
 .mobileonly{display:none}
 @media (max-width:700px){
-  header{padding:8px 12px 0}
+  header{padding:4px 10px}
+  .toprow .status:not(.err){display:none}
   main{padding:10px 12px 120px}
   .hint{display:none}
   .mobileonly{display:inline-block}
@@ -880,15 +882,14 @@ function render(){
   app.innerHTML = `
   <header><div class="wrap">
     <div class="toprow">
-      <span class="brand">My list</span>
+    <nav class="tabs">${tabs.map(t => `<button class="tab${ui.tab===t[0]?' on':''}" data-tab="${t[0]}">${t[1]}${counts[t[0]]!=null?`<span class="n">${counts[t[0]]}</span>`:''}</button>`).join('')}
+      ${data.settings.views.map((v,ix) => `<button class="tab saved${ui.tab==='view:'+ix?' on':''}" data-tab="view:${ix}">★ ${esc(v.name)}</button>`).join('')}
+    </nav>
       <span id="status" class="status${statusErr?' err':''}">${esc(status)}</span>
       <button class="iconbtn" data-act="refresh" title="Reload from GitHub">↻</button>
       <button class="iconbtn" data-act="settings" title="Settings, tags and companies">⚙</button>
       <button class="addbtn" data-act="add" title="Add (press /)">+ Add</button>
     </div>
-    <nav class="tabs">${tabs.map(t => `<button class="tab${ui.tab===t[0]?' on':''}" data-tab="${t[0]}">${t[1]}${counts[t[0]]!=null?`<span class="n">${counts[t[0]]}</span>`:''}</button>`).join('')}
-      ${data.settings.views.map((v,ix) => `<button class="tab saved${ui.tab==='view:'+ix?' on':''}" data-tab="view:${ix}">★ ${esc(v.name)}</button>`).join('')}
-    </nav>
   </div></header>
   <main><div class="wrap">
     ${ui.tab === 'home' ? homeHtml(rs, lg) : `
