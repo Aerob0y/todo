@@ -765,7 +765,7 @@ function homeHtml(rs, lg){
     opts = opts || {};
     const shut = narrow && ui.focusArea !== key && !(ui.openAreas || []).includes(key);
     const html = `<section class="area${ui.focusArea === key ? ' focus' : ''}${shut ? ' shut' : ''}" data-drop="${key}" style="--ac:${color};flex:${opts.flex||1}">
-      <div class="ahead"><span class="aname" data-focus="${key}" title="${narrow ? 'Open or close' : 'Open full screen'}">${narrow && ui.focusArea !== key ? `<span class="chev2">${shut ? '▸' : '▾'}</span>` : ''}${isPixel() ? pxIcon(key) : ''}<i class="sdot"></i>${esc(title)} <span class="c">${count != null ? count : ''}</span></span>${opts.extra || ''}<button class="expand" data-focus="${key}" title="Full screen">⤢</button></div>
+      <div class="ahead" data-focus="${key}"><span class="aname" data-focus="${key}" title="${narrow ? 'Open or close' : 'Open full screen'}">${narrow && ui.focusArea !== key ? `<span class="chev2">${shut ? '▸' : '▾'}</span>` : ''}${isPixel() ? pxIcon(key) : ''}<i class="sdot"></i>${esc(title)} <span class="c">${count != null ? count : ''}</span></span>${opts.extra || ''}<button class="expand" data-focus="${key}" title="Full screen">⤢</button></div>
       ${shut ? '' : `<div class="abody">${body}</div>`}</section>`;
     AM[key] = {title, color, count, html};
     return html;
@@ -1592,9 +1592,9 @@ app.addEventListener('click', e => {
     if(ui.tab.startsWith('view:')){ const v = data.settings.views[+ui.tab.slice(5)]; if(v){ ui.f = JSON.parse(JSON.stringify(v.f)); ui.q = v.q||''; ui.groupBy = v.groupBy||ui.groupBy; ui.sortBy = v.sortBy||ui.sortBy; ui.layout = v.layout||ui.layout; } }
     saveUi(); render(); return; }
   const fo = e.target.closest('[data-focus]');
-  if(fo && ui.tab === 'home'){
+  if(fo && ui.tab === 'home' && !(fo.classList.contains('ahead') && e.target.closest('button'))){
     const k = fo.dataset.focus;
-    if(isNarrow() && !ui.focusArea && fo.classList.contains('aname')){ const o = ui.openAreas || []; ui.openAreas = o.includes(k) ? o.filter(x => x !== k) : o.concat([k]); saveUi(); render(); return; }
+    if(isNarrow() && !ui.focusArea && (fo.classList.contains('aname') || fo.classList.contains('ahead'))){ const o = ui.openAreas || []; ui.openAreas = o.includes(k) ? o.filter(x => x !== k) : o.concat([k]); saveUi(); render(); return; }
     ui.focusArea = k; saveUi(); render(); window.scrollTo(0,0); return; }
   if(e.target.closest('[data-act="collapseall"]')){ ui.openAreas = []; saveUi(); render(); return; }
   if(e.target.closest('[data-act="unfocus"]')){ ui.focusArea = null; saveUi(); render(); return; }

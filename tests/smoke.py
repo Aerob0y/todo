@@ -60,7 +60,7 @@ try:
         check(pg.locator('[data-drop=tasks] .item:has-text("New idea")').count() == 1, 'drag Holding -> Tasks')
         drag(pg, '[data-drop=tasks] .item:has-text("New idea")', '.bin'); pg.wait_for_timeout(200)
         check(pg.locator('.item:has-text("New idea")').count() == 0, 'drag -> Bin removes item')
-        pg.click('.aname[data-focus=tasks]'); pg.wait_for_timeout(200)
+        pg.click('.area[data-drop=tasks] .ahead', position={'x': 330, 'y': 15}); pg.wait_for_timeout(200)
         xs = {round(pg.locator('.area.focus .hsec').nth(k).bounding_box()['x']) for k in range(pg.locator('.area.focus .hsec').count())}
         check(len(xs) <= 2, 'full-screen Tasks must be at most 2 columns')
         pg.screenshot(path=os.path.join(OUT, 'focus.png'))
