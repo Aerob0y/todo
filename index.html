@@ -60,7 +60,7 @@ header{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px s
 .hint{font-size:12px;color:var(--muted);margin:4px 2px 0}
 .hint code{background:var(--soft);padding:0 4px;border-radius:4px}
 .tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;flex:1;min-width:0}
-.toprow .status{margin-left:8px}
+.toprow .status{margin-left:auto}
 .tabs::-webkit-scrollbar{display:none}
 .tab{border:0;background:none;padding:8px 12px;border-bottom:2px solid transparent;color:var(--muted);white-space:nowrap}
 .tab.on{color:var(--ink);border-color:var(--accent);font-weight:600}
@@ -1084,6 +1084,7 @@ const app = document.getElementById('app');
 function render(){
   if(!conn.token){ renderSetup(); return; }
   if(!data){ app.innerHTML = '<div class="empty">Loading your list…</div>'; return; }
+  if(ui.tab !== 'home'){ ui.tab = 'home'; saveUi(); }
   scoreCache = new Map();
   const tabs = [['home','Home'],['holding','Holding'],['tasks','Tasks'],['reminders','Reminders'],['lists','Lists'],['all','Everything'],['ai','AI tickets'],['parked','Parked'],['letgo','Let go?'],['done','Done']];
   const counts = {}; ['holding','tasks','reminders','lists','thoughts','ai','parked','letgo'].forEach(t => counts[t] = data.items.filter(i => inTab(t, i)).length);
@@ -1105,9 +1106,6 @@ function render(){
   app.innerHTML = `
   <header><div class="wrap">
     <div class="toprow">
-    <nav class="tabs">${tabs.map(t => `<button class="tab${ui.tab===t[0]?' on':''}" data-tab="${t[0]}">${t[1]}${counts[t[0]]!=null?`<span class="n">${counts[t[0]]}</span>`:''}</button>`).join('')}
-      ${data.settings.views.map((v,ix) => `<button class="tab saved${ui.tab==='view:'+ix?' on':''}" data-tab="view:${ix}">★ ${esc(v.name)}</button>`).join('')}
-    </nav>
       <span id="status" class="status${statusErr?' err':''}">${esc(status)}</span>
       <button class="iconbtn" data-act="refresh" title="Reload from GitHub">↻</button>
       <button class="iconbtn" data-act="settings" title="Settings, tags and companies">⚙</button>
