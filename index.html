@@ -8,6 +8,8 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style>
 :root{
@@ -265,6 +267,67 @@ main.homemain{padding-bottom:12px}
   .item{padding:12px}
   .qa select{max-width:90px}
 }
+/* ===================== Pixel theme ===================== */
+body.pixel{--bg:#f3e9d2;--panel:#fffaf0;--ink:#1d1b2e;--muted:#5f5a70;--line:#1d1b2e;--soft:#efe2c2;--accent:#2a8c5a;--accent-ink:#fff;
+  --red:#c4302b;--red-bg:#fbd9d2;--amber:#b86e00;--amber-bg:#fde8b8;--blue:#2457a6;--blue-bg:#d8e6fb;--green:#2a7d3a;--green-bg:#d6f0d4;--grey-bg:#e8e0cc;--shadow:none;
+  font-family:'VT323',ui-monospace,monospace;font-size:21px;line-height:1.1;
+  background-color:var(--bg);background-image:linear-gradient(45deg,rgba(0,0,0,.035) 25%,transparent 25%,transparent 75%,rgba(0,0,0,.035) 75%),linear-gradient(45deg,rgba(0,0,0,.035) 25%,transparent 25%,transparent 75%,rgba(0,0,0,.035) 75%);background-size:8px 8px;background-position:0 0,4px 4px}
+@media (prefers-color-scheme:dark){body.pixel{--bg:#1a1c2c;--panel:#262b44;--ink:#f4f4f4;--muted:#94a3b8;--line:#0b0c14;--soft:#333c57;--accent:#38b764;--accent-ink:#0b0c14;
+  --red:#ef7d57;--red-bg:#4a2430;--amber:#ffcd75;--amber-bg:#4a3b1f;--blue:#73eff7;--blue-bg:#29366f;--green:#a7f070;--green-bg:#25402f;--grey-bg:#333c57;
+  background-image:linear-gradient(45deg,rgba(255,255,255,.03) 25%,transparent 25%,transparent 75%,rgba(255,255,255,.03) 75%),linear-gradient(45deg,rgba(255,255,255,.03) 25%,transparent 25%,transparent 75%,rgba(255,255,255,.03) 75%)}}
+body.pixel *{border-radius:0!important}
+body.pixel button,body.pixel input,body.pixel select,body.pixel textarea{font-family:inherit}
+body.pixel .tab,body.pixel .aname,body.pixel .ghead,body.pixel .railhead,body.pixel .backbtn,body.pixel .addbtn,body.pixel .btn,body.pixel h2,body.pixel h3,body.pixel .rscard .k,body.pixel .fixbox .k,body.pixel .parkbox .k,body.pixel .sec>.k,body.pixel .f>label,body.pixel .toast,body.pixel .ntabs button{font-family:'Press Start 2P',ui-monospace,monospace;font-size:10px;letter-spacing:0;text-transform:uppercase;line-height:1.5}
+body.pixel h2{font-size:12px}
+body.pixel .pill,body.pixel .hist,body.pixel .notes,body.pixel .hint,body.pixel .lbl,body.pixel .fbtn,body.pixel .search,body.pixel .bar select,body.pixel .chiprow button.c,body.pixel .moveto,body.pixel .status,body.pixel .hnote,body.pixel .donestat,body.pixel .szticks,body.pixel .tab .n,body.pixel .c,body.pixel .menu label{font-size:17px}
+body.pixel header{background:var(--panel);border-bottom:4px solid var(--line)}
+body.pixel .tab{padding:10px 10px;border-bottom:0;color:var(--muted)}
+body.pixel .tab.on{background:var(--ink);color:var(--bg)}
+body.pixel .tab .n{background:none;border:2px solid currentColor;padding:0 4px;font-family:'VT323',monospace}
+body.pixel .iconbtn,body.pixel .btn,body.pixel .fbtn,body.pixel .addbtn,body.pixel .backbtn,body.pixel .bar select,body.pixel .search,body.pixel .moveto,body.pixel .chiprow button.c,body.pixel .seg button,body.pixel .ntabs button{border:3px solid var(--line);box-shadow:3px 3px 0 var(--line)}
+body.pixel .iconbtn:active,body.pixel .btn:active,body.pixel .fbtn:active,body.pixel .addbtn:active,body.pixel .backbtn:active,body.pixel .chiprow button.c:active{transform:translate(3px,3px);box-shadow:none}
+body.pixel .addbtn,body.pixel .btn.primary,body.pixel .backbtn{background:var(--accent);color:var(--accent-ink)}
+body.pixel .backbtn{font-size:11px;padding:16px 12px;box-shadow:5px 5px 0 var(--line)}
+body.pixel .area{border:4px solid var(--line);box-shadow:6px 6px 0 rgba(0,0,0,.75);background:var(--panel)}
+body.pixel .area .ahead{background:var(--ac);border-bottom:4px solid var(--line);padding:8px 10px}
+body.pixel .area .aname,body.pixel .area .aname .c,body.pixel .area .ahead .hnote,body.pixel .area .expand{color:#fff}
+body.pixel .area .aname .c{font-family:'Press Start 2P',monospace;font-size:9px;opacity:.85}
+body.pixel .area .sdot{display:none}
+body.pixel .pxi{width:18px;height:18px;margin-right:8px;vertical-align:-4px;fill:currentColor}
+body.pixel .area.dropok{outline:4px dashed var(--ac);outline-offset:-10px}
+body.pixel .list{border:3px solid var(--line)}
+body.pixel .item{border-top:2px dashed var(--soft)}
+body.pixel .item:first-child{border-top:0}
+body.pixel .item:hover{background:var(--soft)}
+body.pixel .chk{width:20px;height:20px;border:3px solid var(--ink);background:var(--panel)}
+body.pixel .chk.done{background:var(--accent);border-color:var(--ink);color:var(--accent-ink);font-family:'Press Start 2P',monospace;font-size:8px}
+body.pixel .prio{width:5px;top:0;bottom:0}
+body.pixel .pill{border:2px solid currentColor;padding:0 5px;line-height:1.1}
+body.pixel .p-thin{border-style:dashed}
+body.pixel .sdot,body.pixel .codot{border-radius:0}
+body.pixel .codot{width:10px;height:10px;box-shadow:inset -2px -2px 0 rgba(0,0,0,.25)}
+body.pixel .hsec .ghead{border:3px solid var(--line);background:color-mix(in srgb,var(--sc) 22%,var(--panel));color:var(--ink);padding:6px 8px}
+body.pixel .hsec .ghead .c,body.pixel .hsec .ghead .hnote{color:var(--muted);font-family:'VT323',monospace;font-size:17px;text-transform:none}
+body.pixel .hsec .list{border-top:3px solid var(--line)}
+body.pixel .railhead{border:4px solid var(--line);border-left:12px solid var(--ac);background:var(--panel);color:var(--ink);box-shadow:4px 4px 0 var(--line);padding:14px 10px}
+body.pixel .railhead .c{font-family:'VT323',monospace;font-size:18px}
+body.pixel .banner,body.pixel .ndcard,body.pixel .rscard,body.pixel .fixbox,body.pixel .parkbox,body.pixel .aibox{border:3px solid var(--line);box-shadow:4px 4px 0 var(--line)}
+body.pixel .ndcard{border-style:dashed}
+body.pixel input[type=text],body.pixel input[type=url],body.pixel input[type=password],body.pixel input[type=date],body.pixel input[type=time],body.pixel input[type=number],body.pixel textarea,body.pixel select,body.pixel .holdadd,body.pixel .subadd,body.pixel .pwait,body.pixel .bigtitle,body.pixel .note{border:3px solid var(--line);background:var(--bg);font-size:20px}
+body.pixel .note{font-family:'VT323',monospace;font-size:20px;line-height:1.2;background:var(--bg) repeating-linear-gradient(transparent 0 23px,var(--soft) 23px 24px)}
+body.pixel .drawer,body.pixel .modal{border:4px solid var(--line);box-shadow:8px 8px 0 rgba(0,0,0,.8)}
+body.pixel .drawer > .actions{border-top:4px solid var(--line)}
+body.pixel .overlay{background:rgba(20,18,40,.55)}
+body.pixel .toast,body.pixel .selbar{border:3px solid var(--bg);box-shadow:4px 4px 0 rgba(0,0,0,.6)}
+body.pixel .fab{border:4px solid var(--line);box-shadow:5px 5px 0 var(--line);font-family:'Press Start 2P',monospace;font-size:22px}
+body.pixel .bin{border:4px solid var(--line);border-style:solid;box-shadow:5px 5px 0 var(--line);background:var(--panel);color:var(--ink);display:grid;place-items:center}
+body.pixel .bin .pxi{width:30px;height:30px;margin:0}
+body.pixel .bin.dropok{background:var(--red);color:#fff}
+body.pixel .bin .binn{font-family:'Press Start 2P',monospace;font-size:8px;padding:3px 4px;border:2px solid var(--line)}
+body.pixel .menu{border:3px solid var(--line);box-shadow:4px 4px 0 var(--line)}
+body.pixel .more{font-family:'Press Start 2P',monospace;font-size:8px;text-transform:uppercase;padding:8px 4px}
+body.pixel .sz{accent-color:var(--accent)}
+body.pixel .ntabs button.on{background:var(--ac);color:#fff}
 </style>
 </head>
 <body>
@@ -654,7 +717,7 @@ function homeHtml(rs, lg){
   const area = (key, title, color, count, body, opts) => {
     opts = opts || {};
     const html = `<section class="area${ui.focusArea === key ? ' focus' : ''}" data-drop="${key}" style="--ac:${color};flex:${opts.flex||1}">
-      <div class="ahead"><span class="aname" data-focus="${key}" title="Open full screen"><i class="sdot"></i>${esc(title)} <span class="c">${count != null ? count : ''}</span></span>${opts.extra || ''}<button class="expand" data-focus="${key}" title="Full screen">⤢</button></div>
+      <div class="ahead"><span class="aname" data-focus="${key}" title="Open full screen">${isPixel() ? pxIcon(key) : ''}<i class="sdot"></i>${esc(title)} <span class="c">${count != null ? count : ''}</span></span>${opts.extra || ''}<button class="expand" data-focus="${key}" title="Full screen">⤢</button></div>
       <div class="abody">${body}</div></section>`;
     AM[key] = {title, color, count, html};
     return html;
@@ -671,7 +734,7 @@ function homeHtml(rs, lg){
   const col3 = area('notes', 'Notes', '#0891b2', null, notes, {flex:3})
     + area('github', 'GitHub', '#475569', aiq.length, `${aiq.length ? `<div class="list">${aiq.map(itemHtml).join('')}</div>` : empty('Drop a task here to make it an AI ticket for Claude or Codex.')}`, {flex:1.5});
   if(ui.focusArea && AM[ui.focusArea]){
-    const rail = ORDER.filter(k => k !== ui.focusArea && AM[k]).map(k => `<button class="railhead" data-drop="${k}" data-focus="${k}" style="--ac:${AM[k].color}"><i class="sdot"></i><span>${esc(AM[k].title)}</span><span class="c">${AM[k].count != null ? AM[k].count : ''}</span></button>`).join('');
+    const rail = ORDER.filter(k => k !== ui.focusArea && AM[k]).map(k => `<button class="railhead" data-drop="${k}" data-focus="${k}" style="--ac:${AM[k].color}">${isPixel() ? pxIcon(k) : '<i class="sdot"></i>'}<span>${esc(AM[k].title)}</span><span class="c">${AM[k].count != null ? AM[k].count : ''}</span></button>`).join('');
     return `<div class="focusview"><div class="fmain">${AM[ui.focusArea].html}</div><aside class="rail"><button class="backbtn" data-act="unfocus">← Back to desk</button>${rail}</aside></div>`;
   }
   return `<div class="desk"><div class="dcol">${col1}</div><div class="dcol">${col2}</div><div class="dcol">${col3}</div></div>`;
@@ -693,7 +756,7 @@ function notesHtml(){
   return `<div class="ntabs">${tabs.map(t => `<button class="${tab===t[0]?'on':''}" data-ntab="${t[0]}">${t[1]}</button>`).join('')}</div>${body}`;
 }
 let noteDay = null, noteTimer = null;
-function binHtml(){ const n = (data.bin||[]).length; return `<button class="bin" data-drop="bin" data-act="openbin" title="Bin · drag here to delete">🗑${n ? `<span class="binn">${n}</span>` : ''}</button>`; }
+function binHtml(){ const n = (data.bin||[]).length; return `<button class="bin" data-drop="bin" data-act="openbin" title="Bin · drag here to delete">${isPixel() ? pxIcon('bin') : '🗑'}${n ? `<span class="binn">${n}</span>` : ''}</button>`; }
 function moveItem(id, zone){
   const it = byId(id); if(!it) return;
   if(zone === 'done'){ if(!it.done) completeItem(id); return; }
@@ -731,6 +794,19 @@ function openBin(){
   draw(); document.body.appendChild(ov);
 }
 let homeOpen = new Set();
+const PXI = {
+  holding:['.........','#########','#.......#','#.......#','###...###','#..###..#','#.......#','#########','.........'],
+  tasks:['#########','#.......#','#......##','#.....#.#','##...#..#','#.#.#...#','#..#....#','#.......#','#########'],
+  reminders:['....#....','...###...','..#####..','..#####..','..#####..','.#######.','#########','.........','....#....'],
+  backburner:['....#....','...##....','...###...','..####.#.','.##.####.','.#...###.','.#....##.','..#..##..','...###...'],
+  done:['....#....','....#....','...###...','#########','.#######.','..#####..','..##.##..','.##...##.','.#.....#.'],
+  notes:['.#######.','#.......#','.#.###.#.','.#.....#.','.#.###.#.','.#.....#.','.#.##..#.','#.......#','.#######.'],
+  github:['....#....','..#####..','.#.....#.','.#.#.#.#.','.#.....#.','.#.###.#.','..#####..','.#.###.#.','.........'],
+  bin:['....####....','############','............','.##########.','.#.#.##.#.#.','.#.#.##.#.#.','.#.#.##.#.#.','.#.#.##.#.#.','.#.#.##.#.#.','.#........#.','..########..','............']
+};
+function pxIcon(k){ const m = PXI[k]; if(!m) return ''; let d = ''; m.forEach((row, y) => [...row].forEach((c, x) => { if(c === '#') d += `M${x} ${y}h1v1h-1z`; }));
+  return `<svg class="pxi" viewBox="0 0 ${m[0].length} ${m.length}" shape-rendering="crispEdges" aria-hidden="true"><path d="${d}"/></svg>`; }
+const isPixel = () => (ui.theme || 'pixel') === 'pixel';
 function missingDetail(i){
   if(i.done || i.parent || !(i.type === 'task' || i.type === 'reminder')) return [];
   const m = [];
@@ -959,6 +1035,7 @@ function render(){
   window.scrollTo(0, scrollY);
   const hd = app.querySelector('header'); if(hd) document.documentElement.style.setProperty('--hh', hd.offsetHeight + 'px');
   app.querySelector('main')?.classList.toggle('homemain', ui.tab === 'home');
+  document.body.classList.toggle('pixel', isPixel());
   app.querySelectorAll('.area[data-drop] .abody').forEach(b => { const v = areaScroll[b.parentElement.dataset.drop]; if(v) b.scrollTop = v; });
   if(keepId){ const el = document.getElementById(keepId); if(el){ el.focus(); if(keepSel && el.setSelectionRange) try{ el.setSelectionRange(keepSel[0], keepSel[1]); }catch(_){} } }
   if(sFocus){ const s = document.getElementById('search'); s.focus(); s.setSelectionRange(s.value.length, s.value.length); }
@@ -1326,6 +1403,8 @@ function openSettings(){
     const count = t => data.items.filter(i => (i.tags||[]).includes(t)).length;
     ov.innerHTML = `<div class="modal">
       <h2>Settings</h2>
+      <h3>Look</h3>
+      <div class="seg"><button data-s="theme" data-v="pixel" class="${isPixel()?'on':''}">Pixel art</button><button data-s="theme" data-v="classic" class="${!isPixel()?'on':''}">Classic</button></div>
       <h3>Companies</h3>
       <div class="chips">${data.settings.companies.map((c,ix)=>`<span class="chipedit"><input type="color" class="cpick" data-s="cocolor" data-c="${esc(c)}" value="${coColor(c)}" title="Colour">${esc(c)}<button data-s="rencomp" data-ix="${ix}" title="Rename">✎</button><button data-s="upcomp" data-ix="${ix}" title="Move left">←</button><button data-s="delcomp" data-ix="${ix}" title="Remove">✕</button></span>`).join('')}
         <button class="btn" data-s="addcomp">+ Add</button></div>
@@ -1361,6 +1440,7 @@ function openSettings(){
     const a = b.dataset.s, ix = +b.dataset.ix, t = b.dataset.t;
     const S = data.settings;
     if(a === 'close'){ ov.remove(); return; }
+    if(a === 'theme'){ ui.theme = b.dataset.v; saveUi(); render(); draw(); return; }
     if(a === 'homeup'){ const c = JSON.parse(JSON.stringify(homeCfg())); [c[ix-1], c[ix]] = [c[ix], c[ix-1]]; mutate(d => { d.settings.home = c; }, 'Reorder Home'); draw(); return; }
     if(a === 'homedel'){ const c = JSON.parse(JSON.stringify(homeCfg())); c.splice(ix,1); mutate(d => { d.settings.home = c; }, 'Remove Home section'); draw(); return; }
     if(a === 'homeon' || a === 'homeadd') return;

@@ -1,5 +1,5 @@
 // Network first for the app files, falling back to the last copy when offline. GitHub API calls are not touched.
-const CACHE = 'mylist-v1';
+const CACHE = "mylist-v2";
 self.addEventListener('install', e => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
