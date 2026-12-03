@@ -267,6 +267,8 @@ body.pixel .nhide{color:#fff}
 .seg button{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:6px 10px;font-size:13px}
 .seg button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.binitem{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:start}
+.binitem .body{grid-column:1;grid-row:1}
 .btn{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:8px 14px}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
 .btn.danger{color:var(--red)}
@@ -308,6 +310,11 @@ body.pixel .nhide{color:#fff}
   .board{display:block}.board .group{margin-bottom:18px}
   .item{padding:12px}
   .qa select{max-width:90px}
+  .binmodal{padding:16px;max-height:calc(100% - 24px)}
+  .binitem{grid-template-columns:1fr 1fr;gap:8px}
+  .binitem .body{grid-column:1/-1}
+  .binitem .btn{width:100%;min-width:0;padding:10px 6px}
+  .binmodal .actions{justify-content:space-between}
 }
 /* ===================== Pixel theme ===================== */
 body.pixel{--bg:#f3e9d2;--panel:#fffaf0;--ink:#1d1b2e;--muted:#5f5a70;--line:#1d1b2e;--soft:#efe2c2;--accent:#2a8c5a;--accent-ink:#fff;
@@ -859,8 +866,8 @@ function openBin(){
   const ov = document.createElement('div'); ov.className = 'overlay';
   const draw = () => {
     const b = (data.bin||[]).slice().sort((x,y) => (y.binnedAt||'').localeCompare(x.binnedAt||''));
-    ov.innerHTML = `<div class="modal"><h2>Bin</h2>
-      ${b.length ? `<div class="list">${b.map(i => `<div class="item" data-bid="${i.id}"><div class="body"><div class="title">${esc(i.title)}</div><div class="hist">Binned ${esc((i.binnedAt||'').slice(0,10))}</div></div><button class="btn" data-b="restore">Restore</button><button class="btn danger" data-b="kill">Delete forever</button></div>`).join('')}</div>` : '<div class="empty">The bin is empty.</div>'}
+    ov.innerHTML = `<div class="modal binmodal"><h2>Bin</h2>
+      ${b.length ? `<div class="list">${b.map(i => `<div class="item binitem" data-bid="${i.id}"><div class="body"><div class="title">${esc(i.title)}</div><div class="hist">Binned ${esc((i.binnedAt||'').slice(0,10))}</div></div><button class="btn" data-b="restore">Restore</button><button class="btn danger" data-b="kill">Delete forever</button></div>`).join('')}</div>` : '<div class="empty">The bin is empty.</div>'}
       <div class="actions">${b.length ? '<button class="btn danger" data-b="empty">Empty bin</button>' : ''}<button class="btn primary" data-b="close" style="margin-left:auto">Close</button></div></div>`;
   };
   ov.addEventListener('click', e => {
