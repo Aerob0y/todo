@@ -162,7 +162,10 @@ body.pixel .nochk{margin-top:8px}
 .aempty{color:var(--muted);font-size:13px;padding:14px 6px;text-align:center}
 .holdadd{width:100%;border:1px dashed var(--line);border-radius:8px;padding:9px 10px;background:var(--bg);margin-bottom:8px}
 .donestat{font-size:13px;color:var(--muted);padding:2px 4px 8px}
-.ntabs{display:flex;gap:4px;margin-bottom:8px}
+.ntabs{display:flex;gap:4px;margin-bottom:8px;flex-wrap:wrap}
+.nhide{border:0;background:none;color:inherit;font-size:14px;padding:0 4px;margin-left:auto}
+.nhide + .expand{margin-left:6px}
+body.pixel .nhide{color:#fff}
 .ntabs button{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:4px 11px;font-size:13px}
 .ntabs button.on{background:var(--ac);border-color:var(--ac);color:#fff}
 .ndate{display:flex;align-items:center;gap:8px;margin-bottom:6px;font-weight:600;font-size:14px}
@@ -173,6 +176,10 @@ body.pixel .nochk{margin-top:8px}
 .bin .binn{position:absolute;top:-7px;right:-7px;background:var(--red);color:#fff;font-size:11px;border-radius:9px;padding:1px 6px}
 .bin.dropok{border-color:var(--red);background:var(--red-bg);transform:scale(1.12)}
 .item[draggable=true]{cursor:grab}
+.desk .area[data-drop=tasks] .abody{column-count:2;column-gap:12px}
+.desk .area[data-drop=tasks] .abody > *{break-inside:avoid}
+.desk .area[data-drop=tasks] .hnote{display:none}
+.desk .area[data-drop=tasks] .abody > .rscard,.desk .area[data-drop=tasks] .abody > .banner,.desk .area[data-drop=tasks] .abody > .ndcard{column-span:all}
 @media (min-width:1001px){
   .desk .area{min-height:46px;transition:flex-grow .35s ease .12s}
   .desk .dcol:hover .area{flex-grow:.6!important}
@@ -185,6 +192,9 @@ body.pixel .nochk{margin-top:8px}
 .hsec .list{border-top:3px solid var(--sc)}
 .hsec .lbox{border-top:3px solid var(--sc)}
 .sdot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--sc);margin-right:7px;vertical-align:0}
+.chk.co{border-color:var(--cc);background:color-mix(in srgb,var(--cc) 18%,transparent)}
+.chk.co:hover{background:color-mix(in srgb,var(--cc) 35%,transparent)}
+.chk.co.done{background:var(--cc);border-color:var(--cc);color:#fff}
 .codot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;vertical-align:1px}
 .pco{background:color-mix(in srgb,var(--cc) 15%,transparent);color:var(--cc)}
 .cpick{width:22px;height:22px;border:0;padding:0;background:none;cursor:pointer;margin-right:4px}
@@ -263,6 +273,7 @@ body.pixel .nochk{margin-top:8px}
   .addbtn{display:none}
   .focusview{display:flex;flex-direction:column-reverse;height:auto}.rail{flex-direction:row;overflow-x:auto;gap:8px}.rail .hint{display:none!important}.backbtn{padding:10px 12px;font-size:14px;white-space:nowrap}.railhead{padding:10px;white-space:nowrap}
   .area.focus[data-drop=tasks] .abody{display:block}
+  .desk .area[data-drop=tasks] .abody{column-count:1}
   .desk{display:block;height:auto}.desk .dcol{gap:12px;margin-bottom:12px}.area .abody{max-height:none;overflow:visible}
   .bin{left:16px;right:auto;bottom:22px;width:50px;height:50px}
   .note{min-height:160px;height:auto}
@@ -307,6 +318,8 @@ body.pixel .item{border-top:2px dashed var(--soft)}
 body.pixel .item:first-child{border-top:0}
 body.pixel .item:hover{background:var(--soft)}
 body.pixel .chk{width:20px;height:20px;border:3px solid var(--ink);background:var(--panel)}
+body.pixel .chk.co{border-color:var(--cc);background:color-mix(in srgb,var(--cc) 22%,var(--panel));box-shadow:inset -3px -3px 0 color-mix(in srgb,var(--cc) 40%,transparent)}
+body.pixel .chk.co.done{background:var(--cc);border-color:var(--cc);color:#fff}
 body.pixel .chk.done{background:var(--accent);border-color:var(--ink);color:var(--accent-ink);font-family:'Press Start 2P',monospace;font-size:8px}
 body.pixel .prio{width:5px;top:0;bottom:0}
 body.pixel .pill{border:2px solid currentColor;padding:0 5px;line-height:1.1}
@@ -738,7 +751,8 @@ function homeHtml(rs, lg){
   const col2 = area('reminders', 'Reminders', '#2563a8', reminders.length, reminders.length ? `<div class="list">${reminders.map(itemHtml).join('')}</div>` : empty('Nothing to remember. Drop items here to make them reminders.'), {flex:2})
     + area('backburner', 'Back burner', '#d97706', burner.length, burner.length ? `<div class="list">${burner.map(itemHtml).join('')}</div>` : empty('Drop tasks here to park them. Give them a date and they come back marked Follow up.'), {flex:2})
     + area('done', 'Done', '#16a34a', doneToday.length + repToday.length, `<div class="donestat"><b>${doneToday.length + repToday.length}</b> today · <b>${doneWeek}</b> this week</div>${doneToday.length || repToday.length ? `<div class="list">${doneToday.concat(repToday).map(itemHtml).join('')}</div>` : empty('Drop a task here to complete it.')}`, {flex:1.4});
-  const col3 = area('notes', 'Notes', '#0891b2', null, notes, {flex:3})
+  const notesOpen = ui.notesOpen || ui.focusArea === 'notes';
+  const col3 = area('notes', 'Notes', '#0891b2', null, notes, {flex: notesOpen ? 3 : '0 0 auto', extra: notesOpen && ui.focusArea !== 'notes' ? `<button class="nhide" data-act="notesclose" title="Hide notepad">▴</button>` : ''})
     + area('github', 'GitHub', '#475569', aiq.length, `${aiq.length ? `<div class="list">${aiq.map(itemHtml).join('')}</div>` : empty('Drop a task here to make it an AI ticket for Claude or Codex.')}`, {flex:1.5});
   if(ui.focusArea && AM[ui.focusArea]){
     const rail = ORDER.filter(k => k !== ui.focusArea && AM[k]).map(k => `<button class="railhead" data-drop="${k}" data-focus="${k}" style="--ac:${AM[k].color}">${isPixel() ? pxIcon(k) : '<i class="sdot"></i>'}<span>${esc(AM[k].title)}</span><span class="c">${AM[k].count != null ? AM[k].count : ''}</span></button>`).join('');
@@ -760,7 +774,8 @@ function notesHtml(){
   } else {
     body = `<textarea class="note" id="note_${tab}" data-note="${tab}" placeholder="${tab === 'scratch' ? 'Scratch pad' : 'Long-term notes'}">${esc(n[tab] || '')}</textarea>`;
   }
-  return `<div class="ntabs">${tabs.map(t => `<button class="${tab===t[0]?'on':''}" data-ntab="${t[0]}">${t[1]}</button>`).join('')}</div>${body}`;
+  const open = ui.notesOpen || ui.focusArea === 'notes';
+  return `<div class="ntabs">${tabs.map(t => `<button class="${open && tab===t[0]?'on':''}" data-ntab="${t[0]}">${t[1]}</button>`).join('')}</div>${open ? body : ''}`;
 }
 let noteDay = null, noteTimer = null;
 function binHtml(){ const n = (data.bin||[]).length; return `<button class="bin" data-drop="bin" data-act="openbin" title="Bin · drag here to delete">${isPixel() ? pxIcon('bin') : '🗑'}${n ? `<span class="binn">${n}</span>` : ''}</button>`; }
@@ -1095,8 +1110,8 @@ function itemHtml(i){
   return `<div class="item${i.done?' done':''}${sel?' sel':''}" data-id="${i.id}"${drag?' draggable="true"':''}>
     ${i.priority ? `<span class="prio ${i.priority}"></span>` : ''}
     ${selectMode ? `<button class="chk sq${sel?' done':''}" data-act="pick">${sel?'✓':''}</button>`
-                 : (i.type === 'holding' || i.type === 'thought') && !i.done ? `<span class="nochk"></span>` : `<button class="chk${i.done?' done':''}" data-act="done" title="${i.repeat?'Done, roll to next date':'Mark done'}">${i.done?'✓':''}</button>`}
-    <div class="body"><div class="title">${i.company ? `<i class="codot" style="background:${coColor(i.company)}" title="${esc(i.company)}"></i>` : ''}${esc(i.title || '(untitled)')}${badges.length ? ' <span class="badges">' + badges.join('') + '</span>' : ''}</div>
+                 : (i.type === 'holding' || i.type === 'thought') && !i.done ? `<span class="nochk"></span>` : `<button class="chk${i.done?' done':''}${i.company?' co':''}" data-act="done"${i.company ? ` style="--cc:${coColor(i.company)}"` : ''} title="${(i.company ? i.company + ' · ' : '') + (i.repeat?'Done, roll to next date':'Mark done')}">${i.done?'✓':''}</button>`}
+    <div class="body"><div class="title">${esc(i.title || '(untitled)')}${badges.length ? ' <span class="badges">' + badges.join('') + '</span>' : ''}</div>
       ${open ? `<div class="xp">
         ${meta.length ? `<div class="meta">${meta.join('')}</div>` : ''}
         ${i.notes ? `<div class="notes full">${esc(i.notes)}</div>` : ''}
@@ -1519,7 +1534,8 @@ app.addEventListener('click', e => {
   if(fo && ui.tab === 'home'){ ui.focusArea = fo.dataset.focus; saveUi(); render(); window.scrollTo(0,0); return; }
   if(e.target.closest('[data-act="unfocus"]')){ ui.focusArea = null; saveUi(); render(); return; }
   const nt = e.target.closest('[data-ntab]');
-  if(nt){ ui.noteTab = nt.dataset.ntab; saveUi(); render(); return; }
+  if(nt){ const was = ui.notesOpen && ui.noteTab === nt.dataset.ntab; ui.noteTab = nt.dataset.ntab; ui.notesOpen = ui.focusArea === 'notes' ? true : !was; saveUi(); render(); if(ui.notesOpen) setTimeout(() => app.querySelector('.note')?.focus(), 0); return; }
+  if(e.target.closest('[data-act="notesclose"]')){ ui.notesOpen = false; saveUi(); render(); return; }
   const ndb = e.target.closest('[data-nday]');
   if(ndb){ const v = +ndb.dataset.nday; noteDay = v === 0 ? null : addDays(noteDay || today(), v); if(noteDay && noteDay >= today()) noteDay = null; render(); return; }
   if(e.target.closest('[data-act="openbin"]')){ openBin(); return; }
