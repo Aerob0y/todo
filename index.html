@@ -197,8 +197,9 @@ body.pixel .nhide{color:#fff}
 .ndate .iconbtn{padding:3px 9px}
 .note{width:100%;min-height:200px;height:calc(100% - 60px);border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--bg);resize:vertical;font:14px/1.5 system-ui,sans-serif}
 .moveto{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:5px 8px;font-size:13px}
-.bin{position:fixed;right:18px;bottom:18px;z-index:34;width:56px;height:56px;border-radius:14px;border:2px dashed var(--muted);background:var(--panel);font-size:24px;box-shadow:0 4px 14px rgba(0,0,0,.15)}
-.bin .binn{position:absolute;top:-7px;right:-7px;background:var(--red);color:#fff;font-size:11px;border-radius:9px;padding:1px 6px}
+.bin{position:relative;width:38px;height:34px;padding:0;display:grid;place-items:center;font-size:18px}
+.bin .binn,.topcount{position:absolute;top:-7px;right:-7px;background:var(--red);color:#fff;font-size:11px;border-radius:9px;padding:1px 6px}
+.detailbtn{position:relative;padding:6px 9px!important;min-width:36px}
 .bin.dropok{border-color:var(--red);background:var(--red-bg);transform:scale(1.12)}
 .item[draggable=true]{cursor:grab}
 .tcols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}
@@ -297,7 +298,6 @@ body.pixel .nhide{color:#fff}
   .focusview{display:flex;flex-direction:column-reverse;height:auto}.rail{flex-direction:row;overflow-x:auto;gap:8px}.rail .hint{display:none!important}.backbtn{padding:10px 12px;font-size:14px;white-space:nowrap}.railhead{padding:10px;white-space:nowrap}
   .tcols{grid-template-columns:1fr}
   .desk{display:block;height:auto}.desk .dcol{gap:12px;margin-bottom:12px}.area .abody{max-height:none;overflow:visible}
-  .bin{left:16px;right:auto;bottom:22px;width:50px;height:50px}
   .note{min-height:160px;height:auto}.notebook{grid-template-columns:130px minmax(0,1fr);height:460px}.notebook-name{display:none}
   .fab{display:block}
   .addpop .modal{margin:0;align-self:flex-end;width:100%;max-height:92%;border-radius:16px 16px 0 0}
@@ -362,8 +362,8 @@ body.pixel .drawer > .actions{border-top:4px solid var(--line)}
 body.pixel .overlay{background:rgba(20,18,40,.55)}
 body.pixel .toast,body.pixel .selbar{border:3px solid var(--bg);box-shadow:4px 4px 0 rgba(0,0,0,.6)}
 body.pixel .fab{border:4px solid var(--line);box-shadow:5px 5px 0 var(--line);font-family:'Press Start 2P',monospace;font-size:22px}
-body.pixel .bin{border:4px solid var(--line);border-style:solid;box-shadow:5px 5px 0 var(--line);background:var(--panel);color:var(--ink);display:grid;place-items:center}
-body.pixel .bin .pxi{width:30px;height:30px;margin:0}
+body.pixel .bin{border:3px solid var(--line);border-style:solid;box-shadow:3px 3px 0 var(--line);background:var(--panel);color:var(--ink);display:grid;place-items:center}
+body.pixel .bin .pxi{width:20px;height:20px;margin:0}
 body.pixel .bin.dropok{background:var(--red);color:#fff}
 body.pixel .bin .binn{font-family:'Press Start 2P',monospace;font-size:8px;padding:3px 4px;border:2px solid var(--line)}
 body.pixel .menu{border:3px solid var(--line);box-shadow:4px 4px 0 var(--line)}
@@ -748,7 +748,6 @@ function homeHtml(rs, lg){
   const colsA = [[], []], hgt = [0, 0];
   secs.forEach(sx => { const rows = coll.includes(sx.key) ? 1 : 1.5 + Math.min(sx.items.length, homeOpen.has(sx.key) ? 99 : 5); const k = hgt[0] <= hgt[1] ? 0 : 1; colsA[k].push(sx); hgt[k] += rows; });
   const taskSecs = secs.length ? `<div class="tcols"><div>${colsA[0].map(secHtml).join('')}</div><div>${colsA[1].map(secHtml).join('')}</div></div>` : '';
-  const nd = data.items.filter(i => isLive(i) && needsDetail(i)).length;
   // ---- other areas ----
   const holding = data.items.filter(i => isLive(i) && !i.parent && (i.type === 'holding' || i.type === 'thought')).sort((a,b) => (b.created||'').localeCompare(a.created||''));
   const reminders = data.items.filter(i => isLive(i) && !i.parent && i.type === 'reminder').sort((a,b) => ((a.due||'9999') + (a.time||'')).localeCompare((b.due||'9999') + (b.time||'')));
@@ -775,7 +774,7 @@ function homeHtml(rs, lg){
   const col1 = area('holding', 'Holding', '#7c3aed', holding.length,
       (holding.length ? `<div class="list">${holding.map(itemHtml).join('')}</div>` : empty('Empty. Type above, or use + Add. Drag things out when you know where they belong.')), {flex:'0 1 auto'})
     + area('tasks', 'Tasks', '#1f6f5c', data.items.filter(i => isLive(i) && !i.parent && i.type === 'task').length,
-      `${rs ? resurfaceHtml(rs) : ''}${lg ? `<div class="banner"><span>${lg} in <b>Let go?</b></span><button class="btn" data-tab="letgo">Review</button></div>` : ''}${nd ? `<div class="ndcard"><span><b>${nd}</b> need more detail</span><button class="btn" data-act="gofix">Fill in</button></div>` : ''}${taskSecs || empty('No open tasks. Drop something here to make it a task.')}`, {flex:3});
+      `${rs ? resurfaceHtml(rs) : ''}${lg ? `<div class="banner"><span>${lg} in <b>Let go?</b></span><button class="btn" data-tab="letgo">Review</button></div>` : ''}${taskSecs || empty('No open tasks. Drop something here to make it a task.')}`, {flex:3});
   const col2 = area('reminders', 'Reminders', '#2563a8', reminders.length, reminders.length ? `<div class="list">${reminders.map(itemHtml).join('')}</div>` : empty('Nothing to remember. Drop items here to make them reminders.'), {flex:2})
     + area('backburner', 'Back burner', '#d97706', burner.length, burner.length ? `<div class="list">${burner.map(itemHtml).join('')}</div>` : empty('Drop tasks here to park them. Give them a date and they come back marked Follow up.'), {flex:2})
     + area('done', 'Done', '#16a34a', doneToday.length + repToday.length, `<div class="donestat"><b>${doneToday.length + repToday.length}</b> today · <b>${doneWeek}</b> this week</div>${doneToday.length || repToday.length ? `<div class="list">${doneToday.concat(repToday).map(itemHtml).join('')}</div>` : empty('Drop a task here to complete it.')}`, {flex:1.4});
@@ -820,7 +819,7 @@ async function rememberMd(handle){ try{ const db = await mdDb(), tx = db.transac
 async function openMd(handle){ try{ const file = await handle.getFile(); if(!/\.md(?:own)?$/i.test(file.name)) throw new Error('Choose a Markdown file.'); mdFile = {name:file.name, text:await file.text(), handle}; ui.notebookOpen = true; ui.mdPreview = false; saveUi(); await rememberMd(handle); render(); toast('Opened ' + file.name); }catch(err){ if(err.name !== 'AbortError') toast(err.message || 'Could not open that file.'); } }
 async function chooseMd(){ if(window.showOpenFilePicker){ try{ const [handle] = await showOpenFilePicker({types:[{description:'Markdown',accept:{'text/markdown':['.md','.mdown']}}],multiple:false}); await openMd(handle); }catch(err){ if(err.name !== 'AbortError') toast(err.message || 'Could not open that file.'); } return; } const input = document.createElement('input'); input.type = 'file'; input.accept = '.md,.mdown,text/markdown'; input.onchange = async () => { const file = input.files[0]; if(!file) return; mdFile = {name:file.name, text:await file.text()}; ui.notebookOpen = true; ui.mdPreview = false; saveUi(); render(); toast('Opened ' + file.name); }; input.click(); }
 async function saveMd(){ if(!mdFile) return; try{ let handle = mdFile.handle; if(!handle && window.showSaveFilePicker) handle = await showSaveFilePicker({suggestedName:mdFile.name,types:[{description:'Markdown',accept:{'text/markdown':['.md']}}]}); if(handle){ const w = await handle.createWritable(); await w.write(mdFile.text); await w.close(); mdFile.handle = handle; mdFile.name = handle.name; await rememberMd(handle); toast('Saved ' + handle.name); return; } const blob = new Blob([mdFile.text],{type:'text/markdown'}), url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = mdFile.name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); toast('Downloaded ' + mdFile.name); }catch(err){ if(err.name !== 'AbortError') toast(err.message || 'Could not save that file.'); } }
-function binHtml(){ const n = (data.bin||[]).length; return `<button class="bin" data-drop="bin" data-act="openbin" title="Bin · drag here to delete">${isPixel() ? pxIcon('bin') : '🗑'}${n ? `<span class="binn">${n}</span>` : ''}</button>`; }
+function binHtml(){ const n = (data.bin||[]).length; return `<button class="iconbtn bin" data-drop="bin" data-act="openbin" title="Bin · drag here to delete">${isPixel() ? pxIcon('bin') : '🗑'}${n ? `<span class="binn">${n}</span>` : ''}</button>`; }
 function moveItem(id, zone){
   const it = byId(id); if(!it) return;
   if(zone === 'done'){ if(!it.done) completeItem(id); return; }
@@ -1046,6 +1045,7 @@ function render(){
   if(ui.tab === 'letgo' && data.settings.letGoReviewed !== today() && counts.letgo) setTimeout(() => mutate(d => { d.settings.letGoReviewed = today(); }, 'Reviewed Let go?'), 0);
   const rs = ['home','tasks','all'].includes(ui.tab) ? resurfaceItem() : null;
   const lg = ['home','tasks','all'].includes(ui.tab) ? letGoDue() : 0;
+  const detailCount = data.items.filter(i => isLive(i) && needsDetail(i)).length;
   const items = visibleItems();
   const groups = groupsOf(items);
   const activeFilters = Object.values(ui.f).reduce((n,a)=>n+a.length,0);
@@ -1064,6 +1064,8 @@ function render(){
       <span id="status" class="status${statusErr?' err':''}">${esc(status)}</span>
       <button class="iconbtn" data-act="refresh" title="Reload from GitHub">↻</button>
       <button class="iconbtn" data-act="settings" title="Settings, tags and companies">⚙</button>
+      ${detailCount ? `<button class="iconbtn detailbtn" data-act="gofix" title="Fill in details for ${detailCount} item${detailCount===1?'':'s'}">${isPixel() ? pxIcon('q') : '?'}<span class="topcount">${detailCount}</span></button>` : ''}
+      ${binHtml()}
       <button class="addbtn" data-act="add" title="Add (press /)">+ Add</button>
     </div>
   </div></header>
@@ -1101,7 +1103,6 @@ function render(){
       : `<div class="empty">${data.items.length ? 'Nothing here. ' + (activeFilters||ui.q ? 'Try clearing filters.' : '') : 'Your list is empty. Add your first item above.'}</div>`}`}
   </div></main>
   <button class="fab" data-act="add" aria-label="Add">+</button>
-  ${binHtml()}
   ${selectMode && selected.size ? selBarHtml() : ''}`;
   if(openMenu){ const b = app.querySelector(`[data-filter="${openMenu}"]`); if(b) b.insertAdjacentHTML('afterend', menuHtml(openMenu)); }
   window.scrollTo(0, scrollY);
