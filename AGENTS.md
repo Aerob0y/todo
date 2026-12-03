@@ -1,0 +1,129 @@
+# Hand-off: "My list" to-do homepage
+
+Notes for an AI agent (Codex, Claude) continuing development. Read all of this before changing code.
+
+## What it is
+
+Michael's personal to-do homepage, used as the Edge start page on his laptop and installed on his phone.
+
+- **This repo (`Aerob0y/todo`, public):** the app, served by GitHub Pages at https://aerob0y.github.io/todo/. Pushing to `main` deploys it within a minute or two.
+- **Data repo (`Aerob0y/todo-data`, private):** a single `tasks.json`, plus `README.md` (data format) and `AGENTS.md` (rules for agents editing tasks). The page reads and writes that file through the GitHub contents API, using a fine-grained token the user pastes once per device. The token is stored only in the browser's localStorage.
+
+**This repo is public.** Never commit personal tasks, notes, tokens, or anything copied from `todo-data`. Use `tests/fixture.json` for sample data.
+
+## How the code is laid out
+
+Everything is in `index.html`: CSS, then one script of vanilla JS. There's no build step, no framework and no dependencies, apart from two Google Fonts (Press Start 2P, VT323) used by the pixel theme. Keep it that way unless Michael asks otherwise.
+
+The script is split by banner comments (`/* ===== Name ===== */`), in this order:
+
+| Section | What's there |
+| --- | --- |
+| Config & storage | `LS` localStorage wrapper (keys prefixed `todo.`), connection settings, constants (`TYPES`, `PRIOS`, `SIZE_LBL`, `WHENS`, `BUCKETS`) |
+| Date helpers | Local-date strings `YYYY-MM-DD`, `fmtDue`, `bucket` (Overdue/Today/This week/Soon/Later/Someday/No date), `nextDue` for repeats |
+| GitHub API | `ghLoad` / `ghSave` (contents API, base64 UTF-8, `sha` for optimistic locking) |
+| State | `data` (the file), `sha`, `pending` mutations, `ui` (per-device view state in localStorage), `mutate`, `save`, `load`, `normalise` |
+| Item operations | `completeItem` (repeats roll forward instead of completing), `restore`, `deleteItems` (moves to `data.bin`) |
+| Score, nudges, park, let go, subtasks | `score` / `whyText`, `nudge` (↑/↓, 3 downs → `letgo`), `parkItem`, `unpark`, `rescue`, `addSubtask`, daily `pickResurface`, `missingDetail` / `needsDetail` |
+| Home | The desk: `homeHtml` builds 7 areas and focus mode, plus `notesHtml`, `moveItem` (drag/drop target logic), `openBin`, colours (`coColor`, `secColor`), pixel icons (`PXI`, `pxIcon`) |
+| Quick-add parser | `parseQuick`: shorthand `!high @Company ^fri ^14:00 ~1..~10 #tag +List *weekly #ai` |
+| Filtering, grouping, sorting | `inTab`, `matchFilters`, `visibleItems`, `cmp` (default sort = score), `groupsOf` |
+| Rendering | `render()` rebuilds the whole `#app` innerHTML on every change; `itemHtml` renders one row (collapsed = title + small flags; expanded = details + actions) |
+| Drawer (edit) | `openEditor`: the full edit panel |
+| Add pop-up | `openAdd`: chips for type/when/priority/company/tags, a size slider and repeat |
+| Swipe | Touch swipe between tabs on phones |
+| Settings modal | Look (pixel/classic), Home sections, companies (with colour pickers), lists, tags (rename/merge), saved views, connection, backup |
+| Events | Delegated listeners on `#app` for click / change / input / keydown / drag |
+
+### Key mechanics, don't break these
+
+- **Every data change goes through `mutate(fn, label)`.** It applies `fn(data)`, queues it, re-renders, and saves after 700 ms. If GitHub returns 409 (someone else saved), `save()` reloads the file and **replays every pending `fn`** on the fresh copy. Mutation functions must therefore look items up by id inside `fn` and be safe to re-run. Never capture item objects from outside.
+- **`render()` replaces the DOM.** Focus, caret position and scroll position of each area are saved and restored around it. Anything holding focus needs a stable `id`.
+- **Per-device UI state** lives in `ui` (localStorage `todo.ui`): `tab`, `focusArea`, `openAreas`, `notesOpen`, `noteTab`, `theme`, filters and so on. **Shared state** lives in `data.settings` (companies, colours, Home sections, saved views, daily reminder pick).
+- **Old data must keep loading.** `normalise()` upgrades old shapes, e.g. sizes `S`/`M`/`L` → 3/6/8, and adds missing `notes` and `bin`. Add migrations there, never by rewriting the file elsewhere.
+- **Service worker** (`sw.js`) is network-first for app files. Bump `CACHE` when you change caching behaviour.
+
+## Data model (summary; full detail is in `todo-data/README.md`)
+
+`{ version, settings, notes: {longterm, scratch, daily:{date:text}}, bin: [...], items: [...] }`
+
+Item fields:
+
+- `id`, `type`: `holding`, `task`, `reminder`, `list` or `thought` (thought is legacy, shown with Holding).
+- `title`, `notes`, `link`.
+- `company`, `priority`: `high`, `med` or `low`.
+- `size`: 1–10, from minutes to 1 month. See `SIZE_LBL`.
+- `due`, `time`, `when` (a rough label, used only when there's no due date), `tags`, `collection`.
+- `repeat {freq, interval, weekdays, from}` and `history`.
+- `parent`: one level of subtasks only.
+- `nudge`, `downs`, `letgo`, `touched` (neglect is measured from this).
+- `park {until|null, since, waiting}`: the back burner. Follow-up is due when `until <= today`.
+- `ai`, `aiStatus` (`ready`, `doing` or `review`), `aiBrief`, `aiResult`.
+- `done`, `doneAt`, `archived`, `created`, `updated`, `order`.
+
+**Score** = importance (High 6, Medium 4, none 3, Low 2) + time (Overdue 8, Today 6, This week 4, Soon 2, Later or none 1, Someday 0) + neglect (+1 per 14 days untouched, max 4) + 3 × nudge + 20 when a follow-up is due. A parent scores as high as its most urgent open subtask.
+
+## The Home desk (current UI)
+
+There are three columns on desktop, sized to fit the window with no page scroll.
+
+- **Left column:**
+  - **Holding:** the default for **+ Add**. No tick boxes; just a bullet.
+  - **Tasks:** exactly two balanced columns of sections: Next up, High priority, Quick wins (≤30 min), Personal, one per company, Everything else. Each task appears once, in the first section it fits. The daily reminder card and the Let go? and needs-detail cards sit on top.
+- **Middle column:**
+  - **Reminders**, sorted by date.
+  - **Back burner:** parked items.
+  - **Done:** today's completions.
+- **Right column:**
+  - **Notes:** Daily / Scratch / Long term. Collapsed until a page is chosen.
+  - **GitHub:** AI tickets for now.
+- **Bin:** a fixed button in the corner.
+
+Behaviour:
+
+- **Drag and drop** onto an area or the bin calls `moveItem`. Phones use the **Move to…** select instead.
+- **Hover** (desktop) grows an area while the others in its column shrink.
+- **Clicking an area name or ⤢** opens focus mode: that area fills the screen, the others become drop-target headings on the right, with a big Back button. Escape also exits.
+- **Narrow windows and phones** (≤1000px): areas stack, start collapsed, and tapping a header toggles it. There's a Collapse all button.
+
+## Michael's preferences (learned the hard way)
+
+- **No helper or explanatory text in the UI:** no empty-state messages, no "drag here to…", no tab descriptions. Short placeholders are fine.
+- The **pixel art theme is the default**. Classic stays available in Settings. Check both, in light and dark.
+- **Collapsed rows show only the title.** Status is shown as small pixel symbol flags with a hover tooltip, not text pills:
+  - flag = follow-up
+  - ? = needs detail
+  - hourglass = parked
+  - robot = AI ticket
+  - stack = subtasks
+- **Tick boxes are coloured by company.** There are no separate company dots. The priority bar runs down the left edge.
+- **Edit and Add panels close only from their buttons.** The buttons are pinned to the bottom.
+- **Size is a 1–10 slider:** Minutes, 10 min, 30 min, 1 hour, 2 hours, 4 hours, 1 day, 3 days, 1 week, 1 month.
+- He prefers small, quick changes he can try immediately. Push to `main` when a change is tested.
+
+## Testing
+
+```
+pip install playwright && playwright install chromium
+python tests/smoke.py        # serves locally, fakes the GitHub API with tests/fixture.json, screenshots in tests/out/
+```
+
+- Run it before every push.
+- Add a check for each behaviour you build. HTML5 drag is simulated with the `drag()` helper.
+- **Look at the screenshots.** Most regressions so far were visual: overflowing columns, cramped headers, wrapped buttons. Check desktop at around 1250–1920px wide, and a phone at 390px.
+- Never test against the real data repo.
+
+## Roadmap (agreed plan, not yet built)
+
+1. **Goals and projects:** add two fixed levels above tasks (Goal → Project → Task → checklist). Each project has a status, a next action ("stalled" if it has none), progress and a running note. Plus a **Log** view answering "what did I deliver yesterday?" (completions by day, a "did something" quick entry and a copyable summary).
+2. **AI pipeline:** Idea → shaping → ticket as a GitHub issue labelled `ai-ready` in the project's repo → PR. A `PROGRESS.md` handoff note per multi-run job. A manual capacity panel (when each tool is next free). "Resume at reset" via scheduled runs that only open PRs. The GitHub area should show issues and PRs.
+3. **Reward garden:** a pixel garden in the Done area, showing the last 14 days. Plants for completions, rarer flowers for long-avoided tasks, weeds for overdue tasks, a "Daily three" of small tasks, and focus-session trees. Things fade gently; nothing dies.
+4. **Time tracking link:** Michael's AutoTimesheet (AutoHotkey, with a 15-minute popup and window logs) lives on his PC. The plan is to auto-classify the active window to a project, split "Offline" into Away and Working off-screen, and push only daily minutes per project to `todo-data`. Raw window titles stay local.
+5. **Gym:** Hevy API (needs Hevy Pro) feeding a gym card and the garden.
+
+## Known gaps and ideas
+
+- Holding items can't be ticked off; they must be moved first. That's intentional.
+- No push notifications; reminders are visual only.
+- Mobile can't drag; Move to… covers it.
+- Agent instructions for editing tasks are in `todo-data/AGENTS.md`. Keep them in sync when the data model changes.

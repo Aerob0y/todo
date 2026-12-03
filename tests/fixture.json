@@ -1,0 +1,23 @@
+{
+ "version": 1,
+ "settings": {"companies": ["ZQN", "CSV", "Personal"], "collections": ["Movies", "Books"], "views": []},
+ "notes": {"longterm": "", "scratch": "", "daily": {}},
+ "bin": [],
+ "items": [
+  {"id": "h1", "type": "holding", "title": "Idea: chart of ski slope gradients", "tags": [], "created": "2026-12-01T09:00:00Z", "done": false, "archived": false, "order": 1},
+  {"id": "t1", "type": "task", "title": "Finish pricing pack", "company": "ZQN", "priority": "high", "size": 6, "due": "2026-12-04", "tags": ["pricing"], "created": "2026-11-20T09:00:00Z", "done": false, "archived": false, "order": 2},
+  {"id": "t2", "type": "task", "title": "Reply to client email", "company": "CSV", "priority": "med", "size": 2, "when": "Today", "tags": [], "created": "2026-11-28T09:00:00Z", "done": false, "archived": false, "order": 3},
+  {"id": "t3", "type": "task", "title": "Old forgotten task", "tags": [], "created": "2026-09-01T09:00:00Z", "done": false, "archived": false, "order": 4},
+  {"id": "t4", "type": "task", "title": "Blog post: ski slopes", "company": "CSV", "priority": "med", "size": 8, "tags": ["linkedin"], "created": "2026-11-25T09:00:00Z", "done": false, "archived": false, "order": 5},
+  {"id": "s1", "type": "task", "title": "Draft intro", "parent": "t4", "tags": [], "created": "2026-11-25T09:00:00Z", "done": true, "doneAt": "2026-12-02T10:00:00Z", "archived": false, "order": 6},
+  {"id": "s2", "type": "task", "title": "Find photos", "parent": "t4", "tags": [], "created": "2026-11-25T09:00:00Z", "done": false, "archived": false, "order": 7},
+  {"id": "r1", "type": "reminder", "title": "Car insurance renewal", "company": "Personal", "due": "2027-01-15", "tags": [], "created": "2026-11-25T09:00:00Z", "done": false, "archived": false, "order": 8},
+  {"id": "p1", "type": "task", "title": "Chase accountant", "company": "Personal", "park": {"until": "2026-12-01", "since": "2026-11-20", "waiting": "reply"}, "tags": [], "created": "2026-11-10T09:00:00Z", "done": false, "archived": false, "order": 9},
+  {"id": "p2", "type": "task", "title": "Learn a new language", "park": {"until": null, "since": "2026-11-20"}, "tags": [], "created": "2026-10-10T09:00:00Z", "done": false, "archived": false, "order": 10},
+  {"id": "a1", "type": "task", "title": "Tidy repo README", "ai": true, "aiStatus": "review", "aiBrief": "Rewrite the README", "aiResult": "Done, see PR #1", "tags": [], "created": "2026-11-30T09:00:00Z", "done": false, "archived": false, "order": 11},
+  {"id": "l1", "type": "list", "collection": "Movies", "title": "Dune Part Two", "tags": [], "created": "2026-11-30T09:00:00Z", "done": false, "archived": false, "order": 12},
+  {"id": "g1", "type": "task", "title": "Rarely wanted", "letgo": true, "downs": 3, "nudge": -3, "tags": [], "created": "2026-08-01T09:00:00Z", "done": false, "archived": false, "order": 13},
+  {"id": "d1", "type": "task", "title": "Sent invoice", "company": "CSV", "tags": [], "created": "2026-11-30T09:00:00Z", "done": true, "doneAt": "2026-12-03T09:00:00Z", "archived": false, "order": 14},
+  {"id": "rep1", "type": "task", "title": "Weekly timesheet", "company": "CSV", "repeat": {"freq": "week", "interval": 1, "from": "due"}, "due": "2026-12-05", "tags": [], "created": "2026-11-01T09:00:00Z", "done": false, "archived": false, "order": 15}
+ ]
+}

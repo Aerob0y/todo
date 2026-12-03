@@ -1,0 +1,83 @@
+"""Smoke test: serves the app locally, fakes the GitHub contents API with tests/fixture.json,
+and drives the main flows in Chromium at desktop and phone sizes.
+
+    pip install playwright && playwright install chromium
+    python tests/smoke.py            # screenshots go to tests/out/
+
+Fails (exit 1) on any page error or failed check. Never point this at the real data repo.
+"""
+import base64, hashlib, json, os, subprocess, sys, time
+from playwright.sync_api import sync_playwright
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUT = os.path.join(ROOT, 'tests', 'out'); os.makedirs(OUT, exist_ok=True)
+raw = open(os.path.join(ROOT, 'tests', 'fixture.json')).read()
+store = {'content': raw, 'sha': hashlib.sha1(raw.encode()).hexdigest(), 'puts': 0}
+
+def api(route, req):
+    if req.method == 'GET':
+        return route.fulfill(status=200, content_type='application/json',
+            body=json.dumps({'content': base64.b64encode(store['content'].encode()).decode(), 'sha': store['sha']}))
+    body = json.loads(req.post_data)
+    if body.get('sha') != store['sha']:
+        return route.fulfill(status=409, body='{}')
+    store['content'] = base64.b64decode(body['content']).decode()
+    store['sha'] = hashlib.sha1(store['content'].encode()).hexdigest(); store['puts'] += 1
+    route.fulfill(status=200, content_type='application/json', body=json.dumps({'content': {'sha': store['sha']}}))
+
+def drag(pg, src, dst):
+    # src/dst are Playwright selectors (may use :has-text); HTML5 drag events are dispatched by hand
+    pg.evaluate("""([a,b])=>{const dt=new DataTransfer();
+      a.dispatchEvent(new DragEvent('dragstart',{bubbles:true,dataTransfer:dt})); b.dispatchEvent(new DragEvent('dragover',{bubbles:true,cancelable:true,dataTransfer:dt}));
+      b.dispatchEvent(new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:dt})); a.dispatchEvent(new DragEvent('dragend',{bubbles:true,dataTransfer:dt}));}""",
+                [pg.locator(src).first.element_handle(), pg.locator(dst).first.element_handle()])
+
+INIT = ("localStorage.setItem('todo.conn', JSON.stringify({owner:'test',repo:'test-data',path:'tasks.json',branch:'main',token:'x'}));"
+        "if(!sessionStorage.x){sessionStorage.x=1; localStorage.setItem('todo.ui', JSON.stringify({v:2,v2home:1,tab:'home'}))}")
+errs, fails = [], []
+def check(cond, msg):
+    if not cond: fails.append(msg)
+
+srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8765', '-d', ROOT], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+time.sleep(1)
+try:
+    with sync_playwright() as p:
+        b = p.chromium.launch()
+        # ---- desktop ----
+        ctx = b.new_context(viewport={'width': 1500, 'height': 880}); ctx.route('https://api.github.com/**', api); ctx.add_init_script(INIT)
+        pg = ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('dialog', lambda d: d.accept())
+        pg.goto('http://localhost:8765/'); pg.wait_for_timeout(1500)
+        check(pg.locator('.desk .area').count() == 7, 'desk should show 7 areas')
+        check(pg.evaluate('document.documentElement.scrollHeight') <= 880, 'desk should fit the window height')
+        pg.screenshot(path=os.path.join(OUT, 'desk.png'))
+        pg.click('[data-act=add]:visible'); pg.fill('#a_title', 'New idea from smoke test'); pg.click('[data-go=add]'); pg.wait_for_timeout(300)
+        check(pg.locator('[data-drop=holding] .item:has-text("New idea from smoke test")').count() == 1, 'Add should default to Holding')
+        drag(pg, '[data-drop=holding] .item:has-text("New idea")', '[data-drop=tasks]'); pg.wait_for_timeout(200)
+        check(pg.locator('[data-drop=tasks] .item:has-text("New idea")').count() == 1, 'drag Holding -> Tasks')
+        drag(pg, '[data-drop=tasks] .item:has-text("New idea")', '.bin'); pg.wait_for_timeout(200)
+        check(pg.locator('.item:has-text("New idea")').count() == 0, 'drag -> Bin removes item')
+        pg.click('.aname[data-focus=tasks]'); pg.wait_for_timeout(200)
+        xs = {round(pg.locator('.area.focus .hsec').nth(k).bounding_box()['x']) for k in range(pg.locator('.area.focus .hsec').count())}
+        check(len(xs) <= 2, 'full-screen Tasks must be at most 2 columns')
+        pg.screenshot(path=os.path.join(OUT, 'focus.png'))
+        pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
+        pg.click('[data-drop=tasks] .item:has-text("Finish pricing pack") .title'); pg.click('[data-drop=tasks] .item:has-text("Finish pricing pack") [data-act=open]'); pg.wait_for_timeout(200)
+        pg.mouse.click(5, 300); pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
+        check(pg.locator('.drawer').count() == 1, 'edit panel closes only from its buttons')
+        pg.click('[data-e=save]'); pg.wait_for_timeout(2000)
+        ctx.close()
+        # ---- phone ----
+        ctx = b.new_context(viewport={'width': 390, 'height': 844}); ctx.route('https://api.github.com/**', api); ctx.add_init_script(INIT)
+        pg = ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
+        pg.goto('http://localhost:8765/'); pg.wait_for_timeout(1500)
+        check(pg.locator('.abody').count() == 0, 'stacked layout starts collapsed')
+        pg.click('.aname[data-focus=tasks]'); pg.wait_for_timeout(200)
+        pg.screenshot(path=os.path.join(OUT, 'phone.png'))
+        ctx.close(); b.close()
+finally:
+    srv.terminate()
+json.loads(store['content'])  # saved file must still be valid JSON
+print('saves:', store['puts'])
+if errs or fails:
+    print('PAGE ERRORS:', errs); print('FAILED:', fails); sys.exit(1)
+print('OK')

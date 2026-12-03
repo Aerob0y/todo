@@ -20,3 +20,7 @@ A personal to-do homepage: tasks, reminders, lists (movies, books…) and though
 | `*daily` `*weekly` `*monthly` `*yearly` `*2w` `*3m` `*mon,thu` | Repeat |
 
 Press `/` to jump to the add box.
+
+## For developers and agents
+
+See `AGENTS.md` for how the code works, preferences and the roadmap. Run `python tests/smoke.py` before pushing.
