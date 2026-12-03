@@ -176,6 +176,15 @@ main{padding:12px 16px 120px}
 .btn{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:8px 14px}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
 .btn.danger{color:var(--red)}
+.drawer{display:flex;flex-direction:column;padding-bottom:0}
+.drawer > .actions{position:sticky;bottom:0;margin-top:auto!important;background:var(--panel);margin:16px -18px 0;padding:12px 18px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);z-index:2}
+.szwrap{padding:2px 2px 0}
+.sz{width:100%;accent-color:var(--accent)}
+.sz.unset{opacity:.45}
+.szrow{display:flex;align-items:center;gap:10px;margin-top:2px}
+.szval{font-weight:600;font-size:14px}
+.szclr{border:0;background:none;color:var(--muted);font-size:12px;text-decoration:underline;padding:0}
+.szticks{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:2px}
 .drawer h2,.modal h2{margin:0 0 14px;font-size:18px}
 .modal h3{font-size:14px;margin:18px 0 8px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
@@ -218,7 +227,19 @@ let conn = Object.assign({}, DEFAULT_CONN, LS.get('conn', {}));
 
 const TYPES = [['task','Task'],['reminder','Reminder'],['list','List item'],['thought','Thought']];
 const PRIOS = [['high','High'],['med','Medium'],['low','Low']];
-const SIZES = [['S','S · under 30 min'],['M','M · half a day'],['L','L · multi-day']];
+const SIZE_LBL = ['', 'Minutes', '10 minutes', '30 minutes', '1 hour', '2 hours', '4 hours', '1 day', '3 days', '1 week', '1 month'];
+const SIZE_SHORT = ['', '<10m', '10m', '30m', '1h', '2h', '4h', '1d', '3d', '1w', '1mo'];
+const OLD_SIZE = {S:3, M:6, L:8};
+const sizeOf = i => { const v = i.size; if(v == null || v === '') return null; if(OLD_SIZE[v]) return OLD_SIZE[v]; const n = +v; return n >= 1 && n <= 10 ? n : null; };
+const sizeLabel = n => n ? SIZE_LBL[n] : '';
+function sizeSlider(id, val){
+  return `<div class="szwrap"><input type="range" min="1" max="10" step="1" id="${id}" value="${val || 4}" class="sz${val ? '' : ' unset'}" data-set="${val ? 1 : 0}">
+    <div class="szrow"><span class="szval" id="${id}_lbl">${val ? esc(SIZE_LBL[val]) : 'Not set · drag to set'}</span>${val ? `<button type="button" class="szclr" data-szclr="${id}">Clear</button>` : ''}</div>
+    <div class="szticks"><span>Minutes</span><span>1 hour</span><span>1 day</span><span>1 month</span></div></div>`;
+}
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-szclr]'); if(!b) return; e.preventDefault(); e.stopPropagation(); const el = document.getElementById(b.dataset.szclr); el.dataset.set = '0'; el.classList.add('unset'); document.getElementById(b.dataset.szclr + '_lbl').textContent = 'Not set · drag to set'; b.remove(); }, true);
+document.addEventListener('input', e => { const t = e.target; if(t.classList && t.classList.contains('sz')){ t.dataset.set = '1'; t.classList.remove('unset'); const l = document.getElementById(t.id + '_lbl'); if(l) l.textContent = SIZE_LBL[+t.value]; } });
+const readSlider = el => el && el.dataset.set === '1' ? +el.value : null;
 const WHENS = ['Today','This week','Soon','Someday'];
 const BUCKETS = ['Overdue','Today','This week','Soon','Later','Someday','No date'];
 const WD = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
@@ -379,7 +400,7 @@ async function save(){
 function normalise(d){
   d = d || emptyData();
   d.settings = Object.assign(emptyData().settings, d.settings || {});
-  d.items = (d.items || []).map(i => Object.assign({tags:[], notes:'', done:false, archived:false, order:0}, i));
+  d.items = (d.items || []).map(i => { const x = Object.assign({tags:[], notes:'', done:false, archived:false, order:0}, i); if(OLD_SIZE[x.size]) x.size = OLD_SIZE[x.size]; return x; });
   return d;
 }
 async function load(quiet){
@@ -529,7 +550,7 @@ let parkOpen = null;
 
 /* ===================== Home ===================== */
 const DEFAULT_HOME = [{key:'next'},{key:'high'},{key:'quick'},{key:'personal'},{key:'companies'},{key:'other'}];
-const HOME_LABELS = {next:'Next up (top 5)', high:'High priority', quick:'Quick wins (size S)', personal:'Personal', companies:'One section per company', other:'Everything else'};
+const HOME_LABELS = {next:'Next up (top 5)', high:'High priority', quick:'Quick wins (30 minutes or less)', personal:'Personal', companies:'One section per company', other:'Everything else'};
 const homeCfg = () => (data.settings.home && data.settings.home.length ? data.settings.home : DEFAULT_HOME);
 function homeSections(){
   const S = data.settings, out = [];
@@ -537,7 +558,7 @@ function homeSections(){
     if(c.on === false) return;
     if(c.key === 'next') out.push({key:'next', name:'Next up', note:'highest score right now', top:5, test:() => true});
     else if(c.key === 'high') out.push({key:'high', name:'High priority', test:i => i.priority === 'high'});
-    else if(c.key === 'quick') out.push({key:'quick', name:'Quick wins', note:'size S', test:i => i.size === 'S'});
+    else if(c.key === 'quick') out.push({key:'quick', name:'Quick wins', note:'30 min or less', test:i => (sizeOf(i) || 99) <= 3});
     else if(c.key === 'personal') out.push({key:'personal', name:'Personal', test:i => i.company === 'Personal'});
     else if(c.key === 'companies') S.companies.filter(x => x !== 'Personal').forEach(co => out.push({key:'co:'+co, name:co, test:i => i.company === co}));
     else if(c.key === 'other') out.push({key:'other', name:'Everything else', test:() => true});
@@ -590,7 +611,7 @@ function missingDetail(i){
   const m = [];
   if(!i.due && !i.when && !(i.park && i.park.until)) m.push('time');
   if(!i.priority) m.push('priority');
-  if(!i.size && i.type === 'task') m.push('size');
+  if(!sizeOf(i) && i.type === 'task') m.push('size');
   if(!i.company) m.push('company');
   if(!(i.notes || '').trim() && !i.link && !(i.park && i.park.waiting) && !(i.aiBrief || '').trim() && !kidsOf(i.id).length) m.push('description');
   return m;
@@ -621,7 +642,8 @@ function parseQuick(text, type){
     if(/^!(h|high|1)$/i.test(tok)) it.priority = 'high';
     else if(/^!(m|med|medium|2)$/i.test(tok)) it.priority = 'med';
     else if(/^!(l|low|3)$/i.test(tok)) it.priority = 'low';
-    else if(/^~(s|m|l)$/i.test(tok)) it.size = tok[1].toUpperCase();
+    else if(/^~(s|m|l)$/i.test(tok)) it.size = OLD_SIZE[tok[1].toUpperCase()];
+    else if(/^~(10|[1-9])$/.test(tok)) it.size = +tok.slice(1);
     else if((m = tok.match(/^@(.+)$/))){
       const c = data.settings.companies.find(x => x.toLowerCase() === m[1].toLowerCase());
       if(c) it.company = c; else { it.company = m[1]; newCompanies.push(m[1]); }
@@ -698,7 +720,7 @@ function matchFilters(i, f, q){
   q = (q || '').trim().toLowerCase();
   if(f.company && f.company.length && !f.company.includes(i.company || '(none)')) return false;
   if(f.priority && f.priority.length && !f.priority.includes(i.priority || '(none)')) return false;
-  if(f.size && f.size.length && !f.size.includes(i.size || '(none)')) return false;
+  if(f.size && f.size.length && !f.size.includes(sizeOf(i) ? String(sizeOf(i)) : '(none)')) return false;
   if(f.time && f.time.length && !f.time.includes(bucket(i))) return false;
   if(f.tags && f.tags.length && !f.tags.every(t => (i.tags||[]).includes(t))) return false;
   if(q && !((i.title||'') + ' ' + kidsOf(i.id).map(k=>k.title).join(' ') + ' ' + (i.notes||'') + ' ' + (i.tags||[]).join(' ') + ' ' + (i.company||'') + ' ' + (i.collection||'')).toLowerCase().includes(q)) return false;
@@ -713,7 +735,7 @@ function cmp(a, b){
   if(s === 'manual') return (a.order||0) - (b.order||0);
   if(s === 'due') return due(a).localeCompare(due(b)) || ((PR[a.priority]??3) - (PR[b.priority]??3));
   if(s === 'priority') return ((PR[a.priority]??3) - (PR[b.priority]??3)) || due(a).localeCompare(due(b));
-  if(s === 'size') return ((SZ[a.size]??3) - (SZ[b.size]??3)) || ((PR[a.priority]??3) - (PR[b.priority]??3));
+  if(s === 'size') return ((sizeOf(a)??99) - (sizeOf(b)??99)) || ((PR[a.priority]??3) - (PR[b.priority]??3));
   if(s === 'added') return (b.created||'').localeCompare(a.created||'');
   if(s === 'title') return (a.title||'').localeCompare(b.title||'');
   // urgency
@@ -728,7 +750,7 @@ function groupsOf(items){
   else if(g === 'time'){ items.forEach(i => add(bucket(i), i)); order = BUCKETS; }
   else if(g === 'company'){ items.forEach(i => add(i.company || 'No company', i)); order = data.settings.companies.concat(['No company']); }
   else if(g === 'priority'){ items.forEach(i => add(i.priority ? PRIOS.find(p=>p[0]===i.priority)[1] : 'No priority', i)); order = ['High','Medium','Low','No priority']; }
-  else if(g === 'size'){ items.forEach(i => add(i.size || 'No size', i)); order = ['S','M','L','No size']; }
+  else if(g === 'size'){ items.forEach(i => add(sizeOf(i) ? SIZE_LBL[sizeOf(i)] : 'No size', i)); order = SIZE_LBL.slice(1).concat(['No size']); }
   else if(g === 'type'){ items.forEach(i => add(TYPES.find(t=>t[0]===i.type)?.[1] || 'Task', i)); order = TYPES.map(t=>t[1]); }
   else if(g === 'collection'){ items.forEach(i => add(i.collection || (i.type==='list' ? 'Uncollected' : 'Not a list'), i)); order = data.settings.collections.concat(['Uncollected','Not a list']); }
   else if(g === 'tag'){ items.forEach(i => (i.tags && i.tags.length ? i.tags : ['untagged']).forEach(t => add('#'+t, i))); order = [...map.keys()].sort((a,b) => a==='#untagged' ? 1 : b==='#untagged' ? -1 : a.localeCompare(b)); }
@@ -780,7 +802,7 @@ function render(){
         ${filterBtn('time','Time', BUCKETS.map(b=>[b,b]))}
         ${filterBtn('company','Company', data.settings.companies.map(c=>[c,c]).concat([['(none)','No company']]))}
         ${filterBtn('priority','Priority', PRIOS.concat([['(none)','No priority']]))}
-        ${filterBtn('size','Size', [['S','S'],['M','M'],['L','L'],['(none)','No size']])}
+        ${filterBtn('size','Size', SIZE_LBL.slice(1).map((l,ix) => [String(ix+1), l]).concat([['(none)','No size']]))}
         ${filterBtn('tags','Tags', allTags().map(t=>[t,'#'+t]))}
         <button class="fbtn${ui.needsDetail?' on':''}" data-act="needsdetail" title="Items missing time, priority, size, company or description">Needs detail${ui.needsDetail ? '' : ' · ' + baseItems().filter(needsDetail).length}</button>
         ${activeFilters || ui.q ? `<button class="fbtn" data-act="clearfilters">Clear</button>` : ''}
@@ -830,7 +852,7 @@ function itemHtml(i){
   if(i.repeat) meta.push(`<span class="pill" title="${esc(repeatText(i.repeat))}">↻ ${esc(repeatText(i.repeat))}</span>`);
   if(i.company) meta.push(`<span class="pill pco" style="--cc:${coColor(i.company)}">${esc(i.company)}</span>`);
   if(i.priority) meta.push(`<span class="pill ${i.priority==='high'?'p-red':i.priority==='med'?'p-amber':''}">${i.priority==='high'?'High':i.priority==='med'?'Medium':'Low'}</span>`);
-  if(i.size) meta.push(`<span class="pill">${esc(i.size)}</span>`);
+  if(sizeOf(i)) meta.push(`<span class="pill" title="Size">⏱ ${esc(SIZE_LBL[sizeOf(i)])}</span>`);
   if(i.type !== 'task' && ui.tab !== {reminder:'reminders',list:'lists',thought:'thoughts'}[i.type]) meta.push(`<span class="pill">${esc(i.type==='list' ? (i.collection||'List') : TYPES.find(x=>x[0]===i.type)[1])}</span>`);
   else if(i.type==='list' && i.collection && ui.collection !== i.collection) meta.push(`<span class="pill">${esc(i.collection)}</span>`);
   (i.tags||[]).forEach(tg => meta.push(`<span class="pill p-tag">#${esc(tg)}</span>`));
@@ -869,7 +891,7 @@ function itemHtml(i){
         ${(() => { const m = missingDetail(i); if(!m.length) return ''; const q = [];
           if(m.includes('time')) q.push(['when:today','Today'],['when:This week','This week'],['when:Soon','Soon'],['when:Someday','Someday']);
           if(m.includes('priority')) q.push(['prio:high','High'],['prio:med','Medium'],['prio:low','Low']);
-          if(m.includes('size')) q.push(['size:S','S'],['size:M','M'],['size:L','L']);
+          if(m.includes('size')) q.push(['size:2','10 min'],['size:3','30 min'],['size:4','1 hour'],['size:6','4 hours'],['size:7','1 day'],['size:9','1 week']);
           if(m.includes('company')) data.settings.companies.forEach(c => q.push(['co:' + c, c]));
           return `<div class="fixbox"><div class="k">Missing: ${esc(m.join(', '))}</div><div class="chiprow">${q.map(x => `<button class="c" data-qf="${esc(x[0])}">${esc(x[1])}</button>`).join('')}${m.includes('description') ? `<button class="c" data-act="open">+ Description</button>` : ''}</div></div>`; })()}
         ${i.ai ? `<div class="aibox">${i.aiBrief ? `<div><b>Brief for the AI:</b> ${esc(i.aiBrief)}</div>` : '<div class="hist">No brief yet. Open to add instructions for the AI.</div>'}${i.aiResult ? `<div style="margin-top:6px"><b>AI result:</b> <span style="white-space:pre-wrap">${esc(i.aiResult)}</span></div>` : ''}
@@ -894,7 +916,7 @@ function selBarHtml(){
     <button data-bulk="done">Done</button>
     <select data-bulk="priority"><option value="">Priority…</option>${PRIOS.map(p=>`<option value="${p[0]}">${p[1]}</option>`).join('')}<option value="-">None</option></select>
     <select data-bulk="company"><option value="">Company…</option>${data.settings.companies.map(c=>`<option>${esc(c)}</option>`).join('')}<option value="-">None</option></select>
-    <select data-bulk="size"><option value="">Size…</option><option>S</option><option>M</option><option>L</option><option value="-">None</option></select>
+    <select data-bulk="size"><option value="">Size…</option>${SIZE_LBL.slice(1).map((l,ix) => `<option value="${ix+1}">${l}</option>`).join('')}<option value="-">None</option></select>
     <select data-bulk="when"><option value="">Time…</option><option value="today">Today</option><option value="tomorrow">Tomorrow</option>${WHENS.slice(1).map(w=>`<option>${w}</option>`).join('')}<option value="-">Clear</option></select>
     <select data-bulk="park"><option value="">Park…</option><option value="7">1 week</option><option value="30">1 month</option><option value="91">3 months</option><option value="none">No date</option></select>
     <button data-bulk="tag">+ Tag</button>
@@ -932,7 +954,7 @@ function openEditor(id){
         <div class="f"><label>Company</label><select id="e_company"><option value="">—</option>${data.settings.companies.map(c=>`<option${it.company===c?' selected':''}>${esc(c)}</option>`).join('')}<option value="__new">+ New company…</option></select></div>
         <div class="f"><label>Priority</label><select id="e_prio"><option value="">—</option>${PRIOS.map(p=>`<option value="${p[0]}"${it.priority===p[0]?' selected':''}>${p[1]}</option>`).join('')}</select></div>
       </div>
-      <div class="f"><label>Size</label><div class="seg" id="e_size">${['','S','M','L'].map(s=>`<button data-v="${s}" class="${(it.size||'')===s?'on':''}">${s||'—'}</button>`).join('')}</div></div>
+      <div class="f"><label>Size · how long it will take</label>${sizeSlider('e_size', sizeOf(it))}</div>
       <div class="row2">
         <div class="f"><label>Due date</label><input type="date" id="e_due" value="${esc(it.due||'')}"></div>
         <div class="f"><label>Time</label><input type="time" id="e_time" value="${esc(it.time||'')}"></div>
@@ -961,6 +983,7 @@ function openEditor(id){
         <div class="tagsuggest">${tagsAll.filter(t=>!(it.tags||[]).includes(t)).slice(0,12).map(t=>`<button data-addtag="${esc(t)}">#${esc(t)}</button>`).join('')}</div></div>
       <div class="f"><label>Link</label><input type="url" id="e_link" value="${esc(it.link||'')}" placeholder="https://"></div>
       <div class="f"><label>Notes</label><textarea id="e_notes">${esc(it.notes||'')}</textarea></div>
+      <div class="hist" style="margin-top:12px">Added ${esc((it.created||'').slice(0,10))}${it.doneAt ? ' · done ' + esc(it.doneAt.slice(0,10)) : ''}</div>
       <div class="actions">
         <button class="btn primary" data-e="save">Save</button>
         <button class="btn" data-e="done">${src.done ? 'Reopen' : it.repeat ? 'Done (roll on)' : 'Mark done'}</button>
@@ -968,7 +991,6 @@ function openEditor(id){
         <button class="btn danger" data-e="delete">Delete</button>
         <button class="btn" data-e="close" style="margin-left:auto">Cancel</button>
       </div>
-      <div class="hist" style="margin-top:12px">Added ${esc((it.created||'').slice(0,10))}${it.doneAt ? ' · done ' + esc(it.doneAt.slice(0,10)) : ''}</div>
     </div>`;
   };
   const grab = () => {
@@ -983,6 +1005,7 @@ function openEditor(id){
     it.tags = v('e_tags').value.split(/[,\s]+/).map(s=>s.replace(/^#/,'').trim().toLowerCase()).filter(Boolean).filter((t,i,a)=>a.indexOf(t)===i);
     it.link = v('e_link').value.trim() || null;
     it.notes = v('e_notes').value;
+    it.size = readSlider(v('e_size'));
     if(v('e_parent')) it.parent = v('e_parent').value || null;
     if(v('e_aibrief')){ it.aiBrief = v('e_aibrief').value.trim(); it.aiStatus = v('e_aistatus').value; }
     const pm = v('e_park').value, pu = v('e_puntil').value, pw = v('e_pwait').value.trim();
@@ -991,14 +1014,12 @@ function openEditor(id){
     if(it.repeat){ if(v('e_rint')) it.repeat.interval = Math.max(1, +v('e_rint').value || 1); if(v('e_rfrom')) it.repeat.from = v('e_rfrom').value; }
   };
   const close = () => { ov.remove(); document.removeEventListener('keydown', onKey); };
-  const onKey = e => { if(e.key === 'Escape') close(); };
-  document.addEventListener('keydown', onKey);
+  const onKey = () => {};
   ov.addEventListener('click', e => {
-    if(e.target === ov) return close();
+    if(e.target === ov) return;
     const seg = e.target.closest('.seg button');
     if(seg){ e.preventDefault(); grab(); const box = seg.parentElement.id; const v = seg.dataset.v;
       if(box === 'e_type') it.type = v;
-      if(box === 'e_size') it.size = v || null;
       if(box === 'e_when') it.when = v || null;
       if(box === 'e_rwd'){ const n = +v; const w = it.repeat.weekdays || []; it.repeat.weekdays = w.includes(n) ? w.filter(x=>x!==n) : w.concat([n]); }
       draw(); return; }
@@ -1063,7 +1084,7 @@ function openAdd(){
         </div></div>
         <div class="sec"><div class="k">Priority</div><div class="chiprow">${PRIOS.map(p => chip('prio', p[0], p[1], st.priority===p[0])).join('')}</div></div>
         <div class="sec"><div class="k">Company</div><div class="chiprow">${companies.map(c => chip('comp', c, c, st.company===c)).join('')}${chip('comp','__new','+ New',false,' newc')}</div></div>
-        <div class="sec"><div class="k">Size</div><div class="chiprow">${[['S','S · <30 min'],['M','M · half day'],['L','L · multi-day']].map(z => chip('size', z[0], z[1], st.size===z[0])).join('')}</div></div>
+        <div class="sec"><div class="k">Size · how long it will take</div>${sizeSlider('a_size', st.size || null)}</div>
         <div class="sec"><div class="k">Tags</div><div class="chiprow">${tags.map(t => chip('tag', t, '#'+t, st.tags.includes(t))).join('')}<input class="newtag" id="a_newtag" placeholder="+ new tag"></div></div>
         <div class="sec"><div class="k">AI</div><div class="chiprow">${chip('ai', '1', 'AI ticket · Claude or Codex can do this', st.ai)}</div></div>
         ${st.ai ? `<div class="sec"><div class="k">Brief for the AI</div><textarea id="a_aibrief" style="width:100%;min-height:60px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)" placeholder="What to do, where the files are, what done looks like">${esc(st.aiBrief||'')}</textarea></div>` : ''}
@@ -1079,12 +1100,13 @@ function openAdd(){
   const grab = () => {
     const q = id => ov.querySelector('#'+id);
     if(q('a_aibrief')) st.aiBrief = q('a_aibrief').value;
+    st.size = readSlider(q('a_size'));
     st.title = q('a_title').value; st.due = q('a_due').value; st.time = q('a_time').value; st.notes = q('a_notes').value;
     const nt = q('a_newtag').value.split(/[,\s]+/).map(x=>x.replace(/^#/,'').trim().toLowerCase()).filter(Boolean);
     nt.forEach(t => { if(!st.tags.includes(t)) st.tags.push(t); });
   };
   const close = () => { ov.remove(); document.removeEventListener('keydown', onKey); };
-  const onKey = e => { if(e.key === 'Escape') close(); };
+  const onKey = () => {};
   const commit = (again) => {
     grab();
     if(!st.title.trim()){ ov.querySelector('#a_title').focus(); return; }
@@ -1118,7 +1140,7 @@ function openAdd(){
   };
   ov.addEventListener('submit', e => { e.preventDefault(); commit(false); });
   ov.addEventListener('click', e => {
-    if(e.target === ov) return close();
+    if(e.target === ov) return;
     const b = e.target.closest('button'); if(!b) return;
     if(b.dataset.go){ e.preventDefault(); if(b.dataset.go === 'cancel') close(); else commit(b.dataset.go === 'more'); return; }
     e.preventDefault(); grab();
@@ -1126,7 +1148,6 @@ function openAdd(){
     if(b.dataset.type != null) st.type = b.dataset.type;
     if(b.dataset.when != null){ toggle('when', b.dataset.when); if(st.when) st.due = ''; }
     if(b.dataset.prio != null) toggle('priority', b.dataset.prio);
-    if(b.dataset.size != null) toggle('size', b.dataset.size);
     if(b.dataset.rep != null) st.repeat = b.dataset.rep;
     if(b.dataset.ai != null) st.ai = !st.ai;
     if(b.dataset.tag != null){ const t = b.dataset.tag; st.tags = st.tags.includes(t) ? st.tags.filter(x=>x!==t) : st.tags.concat([t]); }
@@ -1296,7 +1317,7 @@ app.addEventListener('click', e => {
   if(qf){ const id = qf.closest('.item').dataset.id, [k, ...rest] = qf.dataset.qf.split(':'), v = rest.join(':');
     mutate(d => { const x = d.items.find(i => i.id === id); if(!x) return; x.touched = nowIso();
       if(k === 'when'){ if(v === 'today') x.due = today(); else x.when = v; }
-      if(k === 'prio') x.priority = v; if(k === 'size') x.size = v; if(k === 'co') x.company = v; }, 'Add detail: ' + byId(id).title);
+      if(k === 'prio') x.priority = v; if(k === 'size') x.size = +v; if(k === 'co') x.company = v; }, 'Add detail: ' + byId(id).title);
     return; }
   const pk = e.target.closest('[data-park]');
   if(pk){ const row = pk.closest('.item'), id = row.dataset.id, w = row.querySelector('.pwait')?.value.trim();
@@ -1375,7 +1396,7 @@ function doBulk(a, val){
   if(a === 'park'){ set(i => { i.park = {until: val === 'none' ? null : addDays(today(), +val), since: today()}; i.touched = new Date().toISOString(); }, 'Park ' + n); selected.clear(); return; }
   if(a === 'priority') set(i => { i.priority = v; }, 'Priority ' + n);
   if(a === 'company') set(i => { i.company = v; }, 'Company ' + n);
-  if(a === 'size') set(i => { i.size = v; }, 'Size ' + n);
+  if(a === 'size') set(i => { i.size = v == null ? null : +v; }, 'Size ' + n);
   if(a === 'when') set(i => { if(v === 'today'){ i.due = today(); i.when = null; } else if(v === 'tomorrow'){ i.due = addDays(today(),1); i.when = null; } else if(!v){ i.due = null; i.when = null; i.time = null; } else { i.due = null; i.time = null; i.when = v; } }, 'Time ' + n);
 }
 
