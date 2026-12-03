@@ -176,6 +176,7 @@ body.pixel .nochk{margin-top:8px}
 .donestat{font-size:13px;color:var(--muted);padding:2px 4px 8px}
 .ntabs{display:flex;gap:4px;margin-bottom:8px;flex-wrap:wrap}
 .note-filetab{margin-left:auto!important;padding:3px 7px!important;display:inline-flex;align-items:center;gap:4px}
+.note-filetab + .note-filetab{margin-left:0!important}
 .note-filetab .pxi{width:15px;height:15px}
 .notebook{display:grid;grid-template-columns:190px minmax(0,1fr);gap:8px;min-height:260px;height:calc(100% - 38px)}
 .notebook-list{border:1px solid var(--line);border-radius:8px;padding:7px;overflow:auto;background:var(--soft)}
@@ -790,14 +791,18 @@ function homeHtml(rs, lg){
 }
 function notesHtml(){
   const open = ui.notesOpen || ui.focusArea === 'notes';
-  const fileButton = `<button class="note-filetab ${ui.notebookOpen?'on':''}" data-act="notebook" title="Local Markdown files" aria-label="Local Markdown files">${isPixel() ? pxIcon('notebook') : '🗒'}</button>`;
-  return `<div class="ntabs">${fileButton}</div>${open && ui.notebookOpen ? notebookHtml() : ''}`;
+  const kind = ui.notebookKind || 'notes';
+  const fileButton = `<button class="note-filetab ${ui.notebookOpen && kind==='notes'?'on':''}" data-act="notebook" title="Local notes files" aria-label="Local notes files">${isPixel() ? pxIcon('notebook') : '🗒'}</button>`;
+  const longButton = `<button class="note-filetab ${ui.notebookOpen && kind==='longterm'?'on':''}" data-act="longterm" title="Long-term local files" aria-label="Long-term local files">${isPixel() ? pxIcon('lock') : '🔒'}</button>`;
+  return `<div class="ntabs">${fileButton}${longButton}</div>${open && ui.notebookOpen ? notebookHtml() : ''}`;
 }
-let noteDay = null, noteTimer = null, mdRecent = [], mdFile = null;
+let noteDay = null, noteTimer = null, mdRecents = {notes:[], longterm:[]}, mdFiles = {notes:null, longterm:null};
+const notebookKind = () => ui.notebookKind || 'notes';
+const activeFile = () => mdFiles[notebookKind()];
 function notebookHtml(){
-  const recent = mdRecent.map((f,i) => `<button data-mdrecent="${i}" class="${mdFile && mdFile.name === f.name ? 'on' : ''}" title="Open ${esc(f.name)}">${esc(f.name)}</button>`).join('') || '<span class="hint">No recent files</span>';
-  const content = mdFile ? mdFile.text : '';
-  return `<div class="notebook"><aside class="notebook-list"><button data-act="noteopen">Open .md</button>${recent}</aside><section class="notebook-main"><div class="notebook-tools"><button data-act="mdnew">New</button><button data-act="mdpreview" class="${ui.mdPreview?'on':''}">${ui.mdPreview?'Edit':'Preview'}</button><button data-act="notesave"${mdFile?'':' disabled'}>Save .md</button><span class="notebook-name">${mdFile ? esc(mdFile.name) : 'No file open'}</span></div>${ui.mdPreview ? `<div class="mdpreview" data-mdpreview>${markdown(content)}</div>` : `<textarea class="mdfile" id="md_file" placeholder="Open or create a Markdown file">${esc(content)}</textarea>`}</section></div>`;
+  const kind = notebookKind(), file = activeFile(), recent = mdRecents[kind].map((f,i) => `<button data-mdrecent="${i}" class="${file && file.name === f.name ? 'on' : ''}" title="Open ${esc(f.name)}">${esc(f.name)}</button>`).join('') || '<span class="hint">No recent files</span>';
+  const content = file ? file.text : '';
+  return `<div class="notebook"><aside class="notebook-list"><button data-act="noteopen">Open file</button>${recent}</aside><section class="notebook-main"><div class="notebook-tools"><button data-act="mdnew">New</button><button data-act="mdpreview" class="${ui.mdPreview?'on':''}">${ui.mdPreview?'Edit':'Preview'}</button><button data-act="notesave"${file?'':' disabled'}>Save</button><button data-act="savetxt"${file?'':' disabled'}>Save as .txt</button><span class="notebook-name">${file ? esc(file.name) : (kind === 'longterm' ? 'Long-term files' : 'Notes files')}</span></div>${ui.mdPreview ? `<div class="mdpreview" data-mdpreview>${markdown(content)}</div>` : `<textarea class="mdfile" id="md_file" placeholder="Open or create a text file">${esc(content)}</textarea>`}</section></div>`;
 }
 function markdown(text){
   const inline = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/\*([^*]+)\*/g, '<em>$1</em>').replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
@@ -813,12 +818,15 @@ function markdown(text){
   }
   closeList(); if(code) out.push('</code></pre>'); return out.join('');
 }
-function mdDb(){ return new Promise((ok, bad) => { const r = indexedDB.open('todo-md-files', 1); r.onupgradeneeded = () => r.result.createObjectStore('files', {keyPath:'name'}); r.onsuccess = () => ok(r.result); r.onerror = () => bad(r.error); }); }
-async function loadMdRecent(){ try{ const db = await mdDb(), tx = db.transaction('files','readonly'), r = tx.objectStore('files').getAll(); r.onsuccess = () => { mdRecent = r.result.sort((a,b) => b.opened - a.opened).slice(0,5); render(); }; }catch(_){ } }
-async function rememberMd(handle){ try{ const db = await mdDb(), tx = db.transaction('files','readwrite'); tx.objectStore('files').put({name:handle.name, handle, opened:Date.now()}); tx.oncomplete = loadMdRecent; }catch(_){ } }
-async function openMd(handle){ try{ const file = await handle.getFile(); if(!/\.md(?:own)?$/i.test(file.name)) throw new Error('Choose a Markdown file.'); mdFile = {name:file.name, text:await file.text(), handle}; ui.notebookOpen = true; ui.mdPreview = false; saveUi(); await rememberMd(handle); render(); toast('Opened ' + file.name); }catch(err){ if(err.name !== 'AbortError') toast(err.message || 'Could not open that file.'); } }
-async function chooseMd(){ if(window.showOpenFilePicker){ try{ const [handle] = await showOpenFilePicker({types:[{description:'Markdown',accept:{'text/markdown':['.md','.mdown']}}],multiple:false}); await openMd(handle); }catch(err){ if(err.name !== 'AbortError') toast(err.message || 'Could not open that file.'); } return; } const input = document.createElement('input'); input.type = 'file'; input.accept = '.md,.mdown,text/markdown'; input.onchange = async () => { const file = input.files[0]; if(!file) return; mdFile = {name:file.name, text:await file.text()}; ui.notebookOpen = true; ui.mdPreview = false; saveUi(); render(); toast('Opened ' + file.name); }; input.click(); }
-async function saveMd(){ if(!mdFile) return; try{ let handle = mdFile.handle; if(!handle && window.showSaveFilePicker) handle = await showSaveFilePicker({suggestedName:mdFile.name,types:[{description:'Markdown',accept:{'text/markdown':['.md']}}]}); if(handle){ const w = await handle.createWritable(); await w.write(mdFile.text); await w.close(); mdFile.handle = handle; mdFile.name = handle.name; await rememberMd(handle); toast('Saved ' + handle.name); return; } const blob = new Blob([mdFile.text],{type:'text/markdown'}), url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = mdFile.name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); toast('Downloaded ' + mdFile.name); }catch(err){ if(err.name !== 'AbortError') toast(err.message || 'Could not save that file.'); } }
+function mdDb(){ return new Promise((ok, bad) => { const r = indexedDB.open('todo-local-files', 1); r.onupgradeneeded = () => r.result.createObjectStore('files', {keyPath:'id'}); r.onsuccess = () => ok(r.result); r.onerror = () => bad(r.error); }); }
+async function loadMdRecent(){ try{ const db = await mdDb(), tx = db.transaction('files','readonly'), r = tx.objectStore('files').getAll(); r.onsuccess = () => { ['notes','longterm'].forEach(kind => mdRecents[kind] = r.result.filter(f => f.kind === kind).sort((a,b) => b.opened - a.opened).slice(0,5)); render(); }; }catch(_){ } }
+async function rememberMd(handle){ try{ const kind = notebookKind(), db = await mdDb(), tx = db.transaction('files','readwrite'); tx.objectStore('files').put({id:kind + ':' + handle.name, kind, name:handle.name, handle, opened:Date.now()}); tx.oncomplete = loadMdRecent; }catch(_){ } }
+const textFile = name => /\.(?:md|mdown|txt|csv)$/i.test(name);
+const fileTypes = [{description:'Markdown',accept:{'text/markdown':['.md','.mdown']}},{description:'Text',accept:{'text/plain':['.txt']}},{description:'CSV',accept:{'text/csv':['.csv']}}];
+async function openMd(handle){ try{ const file = await handle.getFile(); if(!textFile(file.name)) throw new Error('Choose a Markdown, text, or CSV file.'); mdFiles[notebookKind()] = {name:file.name, text:await file.text(), handle}; ui.notebookOpen = true; ui.mdPreview = false; saveUi(); await rememberMd(handle); render(); toast('Opened ' + file.name); }catch(err){ if(err.name !== 'AbortError') toast(err.message || 'Could not open that file.'); } }
+async function chooseMd(){ if(window.showOpenFilePicker){ try{ const [handle] = await showOpenFilePicker({types:fileTypes,multiple:false}); await openMd(handle); }catch(err){ if(err.name !== 'AbortError') toast(err.message || 'Could not open that file.'); } return; } const input = document.createElement('input'); input.type = 'file'; input.accept = '.md,.mdown,.txt,.csv,text/markdown,text/plain,text/csv'; input.onchange = async () => { const file = input.files[0]; if(!file || !textFile(file.name)) return; mdFiles[notebookKind()] = {name:file.name, text:await file.text()}; ui.notebookOpen = true; ui.mdPreview = false; saveUi(); render(); toast('Opened ' + file.name); }; input.click(); }
+function withExtension(name, extension){ return name.replace(/\.[^.]+$/, '') + extension; }
+async function saveMd(extension){ const file = activeFile(); if(!file) return; try{ let handle = extension ? null : file.handle, name = extension ? withExtension(file.name, extension) : file.name; if(!handle && window.showSaveFilePicker) handle = await showSaveFilePicker({suggestedName:name,types:extension === '.txt' ? [fileTypes[1]] : fileTypes}); if(handle){ const w = await handle.createWritable(); await w.write(file.text); await w.close(); mdFiles[notebookKind()] = {name:handle.name, text:file.text, handle}; await rememberMd(handle); toast('Saved ' + handle.name); return; } const mime = extension === '.txt' ? 'text/plain' : 'text/plain', blob = new Blob([file.text],{type:mime}), url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); toast('Downloaded ' + name); }catch(err){ if(err.name !== 'AbortError') toast(err.message || 'Could not save that file.'); } }
 function binHtml(){ const n = (data.bin||[]).length; return `<button class="iconbtn bin" data-drop="bin" data-act="openbin" title="Bin · drag here to delete">${isPixel() ? pxIcon('bin') : '🗑'}${n ? `<span class="binn">${n}</span>` : ''}</button>`; }
 function moveItem(id, zone){
   const it = byId(id); if(!it) return;
@@ -868,6 +876,7 @@ const PXI = {
   done:['....#....','....#....','...###...','#########','.#######.','..#####..','..##.##..','.##...##.','.#.....#.'],
   notes:['.#######.','#.......#','.#.###.#.','.#.....#.','.#.###.#.','.#.....#.','.#.##..#.','#.......#','.#######.'],
   notebook:['..#####..','.#######.','.#######.','.##...##.','.#######.','.##...##.','.#######.','.#######.','.........'],
+  lock:['...###...','..#####..','..##.##..','..##.##..','.#######.','.##...##.','.##...##.','.#######.','.........'],
   github:['....#....','..#####..','.#.....#.','.#.#.#.#.','.#.....#.','.#.###.#.','..#####..','.#.###.#.','.........'],
   flag:['.#.......','.######..','.#######.','.######..','.#####...','.#.......','.#.......','.#.......','.#.......'],
   q:['..#####..','.##...##.','.....##..','....##...','...##....','...##....','.........','...##....','...##....'],
@@ -1591,13 +1600,15 @@ app.addEventListener('click', e => {
   if(e.target.closest('[data-act="unfocus"]')){ ui.focusArea = null; saveUi(); render(); return; }
   const nt = e.target.closest('[data-ntab]');
   if(nt){ const was = ui.notesOpen && !ui.notebookOpen && ui.noteTab === nt.dataset.ntab; ui.noteTab = nt.dataset.ntab; ui.notebookOpen = false; ui.notesOpen = ui.focusArea === 'notes' ? true : !was; saveUi(); render(); if(ui.notesOpen) setTimeout(() => app.querySelector('.note')?.focus(), 0); return; }
-  if(e.target.closest('[data-act="notebook"]')){ ui.notebookOpen = true; ui.notesOpen = true; saveUi(); render(); return; }
+  if(e.target.closest('[data-act="notebook"]')){ ui.notebookKind = 'notes'; ui.notebookOpen = true; ui.notesOpen = true; saveUi(); render(); return; }
+  if(e.target.closest('[data-act="longterm"]')){ ui.notebookKind = 'longterm'; ui.notebookOpen = true; ui.notesOpen = true; saveUi(); render(); return; }
   if(e.target.closest('[data-act="noteopen"]')){ chooseMd(); return; }
   if(e.target.closest('[data-act="notesave"]')){ saveMd(); return; }
-  if(e.target.closest('[data-act="mdnew"]')){ mdFile = {name:'Untitled.md', text:''}; ui.mdPreview = false; render(); setTimeout(() => app.querySelector('#md_file')?.focus(), 0); return; }
+  if(e.target.closest('[data-act="savetxt"]')){ saveMd('.txt'); return; }
+  if(e.target.closest('[data-act="mdnew"]')){ mdFiles[notebookKind()] = {name:'Untitled.md', text:''}; ui.mdPreview = false; render(); setTimeout(() => app.querySelector('#md_file')?.focus(), 0); return; }
   if(e.target.closest('[data-act="mdpreview"]')){ ui.mdPreview = !ui.mdPreview; saveUi(); render(); return; }
   const recent = e.target.closest('[data-mdrecent]');
-  if(recent){ const f = mdRecent[+recent.dataset.mdrecent]; if(f) openMd(f.handle); return; }
+  if(recent){ const f = mdRecents[notebookKind()][+recent.dataset.mdrecent]; if(f) openMd(f.handle); return; }
   if(e.target.closest('[data-act="notesclose"]')){ ui.notesOpen = false; saveUi(); render(); return; }
   const ndb = e.target.closest('[data-nday]');
   if(ndb){ const v = +ndb.dataset.nday; noteDay = v === 0 ? null : addDays(noteDay || today(), v); if(noteDay && noteDay >= today()) noteDay = null; render(); return; }
@@ -1686,7 +1697,7 @@ app.addEventListener('keydown', e => {
 });
 let searchTimer;
 app.addEventListener('input', e => {
-  if(e.target.id === 'md_file' && mdFile){ mdFile.text = e.target.value; return; }
+  if(e.target.id === 'md_file' && activeFile()){ activeFile().text = e.target.value; return; }
   if(e.target.dataset && e.target.dataset.note){ const k = e.target.dataset.note, v = e.target.value, day = noteDay || today();
     clearTimeout(noteTimer); setStatus('Typing…');
     noteTimer = setTimeout(() => mutate(d => { d.notes = d.notes || {longterm:'', scratch:'', daily:{}}; if(k === 'daily'){ d.notes.daily = d.notes.daily || {}; if(v.trim()) d.notes.daily[day] = v; else delete d.notes.daily[day]; } else d.notes[k] = v; }, 'Notes: ' + k), 1200);
