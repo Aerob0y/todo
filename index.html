@@ -121,7 +121,27 @@ main{padding:12px 16px 120px}
 .fixbox .k{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:6px}
 .fixbox .chiprow button.c{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:4px 10px;font-size:12px}
 .ndcard{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px dashed var(--muted);border-radius:var(--radius);padding:10px 12px;font-size:14px}
-.desk{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr) minmax(0,1fr);gap:14px;height:calc(100vh - 82px);min-height:560px}
+.desk{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr) minmax(0,1fr);gap:14px;height:calc(100vh - var(--hh, 46px) - 24px);min-height:480px}
+main.homemain{padding-bottom:12px}
+.expand{margin-left:auto;border:0;background:none;color:var(--muted);font-size:15px;padding:0 2px;line-height:1}
+.ahead .hnote + .expand{margin-left:8px}
+.expand:hover{color:var(--ac)}
+.area .aname{cursor:pointer}
+.focusview{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:14px;height:calc(100vh - var(--hh, 46px) - 24px);min-height:480px}
+.fmain{display:flex;min-height:0}.fmain .area{flex:1!important}
+.fmain .area .expand{display:none}
+.area.focus .abody{padding:12px 16px}
+.area.focus[data-drop=tasks] .abody{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:14px;align-content:start}
+.area.focus[data-drop=tasks] .abody > .rscard,.area.focus[data-drop=tasks] .abody > .banner,.area.focus[data-drop=tasks] .abody > .ndcard,.area.focus[data-drop=tasks] .abody > .hsec[style*="1f6f5c"]:first-of-type{grid-column:1/-1}
+.area.focus .hsec{margin:0}
+.area.focus .note{height:calc(100% - 70px);min-height:300px}
+.rail{display:flex;flex-direction:column;gap:10px;min-height:0;overflow:auto}
+.backbtn{border:0;background:var(--accent);color:var(--accent-ink);border-radius:12px;padding:16px;font-size:16px;font-weight:650;text-align:left}
+.railhead{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-left:5px solid var(--ac);background:color-mix(in srgb,var(--ac) 8%,var(--panel));border-radius:10px;padding:14px 12px;font-weight:650;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--ac);text-align:left}
+.railhead .c{margin-left:auto;color:var(--muted);font-weight:500}
+.railhead:hover{background:color-mix(in srgb,var(--ac) 16%,var(--panel))}
+.railhead.dropok{outline:3px dashed var(--ac);outline-offset:-3px}
+.railhead .sdot{background:var(--ac)}
 .dcol{display:flex;flex-direction:column;gap:14px;min-height:0}
 .area{--ac:var(--accent);display:flex;flex-direction:column;min-height:0;background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--ac);border-radius:12px;box-shadow:var(--shadow);transition:background .1s,outline .1s}
 .area.shut{flex:0 0 auto!important}
@@ -232,6 +252,8 @@ main{padding:12px 16px 120px}
   .hint{display:none}
   .mobileonly{display:inline-block}
   .addbtn{display:none}
+  .focusview{display:flex;flex-direction:column-reverse;height:auto}.rail{flex-direction:row;overflow-x:auto;gap:8px}.rail .hint{display:none!important}.backbtn{padding:10px 12px;font-size:14px;white-space:nowrap}.railhead{padding:10px;white-space:nowrap}
+  .area.focus[data-drop=tasks] .abody{display:block}
   .desk{display:block;height:auto}.desk .dcol{gap:12px;margin-bottom:12px}.area .abody{max-height:none;overflow:visible}
   .bin{left:16px;right:auto;bottom:22px;width:50px;height:50px}
   .note{min-height:160px;height:auto}
@@ -628,12 +650,14 @@ function homeHtml(rs, lg){
   const weekAgo = addDays(t, -6);
   const doneWeek = data.items.filter(i => i.done && (i.doneAt||'').slice(0,10) >= weekAgo).length;
   const aiq = data.items.filter(i => i.ai && isLive(i) && !i.parent).sort((a,b) => (AIST[a.aiStatus]??0) - (AIST[b.aiStatus]??0) || score(b) - score(a));
+  const AM = {}, ORDER = ['holding','tasks','reminders','backburner','done','notes','github'];
   const area = (key, title, color, count, body, opts) => {
     opts = opts || {};
-    const shut = coll.includes('area:' + key);
-    return `<section class="area${shut ? ' shut' : ''}" data-drop="${key}" style="--ac:${color};flex:${opts.flex||1}">
-      <div class="ahead"><span class="aname" data-hs="area:${key}"><i class="sdot"></i>${esc(title)} <span class="c">${count != null ? count : ''}</span></span>${opts.extra || ''}</div>
-      ${shut ? '' : `<div class="abody">${body}</div>`}</section>`;
+    const html = `<section class="area${ui.focusArea === key ? ' focus' : ''}" data-drop="${key}" style="--ac:${color};flex:${opts.flex||1}">
+      <div class="ahead"><span class="aname" data-focus="${key}" title="Open full screen"><i class="sdot"></i>${esc(title)} <span class="c">${count != null ? count : ''}</span></span>${opts.extra || ''}<button class="expand" data-focus="${key}" title="Full screen">⤢</button></div>
+      <div class="abody">${body}</div></section>`;
+    AM[key] = {title, color, count, html};
+    return html;
   };
   const empty = msg => `<div class="aempty">${msg}</div>`;
   const notes = notesHtml();
@@ -646,6 +670,10 @@ function homeHtml(rs, lg){
     + area('done', 'Done', '#16a34a', doneToday.length + repToday.length, `<div class="donestat"><b>${doneToday.length + repToday.length}</b> today · <b>${doneWeek}</b> this week</div>${doneToday.length || repToday.length ? `<div class="list">${doneToday.concat(repToday).map(itemHtml).join('')}</div>` : empty('Drop a task here to complete it.')}`, {flex:1.4});
   const col3 = area('notes', 'Notes', '#0891b2', null, notes, {flex:3})
     + area('github', 'GitHub', '#475569', aiq.length, `${aiq.length ? `<div class="list">${aiq.map(itemHtml).join('')}</div>` : empty('Drop a task here to make it an AI ticket for Claude or Codex.')}<div class="hint" style="display:block;padding:6px 4px">Issues and PRs will show here later.</div>`, {flex:1.5});
+  if(ui.focusArea && AM[ui.focusArea]){
+    const rail = ORDER.filter(k => k !== ui.focusArea && AM[k]).map(k => `<button class="railhead" data-drop="${k}" data-focus="${k}" style="--ac:${AM[k].color}"><i class="sdot"></i><span>${esc(AM[k].title)}</span><span class="c">${AM[k].count != null ? AM[k].count : ''}</span></button>`).join('');
+    return `<div class="focusview"><div class="fmain">${AM[ui.focusArea].html}</div><aside class="rail"><button class="backbtn" data-act="unfocus">← Back to desk</button>${rail}<div class="hint" style="display:block;margin-top:8px">Drag items onto a heading to move them there.</div></aside></div>`;
+  }
   return `<div class="desk"><div class="dcol">${col1}</div><div class="dcol">${col2}</div><div class="dcol">${col3}</div></div>`;
 }
 function notesHtml(){
@@ -931,6 +959,8 @@ function render(){
   ${selectMode && selected.size ? selBarHtml() : ''}`;
   if(openMenu){ const b = app.querySelector(`[data-filter="${openMenu}"]`); if(b) b.insertAdjacentHTML('afterend', menuHtml(openMenu)); }
   window.scrollTo(0, scrollY);
+  const hd = app.querySelector('header'); if(hd) document.documentElement.style.setProperty('--hh', hd.offsetHeight + 'px');
+  app.querySelector('main')?.classList.toggle('homemain', ui.tab === 'home');
   app.querySelectorAll('.area[data-drop] .abody').forEach(b => { const v = areaScroll[b.parentElement.dataset.drop]; if(v) b.scrollTop = v; });
   if(keepId){ const el = document.getElementById(keepId); if(el){ el.focus(); if(keepSel && el.setSelectionRange) try{ el.setSelectionRange(keepSel[0], keepSel[1]); }catch(_){} } }
   if(sFocus){ const s = document.getElementById('search'); s.focus(); s.setSelectionRange(s.value.length, s.value.length); }
@@ -1400,6 +1430,9 @@ app.addEventListener('click', e => {
   if(tab){ ui.tab = tab.dataset.tab; selected.clear();
     if(ui.tab.startsWith('view:')){ const v = data.settings.views[+ui.tab.slice(5)]; if(v){ ui.f = JSON.parse(JSON.stringify(v.f)); ui.q = v.q||''; ui.groupBy = v.groupBy||ui.groupBy; ui.sortBy = v.sortBy||ui.sortBy; ui.layout = v.layout||ui.layout; } }
     saveUi(); render(); return; }
+  const fo = e.target.closest('[data-focus]');
+  if(fo && ui.tab === 'home'){ ui.focusArea = fo.dataset.focus; saveUi(); render(); window.scrollTo(0,0); return; }
+  if(e.target.closest('[data-act="unfocus"]')){ ui.focusArea = null; saveUi(); render(); return; }
   const nt = e.target.closest('[data-ntab]');
   if(nt){ ui.noteTab = nt.dataset.ntab; saveUi(); render(); return; }
   const ndb = e.target.closest('[data-nday]');
@@ -1496,6 +1529,7 @@ app.addEventListener('input', e => {
 document.addEventListener('keydown', e => {
   if(e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && !document.querySelector('.overlay')){ e.preventDefault(); openAdd(); }
   if(e.key === 'Escape' && openMenu){ openMenu = null; render(); }
+  else if(e.key === 'Escape' && ui.tab === 'home' && ui.focusArea && !document.querySelector('.overlay')){ ui.focusArea = null; saveUi(); render(); }
 });
 function toggleSel(id){ selected.has(id) ? selected.delete(id) : selected.add(id); render(); }
 function doBulk(a, val){
