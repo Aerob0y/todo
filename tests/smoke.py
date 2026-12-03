@@ -6,7 +6,7 @@ and drives the main flows in Chromium at desktop and phone sizes.
 
 Fails (exit 1) on any page error or failed check. Never point this at the real data repo.
 """
-import base64, hashlib, json, os, subprocess, sys, time
+import base64, hashlib, json, os, shutil, subprocess, sys, time
 from playwright.sync_api import sync_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -42,7 +42,8 @@ srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8765', '-d', ROOT]
 time.sleep(1)
 try:
     with sync_playwright() as p:
-        b = p.chromium.launch()
+        chromium = shutil.which('chromium') or shutil.which('chromium-browser')
+        b = p.chromium.launch(executable_path=chromium) if chromium else p.chromium.launch()
         # ---- desktop ----
         ctx = b.new_context(viewport={'width': 1500, 'height': 880}); ctx.route('https://api.github.com/**', api); ctx.add_init_script(INIT)
         pg = ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('dialog', lambda d: d.accept())
