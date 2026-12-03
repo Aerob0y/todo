@@ -173,6 +173,11 @@ body.pixel .nochk{margin-top:8px}
 .bin .binn{position:absolute;top:-7px;right:-7px;background:var(--red);color:#fff;font-size:11px;border-radius:9px;padding:1px 6px}
 .bin.dropok{border-color:var(--red);background:var(--red-bg);transform:scale(1.12)}
 .item[draggable=true]{cursor:grab}
+@media (min-width:1001px){
+  .desk .area{min-height:46px;transition:flex-grow .35s ease .12s}
+  .desk .dcol:hover .area{flex-grow:.6!important}
+  .desk .dcol .area:hover{flex-grow:6!important}
+}
 .hsec{--sc:var(--accent)}
 .hsec .ghead{color:var(--sc);background:color-mix(in srgb,var(--sc) 11%,transparent);border-radius:8px;padding:6px 10px;margin:0 0 8px}
 .hsec .ghead .c{color:var(--sc);opacity:.8}
