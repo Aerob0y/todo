@@ -113,6 +113,25 @@ python tests/smoke.py        # serves locally, fakes the GitHub API with tests/f
 - **Look at the screenshots.** Most regressions so far were visual: overflowing columns, cramped headers, wrapped buttons. Check desktop at around 1250–1920px wide, and a phone at 390px.
 - Never test against the real data repo.
 
+## Current direction (December 2026)
+
+The board is becoming a single **work dashboard**. In priority order:
+
+- **Tasks** is the main focus: it chooses what's next, makes small tasks easy to start, and balances time across companies.
+- **Reminders** form an always-visible agenda.
+- **GitHub** shows project status and AI tickets.
+- **Done** is a reward you want to look at.
+- **Notes, Lists and Holding** stay out of the way until needed.
+- **Mobile is capture-first.**
+
+The work is in three issues labelled `ai-ready`, to be done in this order:
+
+1. #1 Pixel desk scene, notebook and mobile capture
+2. #2 Tasks: "Do this next", company balance, small-task icons, Areas
+3. #3 Done: animated pixel fishbowl reward
+
+Work through them one at a time, each on a branch with its own PR (or push to main if Michael asks). Comment on the issue with what changed and screenshots, then close it.
+
 ## Roadmap (agreed plan, not yet built)
 
 1. **Goals and projects:** add two fixed levels above tasks (Goal → Project → Task → checklist). Each project has a status, a next action ("stalled" if it has none), progress and a running note. Plus a **Log** view answering "what did I deliver yesterday?" (completions by day, a "did something" quick entry and a copyable summary).
