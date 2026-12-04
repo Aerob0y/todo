@@ -159,3 +159,7 @@ Phones retain all eight stacked area headers until mobile capture/launchers land
 ## Task chooser and reward handoff
 
 The Tasks area starts with one score-ranked hero and two alternatives. Quick ones uses `settings.quickBatch` (`id`, `date`, `ids`, `completedIds`, optional `completedAt`) for a stable daily batch. Completing it appends `{id, date, ids}` to `settings.quickRewards` once, for the fishbowl in #3. All updates use replay-safe mutations. Area grouping includes empty areas so stalled work streams remain visible.
+
+## AI workflow
+
+Follow `AI-WORKFLOW.md` in this repo for planning, picking up issues (labels `ai:inbox`, `ai:current`, `ai:backlog`, `ai:doing`, `ai:review`), progress reports and keeping `STATUS.md` up to date.
