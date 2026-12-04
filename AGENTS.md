@@ -51,6 +51,8 @@ Item fields:
 
 - `id`, `type`: `holding`, `task`, `reminder`, `list` or `thought` (thought is legacy, shown with Holding).
 - `title`, `notes`, `link`.
+- Optional `kind`: email/call/form/pay/read/write/meet; unset guesses from title, `none` hides the icon.
+- Optional `area`: a name from `settings.areas` (`{name, color, company?}`).
 - `company`, `priority`: `high`, `med` or `low`.
 - `size`: 1–10, from minutes to 1 month. See `SIZE_LBL`.
 - `due`, `time`, `when` (a rough label, used only when there's no due date), `tags`, `collection`.
@@ -61,7 +63,7 @@ Item fields:
 - `ai`, `aiStatus` (`ready`, `doing` or `review`), `aiBrief`, `aiResult`.
 - `done`, `doneAt`, `archived`, `created`, `updated`, `order`.
 
-**Score** = importance (High 6, Medium 4, none 3, Low 2) + time (Overdue 8, Today 6, This week 4, Soon 2, Later or none 1, Someday 0) + neglect (+1 per 14 days untouched, max 4) + 3 × nudge + 20 when a follow-up is due. A parent scores as high as its most urgent open subtask.
+**Score** = importance (High 6, Medium 4, none 3, Low 2) + time (Overdue 8, Today 6, This week 4, Soon 2, Later or none 1, Someday 0) + neglect (+1 per 14 days untouched, max 4) + company balance (+1 per 3 days since company task attention, max 3; no company = Personal) + 3 × nudge + 20 when a follow-up is due. A parent scores as high as its most urgent open subtask.
 
 ## The Home desk (current UI)
 
@@ -130,7 +132,7 @@ The work is in three issues labelled `ai-ready`, to be done in this order:
 2. #2 Tasks: "Do this next", company balance, small-task icons, Areas
 3. #3 Done: animated pixel fishbowl reward
 
-Work through them one at a time, each on a branch with its own PR (or push to main if Michael asks). Comment on the issue with what changed and screenshots, then close it.
+Don't stack PRs on other PR branches: always branch from and target `main`. A stacked PR merged into its base branch never reaches the live site. Work through them one at a time, each on a branch with its own PR (or push to main if Michael asks). Comment on the issue with what changed and screenshots, then close it.
 
 ## Roadmap (agreed plan, not yet built)
 
@@ -153,3 +155,7 @@ Work through them one at a time, each on a branch with its own PR (or push to ma
 Desktop mounts Tasks, Reminders and Back burner only. Scene objects open the other areas in focus mode; the scene bin is the only desktop bin (focus mode retains a header bin). The daily reminder opens from a wall note and Let go opens from the bin badge. Neither card occupies Tasks. The desktop layout uses the available viewport height, including at 1250 × 760.
 
 Phones retain all eight stacked area headers until mobile capture/launchers land in #1. Every header can expand or open focus mode. Keep #1 open for its remaining notebook, agenda and mobile capture work.
+
+## Task chooser and reward handoff
+
+The Tasks area starts with one score-ranked hero and two alternatives. Quick ones uses `settings.quickBatch` (`id`, `date`, `ids`, `completedIds`, optional `completedAt`) for a stable daily batch. Completing it appends `{id, date, ids}` to `settings.quickRewards` once, for the fishbowl in #3. All updates use replay-safe mutations. Area grouping includes empty areas so stalled work streams remain visible.
