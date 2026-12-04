@@ -155,3 +155,6 @@ The Tasks area starts with one score-ranked hero and two alternatives. Quick one
 All new notebook content lives under `data.notes`: `scratchEntries: [{id, created, text}]`, `snippets: [{id, name, text}]`, and `details: [{id, label, value}]`. `normalise()` imports legacy `notes.scratch` once when `scratchEntries` is absent, retaining the original text; existing `longterm`, `daily` and `library` are preserved. Lists continue to use existing `data.items` with `type:'list'` and `collection` so old devices can read them.
 
 Append Scratch entries with a stable id and ISO timestamp; do not overwrite existing entries. Snippet/detail updates and ordering must survive mutation replay by id. Do not store passwords in My details. `ui.bookTab` remembers the device's notebook tab; `todo.detailsWarning` remembers its warning acknowledgement. Docs edit timers capture content before navigation so switching tabs cannot save an empty editor.
+## AI workflow
+
+Follow `AI-WORKFLOW.md` in this repo for planning, picking up issues (labels `ai:inbox`, `ai:current`, `ai:backlog`, `ai:doing`, `ai:review`), progress reports and keeping `STATUS.md` up to date.
