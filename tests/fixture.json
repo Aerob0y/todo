@@ -1,6 +1,6 @@
 {
  "version": 1,
- "settings": {"companies": ["ZQN", "CSV", "Personal"], "collections": ["Movies", "Books"], "views": []},
+ "settings": {"companies": ["ZQN", "CSV", "Personal"], "collections": ["Movies", "Books"], "views": [], "companyColors": {"CSV": "#236bb0", "ZQN": "#278565", "Personal": "#bb426e"}, "quickRewards": [{"id": "test-quick", "date": "2026-12-03T09:00:00Z", "ids": ["d1"]}]},
  "notes": {"longterm": "", "scratch": "", "daily": {}},
  "bin": [],
  "items": [
@@ -18,6 +18,12 @@
   {"id": "l1", "type": "list", "collection": "Movies", "title": "Dune Part Two", "tags": [], "created": "2026-11-30T09:00:00Z", "done": false, "archived": false, "order": 12},
   {"id": "g1", "type": "task", "title": "Rarely wanted", "letgo": true, "downs": 3, "nudge": -3, "tags": [], "created": "2026-08-01T09:00:00Z", "done": false, "archived": false, "order": 13},
   {"id": "d1", "type": "task", "title": "Sent invoice", "company": "CSV", "tags": [], "created": "2026-11-30T09:00:00Z", "done": true, "doneAt": "2026-12-03T09:00:00Z", "archived": false, "order": 14},
-  {"id": "rep1", "type": "task", "title": "Weekly timesheet", "company": "CSV", "repeat": {"freq": "week", "interval": 1, "from": "due"}, "due": "2026-12-05", "tags": [], "created": "2026-11-01T09:00:00Z", "done": false, "archived": false, "order": 15}
+  {"id": "rep1", "type": "task", "title": "Weekly timesheet", "company": "CSV", "size": 2, "history": ["2026-11-18", "2026-11-24", "2026-12-02", "2026-12-04"], "repeat": {"freq": "week", "interval": 1, "from": "due"}, "due": "2026-12-05", "tags": [], "created": "2026-11-01T09:00:00Z", "done": false, "archived": false, "order": 15},
+  {"id": "d-large", "type": "task", "title": "Reconcile accounts", "company": "ZQN", "size": 9, "created": "2026-11-01T10:00:00Z", "done": true, "doneAt": "2026-12-04T10:00:00Z"},
+  {"id": "d-striped", "type": "task", "title": "Review subscription", "company": "Personal", "size": 5, "downs": 1, "touched": "2026-11-30T10:00:00Z", "done": true, "doneAt": "2026-12-01T10:00:00Z"},
+  {"id": "d-retiring", "type": "task", "title": "File receipt", "company": "CSV", "size": 1, "created": "2026-11-20T10:00:00Z", "done": true, "doneAt": "2026-11-21T10:00:00Z"},
+  {"id": "d-old", "type": "task", "title": "Check meter", "company": "Personal", "size": 3, "created": "2026-11-19T10:00:00Z", "done": true, "doneAt": "2026-11-20T10:00:00Z"},
+  {"id": "d-decor", "type": "task", "title": "Send monthly report", "done": true, "doneAt": "2026-11-05T10:00:00Z"},
+  {"id": "d-expired", "type": "task", "title": "Book train", "done": true, "doneAt": "2026-10-31T10:00:00Z"}
  ]
 }
