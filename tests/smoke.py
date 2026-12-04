@@ -6,18 +6,25 @@ and drives the main flows in Chromium at desktop and phone sizes.
 
 Fails (exit 1) on any page error or failed check. Never point this at the real data repo.
 """
+from datetime import datetime, timezone
 import base64, hashlib, json, os, shutil, subprocess, sys, time
 from playwright.sync_api import sync_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'tests', 'out'); os.makedirs(OUT, exist_ok=True)
-raw = open(os.path.join(ROOT, 'tests', 'fixture.json')).read()
+fixture = json.load(open(os.path.join(ROOT, 'tests', 'fixture.json')))
+fixture['settings']['resurface'] = {'date':'2026-12-04','id':'g1'}
+raw = json.dumps(fixture)
 store = {'content': raw, 'sha': hashlib.sha1(raw.encode()).hexdigest(), 'puts': 0}
 
 def api(route, req):
     if req.method == 'GET':
         return route.fulfill(status=200, content_type='application/json',
             body=json.dumps({'content': base64.b64encode(store['content'].encode()).decode(), 'sha': store['sha']}))
+    if store.pop('conflict_once', False):
+        fresh = json.loads(store['content']); fresh['settings']['externalChange'] = 'kept'
+        store['content'] = json.dumps(fresh); store['sha'] = hashlib.sha1(store['content'].encode()).hexdigest()
+        return route.fulfill(status=409, body='{}')
     body = json.loads(req.post_data)
     if body.get('sha') != store['sha']:
         return route.fulfill(status=409, body='{}')
@@ -35,6 +42,7 @@ def drag(pg, src, dst):
 INIT = ("localStorage.setItem('todo.conn', JSON.stringify({owner:'test',repo:'test-data',path:'tasks.json',branch:'main',token:'x'}));"
         "if(!sessionStorage.x){sessionStorage.x=1; localStorage.setItem('todo.ui', JSON.stringify({v:2,v2home:1,tab:'home'}))}")
 errs, fails = [], []
+def accept_dialog(d): d.accept()
 def check(cond, msg):
     if not cond: fails.append(msg)
 
@@ -46,8 +54,8 @@ try:
         b = p.chromium.launch(executable_path=chromium) if chromium else p.chromium.launch()
         # ---- desktop ----
         ctx = b.new_context(viewport={'width': 1500, 'height': 880}); ctx.route('https://api.github.com/**', api); ctx.add_init_script(INIT)
-        pg = ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('dialog', lambda d: d.accept())
-        pg.goto('http://localhost:8765/'); pg.wait_for_timeout(1500)
+        pg = ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('dialog', accept_dialog)
+        pg.clock.install(time=datetime(2026,12,4,12,tzinfo=timezone.utc)); pg.goto('http://localhost:8765/'); pg.wait_for_timeout(1500)
         check(pg.locator('.desk .area').count() == 3, 'desktop should mount only Tasks, Reminders and Back burner')
         check(pg.locator('.desk-scene .scene-object').count() == 7, 'desktop should show the desk scene objects')
         pg.click('.desk-scene [data-focus=holding]'); pg.wait_for_timeout(100)
@@ -89,6 +97,92 @@ try:
                     check(pg.locator('[data-drop=tasks] .hsec .item').evaluate_all("rows=>rows.some(r=>{const b=r.getBoundingClientRect(),a=r.closest('.abody').getBoundingClientRect();return b.top>=a.top && b.bottom<=a.bottom})"), f'{theme} {mode} actual task row visible without scrolling at {width}x{height}')
                     pg.screenshot(path=os.path.join(OUT,f'review-desktop-{width}-{theme}-{mode}.png'))
         pg.set_viewport_size({'width':1500,'height':880}); pg.emulate_media(color_scheme='light'); pg.evaluate("ui.theme='pixel';render()")
+
+        check(pg.locator('.hero').count() == 1, 'desk shows next-task hero')
+        check(pg.locator('.alternatives button').count() == 2, 'hero has two alternatives')
+        check(pg.locator('.quick-strip > div').count() == 3, 'three quick tasks on desk')
+        check(pg.evaluate("companyBalance(byId('t1')).points > companyBalance(byId('t2')).points"), 'dated company completions change balance')
+        check(pg.evaluate("(() => {const a={...byId('t1'),id:'balance-a',priority:'med',due:null,when:null,created:nowIso()},b={...a,id:'balance-b',company:'CSV'};return score(a)>score(b) && whyText(a).includes(\"hasn't had attention\");})()"), 'balance changes score ordering and reason for otherwise equal tasks')
+        task_order = lambda: pg.locator('[data-drop=tasks] .hsec .item').evaluate_all('(rows)=>rows.map(r=>r.dataset.id)')
+        check(task_order().index('q1') < task_order().index('q2'), 'neglected ZQN fixture task appears before Personal')
+        balance_snapshot = pg.evaluate('JSON.stringify(data)')
+        pg.evaluate("byId('dz').doneAt=nowIso(); data.items.filter(i=>i.type==='task' && (!i.company || i.company==='Personal')).forEach(i=>{i.touched='2026-11-20T09:00:00Z';if(i.doneAt)i.doneAt='2026-11-20T09:00:00Z'}); render()")
+        check(task_order().index('q2') < task_order().index('q1'), 'changing company attention visibly reverses equal fixture tasks')
+        pg.evaluate("raw=>{data=normalise(JSON.parse(raw));render()}", balance_snapshot)
+        check(pg.locator('.item[data-id=t2] .f-kind[title=email]').count() == 1, 'email kind guessed on collapsed row')
+        pg.click('.hero [data-choose=start]'); check(pg.locator('.drawer').count() == 1, 'Start opens editor'); pg.click('[data-e=close]')
+        original = pg.evaluate('JSON.stringify(data)')
+        hero_id = pg.locator('.hero [data-choose=skip]').get_attribute('data-id')
+        pg.click('.hero [data-choose=skip]')
+        check(pg.evaluate("id => {const x=byId(id); return x.touched && x.nudge===-1 && !x.downs && !x.letgo}", hero_id), 'Skip soft nudges without Let go')
+        pg.evaluate("raw=>{data=normalise(JSON.parse(raw));render()}", original)
+        hero_id = pg.locator('.hero [data-choose=tomorrow]').get_attribute('data-id'); pg.click('.hero [data-choose=tomorrow]')
+        check(pg.evaluate("id=>byId(id).park.until===addDays(today(),1)", hero_id), 'Not today parks until tomorrow')
+        pg.evaluate("raw=>{data=normalise(JSON.parse(raw));render()}", original)
+        hero_id = pg.locator('.hero [data-choose=done]').get_attribute('data-id'); pg.click('.hero [data-choose=done]')
+        check(pg.evaluate('id=>byId(id).done', hero_id), 'hero Done completes task')
+        pg.evaluate("raw=>{data=normalise(JSON.parse(raw));render()}", original)
+        for k in range(3): pg.locator('.quick-strip [data-choose=quickdone]').first.click()
+        check(pg.locator('.toast').text_content() == '✦ Quick ones cleared! ✦', 'clearing quick batch celebrates')
+        check(pg.evaluate('data.settings.quickRewards.length') == 1, 'quick batch records fishbowl reward once')
+        pg.evaluate("""() => {
+          const x=byId('q1'); x.done=false;x.repeat={freq:'day',interval:1,from:'due'};x.due=today();x.history=Array(50).fill('2026-12-03');
+          data.settings.quickBatch={id:'repeat-batch',date:today(),ids:['q1'],completedIds:[]};data.settings.quickRewards=[];
+          completeItem('q1');completeItem('q1');
+        }""")
+        check(pg.evaluate("data.settings.quickRewards.length===1 && !byId('q1').done && byId('q1').history.length===50"), 'repeating quick task celebrates once even with capped history')
+        pg.evaluate("raw=>{data=normalise(JSON.parse(raw));render()}", original)
+        pg.click('[data-act=settings]')
+        # All existing dialogs accept by default; replace for a named area.
+        pg.remove_listener('dialog', accept_dialog); pg.once('dialog', lambda d: d.accept('Test area'))
+        pg.click('[data-s=addarea]'); pg.on('dialog', accept_dialog)
+        pg.select_option('[data-s=areacompany][data-area="Test area"]', 'CSV')
+        pg.locator('[data-s=areacolor][data-area="Test area"]').evaluate("e=>{e.value='#123456';e.dispatchEvent(new Event('change',{bubbles:true}))}")
+        check(pg.evaluate("data.settings.areas.some(a=>a.name==='Test area' && a.company==='CSV' && a.color==='#123456')"), 'create area with company and colour')
+        pg.click('[data-s=close]')
+        pg.click('[data-act=add]:visible'); pg.fill('#a_title', 'Send test form @CSV !med ~2 &Pricing'); pg.click('[data-type=task]')
+        pg.select_option('#a_kind', 'form'); pg.select_option('#a_area', 'Test area'); pg.click('[data-go=add]')
+        added = pg.evaluate("data.items.find(i=>i.title==='Send test form').id")
+        check(pg.evaluate("id=>byId(id).kind==='form' && byId(id).area==='Pricing'", added), 'Add kind override and area shorthand')
+        pg.evaluate('id=>openEditor(id)', added); pg.select_option('#e_kind','call'); pg.select_option('#e_area','Test area'); pg.click('[data-e=save]')
+        check(pg.locator(f'.item[data-id="{added}"] .f-kind[title=call]').count() == 1, 'editor overrides guessed kind')
+        pg.wait_for_timeout(1200)
+        store['conflict_once'] = True
+        pg.evaluate('id=>openEditor(id)', added); pg.select_option('#e_kind','none'); pg.click('[data-e=save]')
+        check(pg.locator(f'.item[data-id="{added}"] .f-kind').count() == 0, 'None disables guessed kind')
+        pg.wait_for_timeout(2200)
+        saved = json.loads(store['content'])
+        check(saved['settings'].get('externalChange') == 'kept' and next(x for x in saved['items'] if x['id']==added)['kind']=='none', '409 replay preserves other-device changes and kind override')
+        pg.select_option('#groupBy','area')
+        check(pg.locator('.hsec:has-text("Test area") .item').count() == 1, 'Tasks groups assigned items by Area')
+        check(pg.locator('.hsec:has-text("Noise") .area-summary').inner_text() == '0 open · stalled', 'empty area is stalled')
+        check('Next:' in pg.locator('.hsec:has-text("Test area") .area-summary').inner_text(), 'active area shows next action')
+        pg.evaluate("ui.focusArea='tasks';render()")
+        pg.locator('.area[data-drop=tasks] .abody').evaluate('e=>e.scrollTop=500')
+        pg.screenshot(path=os.path.join(OUT,'areas.png'), style='.toast{visibility:hidden}')
+        pg.evaluate("ui.focusArea=null;render()")
+        pg.evaluate("mutate(d=>{d.items.filter(i=>i.area==='Test area').forEach(i=>i.touched='2026-10-01')},'test stale area')")
+        check('stalled' in pg.locator('.hsec:has-text("Test area") .area-summary').inner_text(), 'untouched area is stalled after 14 days')
+        pg.click('[data-act=settings]')
+        pg.remove_listener('dialog', accept_dialog); pg.once('dialog', lambda d: d.accept('Renamed area'))
+        pg.click('[data-s=renarea][data-area="Test area"]'); pg.on('dialog', accept_dialog)
+        check(pg.evaluate("id=>byId(id).area==='Renamed area'", added), 'rename updates area references')
+        pg.click('[data-s=delarea][data-area="Renamed area"]')
+        check(pg.evaluate("id=>!byId(id).area && !data.settings.areas.some(a=>a.name==='Renamed area')", added), 'remove clears area references')
+        pg.click('[data-s=close]')
+        pg.evaluate("raw=>{data=normalise(JSON.parse(raw));render()}", original)
+        pg.select_option('#groupBy','none')
+        for theme in ['pixel','classic']:
+            for mode in ['light','dark']:
+                pg.emulate_media(color_scheme=mode); pg.evaluate("theme=>{ui.theme=theme;render();document.querySelectorAll('.abody').forEach(e=>e.scrollTop=0);document.querySelector('.toast')?.remove()}",theme)
+                check(pg.evaluate('document.documentElement.scrollWidth <= innerWidth'), f'{theme} {mode} desktop has no horizontal overflow')
+                pg.screenshot(path=os.path.join(OUT,f'desktop-{theme}-{mode}.png'))
+        pg.emulate_media(color_scheme='light'); pg.evaluate("ui.theme='pixel';render()")
+        for width in [1250,1920]:
+            pg.set_viewport_size({'width':width,'height':880}); pg.wait_for_timeout(150)
+            check(pg.evaluate('document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight'), f'desk fits at {width}px')
+            pg.screenshot(path=os.path.join(OUT,f'desktop-{width}.png'))
+        pg.set_viewport_size({'width':1500,'height':880})
         pg.screenshot(path=os.path.join(OUT, 'desk.png'))
         pg.click('[data-act=add]:visible'); pg.fill('#a_title', 'New idea from smoke test'); pg.click('[data-go=add]'); pg.wait_for_timeout(300)
         pg.click('.scene-object[data-focus=holding]'); pg.wait_for_timeout(100)
@@ -140,7 +234,7 @@ try:
         # ---- phone ----
         ctx = b.new_context(viewport={'width': 390, 'height': 844}); ctx.route('https://api.github.com/**', api); ctx.add_init_script(INIT)
         pg = ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
-        pg.goto('http://localhost:8765/'); pg.wait_for_timeout(1500)
+        pg.clock.install(time=datetime(2026,12,4,12,tzinfo=timezone.utc)); pg.goto('http://localhost:8765/'); pg.wait_for_timeout(1500)
         check(pg.locator('.abody').count() == 0, 'stacked layout starts collapsed')
         check(pg.locator('.desk .area').count() == 8, 'phone retains all eight stacked area headers')
         for area in ['notes','holding','lists','github','done']:
@@ -164,6 +258,12 @@ try:
         pg.screenshot(path=os.path.join(OUT, 'phone-bin.png'))
         pg.click('.binmodal [data-b=close]')
         pg.click('.aname[data-focus=tasks]'); pg.wait_for_timeout(200)
+        check(pg.locator('.hero').count() == 1 and pg.locator('.quick-strip').count() == 1, 'phone shows hero and quick strip')
+        for theme in ['pixel','classic']:
+            for mode in ['light','dark']:
+                pg.emulate_media(color_scheme=mode); pg.evaluate("theme=>{ui.theme=theme;render();document.querySelectorAll('.abody').forEach(e=>e.scrollTop=0);document.querySelector('.toast')?.remove()}",theme)
+                check(pg.evaluate('document.documentElement.scrollWidth <= innerWidth'), f'{theme} {mode} phone has no horizontal overflow')
+                pg.screenshot(path=os.path.join(OUT,f'phone-{theme}-{mode}.png'), full_page=True)
         pg.screenshot(path=os.path.join(OUT, 'phone.png'))
         ctx.close(); b.close()
 finally:
