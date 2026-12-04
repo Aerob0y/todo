@@ -1305,7 +1305,21 @@ function openBin(){
   draw(); document.body.appendChild(ov);
 }
 let homeOpen = new Set();
-const isNarrow = () => window.matchMedia('(max-width:1000px)').matches;
+/* Layout mode per device: auto (by width), desk (always the desk) or phone (always the phone layout).
+   Width-based @media rules are switched on or off at runtime; Desk also widens the viewport so phones zoom out. */
+const layoutMode = () => ['desk','phone'].includes(ui.layoutMode) ? ui.layoutMode : 'auto';
+const isNarrow = () => layoutMode() === 'phone' ? true : layoutMode() === 'desk' ? false : window.matchMedia('(max-width:1000px)').matches;
+let widthRules = null;
+function applyLayoutMode(){
+  if(!widthRules){ widthRules = [];
+    for(const sh of document.styleSheets){ let rules; try{ rules = sh.cssRules; }catch(_){ continue; }
+      for(const r of rules){ if(r instanceof CSSMediaRule && /(max|min)-width/.test(r.media.mediaText)) widthRules.push({r, orig:r.media.mediaText, max:/max-width/.test(r.media.mediaText)}); } } }
+  const m = layoutMode();
+  widthRules.forEach(w => { const t = m === 'auto' ? w.orig : ((m === 'phone') === w.max ? 'all' : 'not all'); if(w.r.media.mediaText !== t) w.r.media.mediaText = t; });
+  const vp = document.querySelector('meta[name=viewport]');
+  const want = m === 'desk' && window.screen.width < 1001 ? 'width=1280' : 'width=device-width, initial-scale=1, viewport-fit=cover';
+  if(vp && vp.content !== want) vp.content = want;
+}
 let lastNarrow = isNarrow();
 window.addEventListener('resize', () => { const n = isNarrow(); if(n !== lastNarrow && data && ui.tab === 'home') render(); lastNarrow = n; });
 const PXI = {
@@ -1505,6 +1519,7 @@ function filterBar(activeFilters, home){
 /* ===================== Rendering ===================== */
 const app = document.getElementById('app');
 function render(){
+  applyLayoutMode();
   if(!conn.token){ renderSetup(); return; }
   if(!data){ app.innerHTML = '<div class="empty">Loading your list…</div>'; return; }
   if(ui.tab !== 'home'){ ui.tab = 'home'; saveUi(); }
@@ -1952,6 +1967,8 @@ function openSettings(){
       <h2>Settings</h2>
       <h3>Look</h3>
       <div class="seg"><button data-s="theme" data-v="pixel" class="${isPixel()?'on':''}">Pixel art</button><button data-s="theme" data-v="classic" class="${!isPixel()?'on':''}">Classic</button></div>
+      <h3>Layout on this device</h3>
+      <div class="seg"><button data-s="layout" data-v="auto" class="${layoutMode()==='auto'?'on':''}">Auto</button><button data-s="layout" data-v="desk" class="${layoutMode()==='desk'?'on':''}">Desk</button><button data-s="layout" data-v="phone" class="${layoutMode()==='phone'?'on':''}">Phone</button></div>
       <h3>Companies</h3>
       <div class="chips">${data.settings.companies.map((c,ix)=>`<span class="chipedit"><input type="color" class="cpick" data-s="cocolor" data-c="${esc(c)}" value="${coColor(c)}" title="Colour">${esc(c)}<button data-s="rencomp" data-ix="${ix}" title="Rename">✎</button><button data-s="upcomp" data-ix="${ix}" title="Move left">←</button><button data-s="delcomp" data-ix="${ix}" title="Remove">✕</button></span>`).join('')}
         <button class="btn" data-s="addcomp">+ Add</button></div>
@@ -1990,6 +2007,7 @@ function openSettings(){
     const S = data.settings;
     if(a === 'close'){ ov.remove(); return; }
     if(a === 'theme'){ ui.theme = b.dataset.v; saveUi(); render(); draw(); return; }
+    if(a === 'layout'){ ui.layoutMode = b.dataset.v; saveUi(); applyLayoutMode(); lastNarrow = isNarrow(); render(); draw(); return; }
     if(a === 'homeup'){ const c = JSON.parse(JSON.stringify(homeCfg())); [c[ix-1], c[ix]] = [c[ix], c[ix-1]]; mutate(d => { d.settings.home = c; }, 'Reorder Home'); draw(); return; }
     if(a === 'homedel'){ const c = JSON.parse(JSON.stringify(homeCfg())); c.splice(ix,1); mutate(d => { d.settings.home = c; }, 'Remove Home section'); draw(); return; }
     if(a === 'homeon' || a === 'homeadd') return;

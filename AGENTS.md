@@ -77,6 +77,10 @@ Phones start with Note / Holding / Idea for AI capture (Enter saves, Shift+Enter
 
 Drag/drop onto the notebook copies the item's title and notes into Scratch, preserving the original item. Other scene objects use `moveItem`. Area names or expand buttons open focus mode, with Back/Escape to return.
 
+## Layout mode
+
+Settings → "Layout on this device" sets `ui.layoutMode` (`auto`, `desk` or `phone`, saved per device). `applyLayoutMode()` turns the width-based `@media` rules on or off at runtime. In Desk mode on a narrow screen it also sets the viewport to `width=1280`, so a phone zooms out to the full desk. Always use `isNarrow()` rather than your own width checks, and keep width breakpoints as `max-width:1000px` / `min-width:1001px` / `max-width:700px` so the switch keeps working.
+
 ## Michael's preferences (learned the hard way)
 
 - **No helper or explanatory text in the UI:** no empty-state messages, no "drag here to…", no tab descriptions. Short placeholders are fine.
