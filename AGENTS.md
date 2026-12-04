@@ -132,7 +132,7 @@ The work is in three issues labelled `ai-ready`, to be done in this order:
 2. #2 Tasks: "Do this next", company balance, small-task icons, Areas
 3. #3 Done: animated pixel fishbowl reward
 
-Work through them one at a time, each on a branch with its own PR (or push to main if Michael asks). Comment on the issue with what changed and screenshots, then close it.
+Don't stack PRs on other PR branches: always branch from and target `main`. A stacked PR merged into its base branch never reaches the live site. Work through them one at a time, each on a branch with its own PR (or push to main if Michael asks). Comment on the issue with what changed and screenshots, then close it.
 
 ## Roadmap (agreed plan, not yet built)
 
