@@ -1,7 +1,7 @@
 {
  "version": 1,
  "settings": {"companies": ["ZQN", "CSV", "Personal"], "collections": ["Movies", "Books"], "views": [], "areas": [{"name": "Pricing", "color": "#c26732", "company": "ZQN"}, {"name": "Blog posts", "color": "#7355ab", "company": "CSV"}, {"name": "Noise", "color": "#447799"}]},
- "notes": {"longterm": "", "scratch": "", "daily": {}},
+ "notes": {"longterm": "# Legacy long term\n\nKept for reference.", "scratch": "Legacy scratch fixture", "daily": {"2026-12-03": "# Earlier daily note"}},
  "bin": [],
  "items": [
   {"id": "h1", "type": "holding", "title": "Idea: chart of ski slope gradients", "tags": [], "created": "2026-12-01T09:00:00Z", "done": false, "archived": false, "order": 1},
@@ -22,6 +22,10 @@
   {"id": "dz", "type": "task", "title": "Fixture completion ZQN", "company": "ZQN", "done": true, "doneAt": "2026-11-28T09:00:00Z", "created": "2026-11-01T09:00:00Z", "tags": []},
   {"id": "dp", "type": "task", "title": "Fixture completion Personal", "company": "Personal", "done": true, "doneAt": "2026-12-03T09:00:00Z", "created": "2026-11-01T09:00:00Z", "tags": []},
   {"id": "q1", "type": "task", "title": "Call the supplier", "company": "ZQN", "priority": "low", "size": 1, "created": "2026-12-01T09:00:00Z", "tags": []},
-  {"id": "q2", "type": "task", "title": "Fill application form", "company": "Personal", "priority": "low", "size": 2, "created": "2026-12-01T09:00:00Z", "tags": []}
+  {"id": "q2", "type": "task", "title": "Fill application form", "company": "Personal", "priority": "low", "size": 2, "created": "2026-12-01T09:00:00Z", "tags": []},
+  {"id": "r-today", "type": "reminder", "title": "Team check-in", "due": "2026-12-04", "time": "14:30", "tags": [], "created": "2026-12-01T09:00:00Z", "done": false, "company": "Personal"},
+  {"id": "r-tomorrow", "type": "reminder", "title": "Send form", "due": "2026-12-05", "time": "09:00", "tags": [], "created": "2026-12-01T09:00:00Z", "done": false, "company": "Personal"},
+  {"id": "r-week", "type": "reminder", "title": "Book appointment", "due": "2026-12-08", "time": "11:00", "tags": [], "created": "2026-12-01T09:00:00Z", "done": false, "company": "Personal"},
+  {"id": "r-overdue", "type": "reminder", "title": "Old reminder", "due": "2026-12-03", "time": "10:00", "tags": [], "created": "2026-12-01T09:00:00Z", "done": false, "company": "Personal"}
  ]
 }

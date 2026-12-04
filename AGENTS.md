@@ -67,26 +67,15 @@ Item fields:
 
 ## The Home desk (current UI)
 
-There are three columns on desktop, sized to fit the window with no page scroll.
+Desktop mounts Tasks, Reminders and Back burner below the pixel scene, sized to the viewport without page scroll. The scene opens the notebook, lists, holding tray, GitHub, full reminders and Done; its bin is the only desktop bin. The daily reminder is a wall note and Let go is a bin badge.
 
-- **Left column:**
-  - **Holding:** the default for **+ Add**. No tick boxes; just a bullet.
-  - **Tasks:** exactly two balanced columns of sections: Next up, High priority, Quick wins (≤30 min), Personal, one per company, Everything else. Each task appears once, in the first section it fits. The daily reminder card and the Let go? and needs-detail cards sit on top.
-- **Middle column:**
-  - **Reminders**, sorted by date.
-  - **Back burner:** parked items.
-  - **Done:** today's completions.
-- **Right column:**
-  - **Notes:** Daily / Scratch / Long term. Collapsed until a page is chosen.
-  - **GitHub:** AI tickets for now.
-- **Bin:** a fixed button in the corner.
+Tasks has a score-ranked chooser, two alternatives, a daily Quick ones strip and two balanced columns of task sections. Reminders is an agenda grouped Today (including overdue), Tomorrow, This week (next seven days) and Later, with times visible on collapsed rows.
 
-Behaviour:
+The notebook opens full screen with Scratch, Snippets, My details, Docs and Lists tabs. Scratch saves timestamped entries on double Enter or New entry. Snippets support copy, edit, delete and ordering. Details are tap-to-copy and have a one-off plain-text warning per device. Docs keeps the existing synced note library, local Markdown files and legacy long-term/daily notes. Lists reuses shared collection items, with checkboxes only inside the notebook; the bookshelf is a shortcut to that tab.
 
-- **Drag and drop** onto an area or the bin calls `moveItem`. Phones use the **Move to…** select instead.
-- **Hover** (desktop) grows an area while the others in its column shrink.
-- **Clicking an area name or ⤢** opens focus mode: that area fills the screen, the others become drop-target headings on the right, with a big Back button. Escape also exits.
-- **Narrow windows and phones** (≤1000px): areas stack, start collapsed, and tapping a header toggles it. There's a Collapse all button.
+Phones start with Note / Holding / Idea for AI capture (Enter saves, Shift+Enter inserts a newline), area launchers, the next three tasks and today's reminders. Stacked headers retain access to all areas. Holding and AI captures both create Holding items; AI sets `ai:true, aiStatus:'ready'`.
+
+Drag/drop onto the notebook copies the item's title and notes into Scratch, preserving the original item. Other scene objects use `moveItem`. Area names or expand buttons open focus mode, with Back/Escape to return.
 
 ## Michael's preferences (learned the hard way)
 
@@ -154,8 +143,15 @@ Don't stack PRs on other PR branches: always branch from and target `main`. A st
 
 Desktop mounts Tasks, Reminders and Back burner only. Scene objects open the other areas in focus mode; the scene bin is the only desktop bin (focus mode retains a header bin). The daily reminder opens from a wall note and Let go opens from the bin badge. Neither card occupies Tasks. The desktop layout uses the available viewport height, including at 1250 × 760.
 
-Phones retain all eight stacked area headers until mobile capture/launchers land in #1. Every header can expand or open focus mode. Keep #1 open for its remaining notebook, agenda and mobile capture work.
+Phones retain stacked area headers alongside capture and launchers. Lists opens the notebook's Lists tab.
 
 ## Task chooser and reward handoff
 
 The Tasks area starts with one score-ranked hero and two alternatives. Quick ones uses `settings.quickBatch` (`id`, `date`, `ids`, `completedIds`, optional `completedAt`) for a stable daily batch. Completing it appends `{id, date, ids}` to `settings.quickRewards` once, for the fishbowl in #3. All updates use replay-safe mutations. Area grouping includes empty areas so stalled work streams remain visible.
+
+
+## Notebook data
+
+All new notebook content lives under `data.notes`: `scratchEntries: [{id, created, text}]`, `snippets: [{id, name, text}]`, and `details: [{id, label, value}]`. `normalise()` imports legacy `notes.scratch` once when `scratchEntries` is absent, retaining the original text; existing `longterm`, `daily` and `library` are preserved. Lists continue to use existing `data.items` with `type:'list'` and `collection` so old devices can read them.
+
+Append Scratch entries with a stable id and ISO timestamp; do not overwrite existing entries. Snippet/detail updates and ordering must survive mutation replay by id. Do not store passwords in My details. `ui.bookTab` remembers the device's notebook tab; `todo.detailsWarning` remembers its warning acknowledgement. Docs edit timers capture content before navigation so switching tabs cannot save an empty editor.
