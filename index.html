@@ -416,6 +416,11 @@ body.pixel .ntabs button.on{background:var(--ac);color:#fff}
 .chooser{margin-bottom:12px;min-width:0}.hero,.quick-strip{padding:12px;border:2px solid var(--line);background:var(--bg);margin-bottom:8px}.hero h3{margin:0 0 8px;font-size:13px}.hero-title{display:block;background:none;border:0;color:inherit;font:inherit;font-size:20px;text-align:left;overflow-wrap:anywhere;cursor:pointer}.reason,.area-summary{font-size:12px;color:var(--muted);margin:7px 0}.reason{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.choose-actions,.alternatives{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.alternatives .btn{flex:1;min-width:0;white-space:normal;overflow-wrap:anywhere}.quick-strip>div{display:flex;gap:6px;margin-top:6px}.quick-strip>div .btn:first-child{flex:1;min-width:0;text-align:left;white-space:normal;overflow-wrap:anywhere}.hsec{border-top:3px solid var(--sc)}.f select{max-width:100%}body.pixel .reason,body.pixel .area-summary{font-size:16px}
 @media(min-width:1001px){.quick-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.quick-strip>b{grid-column:1/-1}.quick-strip>div{margin:0}}
 @media(prefers-color-scheme:dark){.hero,.quick-strip{border-color:var(--muted)}}
+.book{height:100%;min-height:0;display:flex;flex-direction:column}.book-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;flex:none}.book-tabs button{border:1px solid var(--line);background:var(--bg);padding:7px 12px}.book-tabs button[aria-pressed=true]{background:var(--ac);color:white}.book-content{flex:1;min-height:0;overflow:auto;padding:2px}.book-content pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 ui-monospace,monospace}.book-cards article,.scratch-entries article{border:1px solid var(--line);padding:12px;margin:10px 0;background:var(--bg)}.book-cards h3{margin-top:0}.book-actions{display:flex;gap:6px;flex-wrap:wrap}#scratch_text{display:block;width:100%;min-height:100px;padding:10px;background:var(--bg);border:1px solid var(--line);resize:vertical;margin-bottom:8px}.scratch-entries time{font-size:16px;color:var(--muted)}.detail-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.detail-copy{flex:1;min-width:120px;background:none;border:0;text-align:left;overflow-wrap:anywhere}.detail-copy b,.detail-copy span{display:block}.details-warning{background:var(--amber-bg);padding:12px;margin-bottom:12px}.details-warning .btn{margin-left:8px}.book-edit label{display:block;margin:10px 0 4px}.book-edit input,.book-edit textarea,.capture-form textarea{width:100%;border:1px solid var(--line);background:var(--bg);padding:10px}.book-edit textarea,.capture-form textarea{min-height:160px}.legacy-doc{margin:12px 0}.book-content .noteapp,.book-content .notebook{height:calc(100% - 36px);min-height:300px}.notebook-list-group{margin:12px 0}
+.agenda-group h3{margin:6px 0;font-size:12px}.agenda-entry time{display:block;font-size:13px;color:var(--muted)}.agenda-entry time:empty{display:none}.agenda-entry .overdue{color:var(--red)}.agenda-entry{margin-bottom:8px}
+body.pixel .agenda-entry time{font-size:18px}body.pixel .chooser .task-title-button{font-family:'VT323',monospace;font-size:20px;text-transform:none;line-height:1.15}
+.chooser .task-title-button{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:100%}body.pixel .quick-strip>div .chk,.quick-strip>div .chk{flex:none;width:24px;height:24px;margin:auto 0;padding:0;min-width:24px}.mobile-capture{display:flex;gap:6px;margin-bottom:10px}.mobile-capture>.btn{flex:1;padding:12px 6px}.mobile-launchers{display:flex;gap:4px;justify-content:space-between;margin-bottom:10px}.mobile-launchers button{min-width:0;background:var(--bg);border:1px solid var(--line);padding:6px}.mobile-launchers .pxi{display:block;width:20px;height:20px;margin:0 auto 4px;fill:currentColor}.mobile-launchers span{font-size:12px}.mobile-glance{margin:0 0 12px}.mobile-glance h3{margin:12px 0 6px}.mobile-glance>section{margin-bottom:12px}
+@media(max-width:1000px){.book-tabs{gap:4px}.book-tabs button{padding:8px 6px}.book-content .noteapp,.book-content .notebook{height:480px}.book-content .noteapp{grid-template-columns:110px minmax(0,1fr)}.mobile-capture>.btn{font-size:11px}.book-edit{margin:auto}.detail-row>.btn{padding:6px}.mobile-launchers .pxi{margin-right:auto!important}}
 </style>
 </head>
 <body>
@@ -454,7 +459,7 @@ const WD = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 
 function emptyData(){
-  return {version:1, settings:{companies:['ZQN','CSV','Personal'], collections:['Movies','Books'], areas:[], views:[]}, items:[]};
+  return {version:1, settings:{companies:['ZQN','CSV','Personal'], collections:['Movies','Books'], areas:[], views:[]}, notes:{longterm:'',scratch:'',daily:{},scratchEntries:[],snippets:[],details:[],library:{folders:[],items:[]}}, bin:[], items:[]};
 }
 
 /* ===================== Date helpers ===================== */
@@ -610,6 +615,9 @@ function normalise(d){
   d.settings = Object.assign(emptyData().settings, d.settings || {});
   d.settings.areas = Array.isArray(d.settings.areas) ? d.settings.areas : [];
   d.notes = Object.assign({longterm:'', scratch:'', daily:{}}, d.notes || {});
+  if(!Array.isArray(d.notes.scratchEntries)) d.notes.scratchEntries = d.notes.scratch ? [{id:'legacy-scratch',created:'',text:d.notes.scratch}] : [];
+  d.notes.snippets = Array.isArray(d.notes.snippets) ? d.notes.snippets : [];
+  d.notes.details = Array.isArray(d.notes.details) ? d.notes.details : [];
   d.notes.library = Object.assign({folders:[], items:[]}, d.notes.library || {});
   d.notes.library.folders = (d.notes.library.folders || []).map(f => typeof f === 'string' ? {id:uid(), name:f} : f).filter(f => f && f.id && f.name);
   d.notes.library.items = (d.notes.library.items || []).map(n => Object.assign({id:uid(), title:'', body:'', folder:'', created:nowIso(), updated:nowIso()}, n));
@@ -828,8 +836,17 @@ function chooserHtml(tasks){
   const current = batch && !batch.completedAt ? batch.ids.map(byId).filter(x=>x && !x.done && isLive(x) && tasks.some(t=>t.id===x.id) && !(batch.completedIds || []).includes(x.id)) : [];
   const quick = batch?.date === today() ? current : ranked.filter(i=>sizeOf(i) && sizeOf(i)<=3).slice(0,3);
   if(quick.length && (!batch || batch.date !== today())){ const ids=quick.map(i=>i.id); setTimeout(()=>startQuickBatch(ids),0); }
-  const action = (i,a,label) => `<button class="btn" data-choose="${a}" data-id="${esc(i.id)}" aria-label="${esc(a==='quickdone'?'Complete '+i.title:label)}">${esc(label)}</button>`;
-  return `<div class="chooser"><div class="hero"><h3>Do this next</h3><button class="hero-title" data-choose="start" data-id="${esc(hero.id)}">${esc(hero.title)}</button><div class="reason" title="${esc(whyText(hero))}">${esc(whyText(hero))}</div><div class="choose-actions">${action(hero,'start','Start')}${action(hero,'done','Done')}${action(hero,'skip','Skip for now')}${action(hero,'tomorrow','Not today')}</div></div><div class="alternatives">${ranked.slice(1,3).map(i=>action(i,'start',i.title)).join('')}</div>${quick.length ? `<div class="quick-strip" data-quick-ids="${esc(quick.map(i=>i.id).join(','))}"><b>${quick.length} quick ones · ~${quick.reduce((n,i)=>n+({1:5,2:10,3:30}[sizeOf(i)]),0)} min</b>${quick.map(i=>`<div>${action(i,'start',i.title)}${action(i,'quickdone','✓')}</div>`).join('')}</div>`:''}</div>`;
+  const action = (i,a,label,title=false) => `<button class="btn${title?' task-title-button':''}"${title?` title="${esc(i.title)}"`:''} data-choose="${a}" data-id="${esc(i.id)}" aria-label="${esc(a==='quickdone'?'Complete '+i.title:label)}">${esc(label)}</button>`;
+  return `<div class="chooser"><div class="hero"><h3>Do this next</h3><button class="hero-title" data-choose="start" data-id="${esc(hero.id)}">${esc(hero.title)}</button><div class="reason" title="${esc(whyText(hero))}">${esc(whyText(hero))}</div><div class="choose-actions">${action(hero,'start','Start')}${action(hero,'done','Done')}${action(hero,'skip','Skip for now')}${action(hero,'tomorrow','Not today')}</div></div><div class="alternatives">${ranked.slice(1,3).map(i=>action(i,'start',i.title,true)).join('')}</div>${quick.length ? `<div class="quick-strip" data-quick-ids="${esc(quick.map(i=>i.id).join(','))}"><b>${quick.length} quick ones · ~${quick.reduce((n,i)=>n+({1:5,2:10,3:30}[sizeOf(i)]),0)} min</b>${quick.map(i=>`<div>${action(i,'start',i.title,true)}<button class="chk${i.company?' co':''}" data-choose="quickdone" data-id="${esc(i.id)}" style="--cc:${coColor(i.company) || 'var(--accent)'}" aria-label="Complete ${esc(i.title)}"></button></div>`).join('')}</div>`:''}</div>`;
+}
+function agendaHtml(items){
+  const groups = {'Today':[], 'Tomorrow':[], 'This week':[], 'Later':[]};
+  items.forEach(i=>{ const day=i.due || (i.when==='Today'?today():null); const label=day && day<=today()?'Today':day===addDays(today(),1)?'Tomorrow':(day && day<=addDays(today(),7)) || i.when==='This week'?'This week':'Later'; groups[label].push(i); });
+  return Object.entries(groups).filter(([k,rows])=>rows.length).map(([k,rows])=>`<section class="agenda-group"><h3>${k}</h3>${rows.map(i=>`<div class="agenda-entry"><time${i.due && i.due<today()?' class="overdue"':''}>${i.due && i.due<today()?'Overdue · ':''}${esc(i.time || '')}${k!=='Today' && k!=='Tomorrow' && i.due?' · '+esc(fmtDue({due:i.due})):''}</time>${itemHtml(i)}</div>`).join('')}</section>`).join('');
+}
+function captureBarHtml(){
+  if(!isNarrow() || ui.focusArea) return '';
+  return `<div class="mobile-capture">${[['note','Note'],['holding','Holding'],['ai','Idea for AI']].map(([key,label])=>`<button class="btn" data-capture="${key}">${label}</button>`).join('')}</div><nav class="mobile-launchers" aria-label="Open area">${[['notes','Notebook'],['lists','Lists'],['holding','Holding'],['github','GitHub'],['reminders','Reminders'],['done','Done']].map(([key,label])=>`<button data-focus="${key}" aria-label="${label}" title="${label}">${pxIcon(key)}<span>${label}</span></button>`).join('')}</nav>`;
 }
 function homeHtml(rs, lg){
   // ---- Tasks area: the section logic from before, compact ----
@@ -884,7 +901,7 @@ function homeHtml(rs, lg){
   const col1 = area('tasks', 'Tasks', '#1f6f5c', taskCount,
       `${chooser}${taskSecs || empty('No open tasks. Drop something here to make it a task.')}`, {flex:3})
     + area('notes', 'Notes', '#0891b2', null, notes, {flex: notesOpen ? 2 : 1, extra: notesOpen && ui.focusArea !== 'notes' ? `<button class="nhide" data-act="notesclose" title="Hide notepad">▴</button>` : ''});
-  const col2 = area('reminders', 'Reminders', '#2563a8', reminders.length, reminders.length ? `<div class="list">${reminders.map(itemHtml).join('')}</div>` : empty('Nothing to remember. Drop items here to make them reminders.'), {flex:2})
+  const col2 = area('reminders', 'Reminders', '#2563a8', reminders.length, reminders.length ? agendaHtml(reminders) : empty('Nothing to remember. Drop items here to make them reminders.'), {flex:2})
     + area('backburner', 'Back burner', '#d97706', burner.length, burner.length ? `<div class="list">${burner.map(itemHtml).join('')}</div>` : empty('Drop tasks here to park them. Give them a date and they come back marked Follow up.'), {flex:2})
     + area('done', 'Done', '#16a34a', doneToday.length + repToday.length, `<div class="donestat"><b>${doneToday.length + repToday.length}</b> today · <b>${doneWeek}</b> this week</div>${doneToday.length || repToday.length ? `<div class="list">${doneToday.concat(repToday).map(itemHtml).join('')}</div>` : empty('Drop a task here to complete it.')}`, {flex:1.4});
   const col3 = area('holding', 'Holding', '#7c3aed', holding.length,
@@ -899,12 +916,52 @@ function homeHtml(rs, lg){
   const dailyNote = rs ? `<button class="daily-note" data-act="dailyreminder" title="Daily reminder: ${esc(rs.title)}"><b>Daily reminder</b><span>${esc(rs.title)}</span></button>` : '';
   const sceneObj = (key, label, count) => `<button class="scene-object${key==='bin'?' scene-bin':''}" data-drop="${key}"${key==='bin'?' data-act="openbin"':' data-focus="'+key+'"'} title="Open ${label}">${sceneSprite(key)}${count ? `<span class="c">${count}</span>` : ''}</button>${key==='bin' && lg ? `<button class="letgo-badge" data-act="reviewletgo" title="Review Let go?">Let go? ${lg}</button>` : ''}`;
   const scene = `<div class="desk-scene">${dailyNote}${sceneObj('notes','Notebook')}${sceneObj('lists','Books')}${sceneObj('holding','In-tray',holding.length)}${sceneObj('github','Monitor',aiq.length)}${sceneObj('reminders','Calendar',reminders.length)}${sceneObj('done','Fishbowl',doneToday.length)}${sceneObj('bin','Bin')}</div>`;
-  if(narrow) return `${dailyNote}<div class="desk"><div class="dcol">${col1}</div><div class="dcol">${col2}</div><div class="dcol">${col3}</div></div>`;
+  if(narrow) return `<div class="mobile-glance"><section><h3>Next up</h3>${data.items.filter(i=>i.type==='task' && !i.parent && !i.ai && isLive(i) && homeMatch(i)).sort((a,b)=>score(b)-score(a)).slice(0,3).map(itemHtml).join('')}</section><section>${agendaHtml(reminders.filter(i=>(i.due && i.due<=today()) || (!i.due && i.when==='Today')))}</section></div>${dailyNote}<div class="desk"><div class="dcol">${col1}</div><div class="dcol">${col2}</div><div class="dcol">${col3}</div></div>`;
   return `${scene}<div class="desk"><div class="dcol">${AM.tasks.html}</div><div class="dcol">${AM.reminders.html}${AM.backburner.html}</div></div>`;
 }
 function notesHtml(){
   const open = ui.notesOpen || ui.focusArea === 'notes' || (isNarrow() && (ui.openAreas || []).includes('notes'));
-  return open ? (ui.notebookOpen ? `<div class="ntabs"><button data-act="noteapp">← Notes</button></div>${notebookHtml()}` : noteAppHtml()) : '';
+  if(!open) return '';
+  const tab = ['scratch','snippets','details','docs','lists'].includes(ui.bookTab) ? ui.bookTab : 'scratch';
+  const tabs = `<nav class="book-tabs" aria-label="Notebook tabs">${[['scratch','Scratch'],['snippets','Snippets'],['details','My details'],['docs','Docs'],['lists','Lists']].map(([key,label])=>`<button data-book-tab="${key}" aria-pressed="${tab===key}">${label}</button>`).join('')}</nav>`;
+  let content = '';
+  if(tab==='scratch') content = `<form id="scratch_form"><textarea id="scratch_text" placeholder="New entry" aria-label="Scratch entry">${esc(scratchDraft)}</textarea><button class="btn">New entry</button></form><div class="scratch-entries">${data.notes.scratchEntries.slice().reverse().map(n=>`<article><time>${n.created?esc(new Date(n.created).toLocaleString()):'Scratch'}</time><pre>${esc(n.text)}</pre></article>`).join('')}</div>`;
+  if(tab==='snippets') content = `<button class="btn" data-book-new="snippets">+ Snippet</button><div class="book-cards">${data.notes.snippets.map(n=>`<article data-book-id="${esc(n.id)}"><h3>${esc(n.name)}</h3><pre>${esc(n.text)}</pre><div class="book-actions"><button class="btn" data-book-action="copy" data-book-kind="snippets">Copy</button><button class="btn" data-book-action="edit" data-book-kind="snippets">Edit</button><button class="btn" data-book-action="up" data-book-kind="snippets" aria-label="Move ${esc(n.name)} up">↑</button><button class="btn" data-book-action="down" data-book-kind="snippets" aria-label="Move ${esc(n.name)} down">↓</button><button class="btn" data-book-action="delete" data-book-kind="snippets">Delete</button></div></article>`).join('')}</div>`;
+  if(tab==='details') content = `${!LS.get('detailsWarning',false)?`<div class="details-warning" role="note">Stored as plain text in your data repo and browser. Not for real passwords.<button class="btn" data-act="detailswarning">Got it</button></div>`:''}<button class="btn" data-book-new="details">+ Detail</button><div class="book-cards">${data.notes.details.map(n=>`<article class="detail-row" data-book-id="${esc(n.id)}"><button class="detail-copy" data-book-action="copy" data-book-kind="details"><b>${esc(n.label)}</b><span>${esc(n.value)}</span></button><button class="btn" data-book-action="edit" data-book-kind="details">Edit</button><button class="btn" data-book-action="delete" data-book-kind="details">Delete</button></article>`).join('')}</div>`;
+  if(tab==='docs') content = ui.notebookOpen ? `<button class="btn" data-act="noteapp">← Library</button>${notebookHtml()}` : `${noteAppHtml()}${data.notes.longterm?`<details class="legacy-doc"><summary>Long term</summary>${markdown(data.notes.longterm)}</details>`:''}${Object.entries(data.notes.daily).map(([day,text])=>`<details class="legacy-doc"><summary>${esc(day)}</summary>${markdown(text)}</details>`).join('')}`;
+  if(tab==='lists'){
+    const items=data.items.filter(i=>i.type==='list' && !i.archived), groups=new Map();
+    items.forEach(i=>{const key=i.collection||'Lists';if(!groups.has(key))groups.set(key,[]);groups.get(key).push(i);});
+    content=`<button class="btn" data-act="addbooklist">+ List item</button>${[...groups].map(([name,items])=>`<section class="notebook-list-group"><h3>${esc(name)}</h3>${items.sort((a,b)=>a.done-b.done || (a.order||0)-(b.order||0)).map(itemHtml).join('')}</section>`).join('')}`;
+  }
+  return `<div class="book">${tabs}<div class="book-content">${content}</div></div>`;
+}
+let scratchDraft = '';
+function addScratch(text){
+  text=text.trim(); if(!text)return;
+  const entry={id:uid(),created:nowIso(),text};
+  mutate(d=>{if(!d.notes.scratchEntries.some(x=>x.id===entry.id))d.notes.scratchEntries.push({...entry});},'Scratch entry');
+}
+async function copyNotebook(text){
+  try{await navigator.clipboard.writeText(text);toast('Copied');}catch(_){prompt('Copy',text);}
+}
+function editNotebookRecord(kind, id){
+  const original=data.notes[kind].find(x=>x.id===id), record=original?{...original}:{id:uid()}, label=kind==='snippets'?'Name':'Label', value=kind==='snippets'?'Text':'Value';
+  const ov=document.createElement('div');ov.className='overlay';
+  ov.innerHTML=`<form class="modal book-edit"><h2>${kind==='snippets'?'Snippet':'Detail'}</h2><label for="book_name">${label}</label><input id="book_name" required value="${esc(record.name||record.label||'')}"><label for="book_value">${value}</label><textarea id="book_value" required>${esc(record.text||record.value||'')}</textarea><div class="actions"><button class="btn primary">Save</button><button class="btn" type="button" data-close-book>Cancel</button></div></form>`;
+  ov.querySelector('[data-close-book]').onclick=()=>ov.remove();
+  ov.onsubmit=e=>{e.preventDefault();const name=ov.querySelector('#book_name').value.trim(),text=ov.querySelector('#book_value').value;if(!name||!text.trim())return;
+    const entry=kind==='snippets'?{id:record.id,name,text}:{id:record.id,label:name,value:text};
+    mutate(d=>{const n=d.notes[kind].find(x=>x.id===entry.id);if(n)Object.assign(n,entry);else if(!original)d.notes[kind].push({...entry});},'Save '+kind);ov.remove();};
+  document.body.appendChild(ov);ov.querySelector('#book_name').focus();
+}
+function openCapture(kind){
+  const ov=document.createElement('div');ov.className='overlay';const label={note:'Note',holding:'Holding',ai:'Idea for AI'}[kind];
+  ov.innerHTML=`<form class="modal capture-form"><h2>${label}</h2><textarea id="capture_text" placeholder="${label}" aria-label="${label}" required></textarea><div class="actions"><button class="btn primary">Save</button><button class="btn" type="button" data-capture-close>Cancel</button></div></form>`;
+  const save=e=>{e.preventDefault();const text=ov.querySelector('#capture_text').value.trim();if(!text)return;
+    if(kind==='note')addScratch(text);else{const entry={id:uid(),type:'holding',title:text,tags:[],created:nowIso(),done:false,archived:false,order:Date.now(),...(kind==='ai'?{ai:true,aiStatus:'ready'}:{})};mutate(d=>{if(!d.items.some(i=>i.id===entry.id))d.items.push({...entry});},label);}
+    ov.remove();toast('Saved');};
+  ov.onsubmit=save;ov.querySelector('textarea').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing)save(e);};ov.querySelector('[data-capture-close]').onclick=()=>ov.remove();document.body.appendChild(ov);ov.querySelector('textarea').focus();
 }
 const noteLibrary = () => data.notes.library;
 const noteLabel = n => (n.title || '').trim() || new Date(n.created).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'});
@@ -919,7 +976,11 @@ function noteAppHtml(){
 }
 function cleanNoteHtml(html){ const box = document.createElement('div'); box.innerHTML = html || ''; const ok = new Set(['B','STRONG','U','EM','I','UL','OL','LI','BR','DIV','P']); [...box.querySelectorAll('*')].forEach(el => { if(!ok.has(el.tagName)) el.replaceWith(...el.childNodes); else [...el.attributes].forEach(a => el.removeAttribute(a.name)); }); return box.innerHTML; }
 let noteEditTimer = null;
-function queueNoteSave(){ clearTimeout(noteEditTimer); noteEditTimer = setTimeout(() => { const title = app.querySelector('#note_title')?.value || '', body = app.querySelector('#note_body')?.innerHTML || '', id = ui.noteId; if(!id) return; mutate(d => { const n = d.notes.library.items.find(x => x.id === id); if(n){ n.title = title; n.body = cleanNoteHtml(body); n.updated = nowIso(); } }, 'Edit note'); }, 650); }
+function queueNoteSave(){
+  clearTimeout(noteEditTimer);
+  const title=app.querySelector('#note_title')?.value || '', body=app.querySelector('#note_body')?.innerHTML || '', id=ui.noteId, stamp=nowIso(); if(!id)return;
+  noteEditTimer=setTimeout(()=>mutate(d=>{const n=d.notes.library.items.find(x=>x.id===id);if(n){n.title=title;n.body=cleanNoteHtml(body);n.updated=stamp;}},'Edit note'),650);
+}
 let noteDay = null, noteTimer = null, mdRecents = {notes:[], longterm:[]}, mdFiles = {notes:null, longterm:null};
 const notebookKind = () => ui.notebookKind || 'notes';
 const activeFile = () => mdFiles[notebookKind()];
@@ -956,6 +1017,11 @@ function moveItem(id, zone){
   const it = byId(id); if(!it) return;
   if(zone === 'done'){ if(!it.done) completeItem(id); return; }
   if(zone === 'bin'){ deleteItems([id]); return; }
+  if(zone === 'notes'){
+    const noteId=uid(),stamp=nowIso();
+    mutate(d=>{const x=d.items.find(i=>i.id===id);if(x && !d.notes.scratchEntries.some(n=>n.id===noteId))d.notes.scratchEntries.push({id:noteId,created:stamp,text:x.title+(x.notes?'\n'+x.notes:'')});},'Copy to Scratch');
+    toast('Copied to Scratch');return;
+  }
   const before = JSON.parse(JSON.stringify(it));
   const label = {holding:'Holding', tasks:'Tasks', reminders:'Reminders', backburner:'Back burner', lists:'Lists', github:'GitHub'}[zone];
   const destination = zone === 'tasks' && !taskReady(it) ? 'Holding' : label;
@@ -1009,6 +1075,7 @@ const isNarrow = () => window.matchMedia('(max-width:1000px)').matches;
 let lastNarrow = isNarrow();
 window.addEventListener('resize', () => { const n = isNarrow(); if(n !== lastNarrow && data && ui.tab === 'home') render(); lastNarrow = n; });
 const PXI = {
+  lists:['#########','#..#.#..#','#..#.#..#','#..#.#..#','#..#.#..#','#########'],
   email:['#########', '#.......#', '##.....##', '#.#...#.#', '#..#.#..#', '#...#...#', '#.......#', '#########'],
   call:['.##......', '###......', '###......', '.##......', '..##.....', '...##.###', '....#####', '.....###.'],
   form:['.#######.', '.#.....#.', '.#.###.#.', '.#.....#.', '.#.###.#.', '.#.....#.', '.#######.'],
@@ -1237,7 +1304,7 @@ function render(){
     </div>
   </div></header>
   <main><div class="wrap">
-    ${ui.tab === 'home' ? `${filterBar(activeFilters, true)}${homeHtml(rs, lg)}` : `
+    ${ui.tab === 'home' ? `${captureBarHtml()}${filterBar(activeFilters, true)}${homeHtml(rs, lg)}` : `
     ${filterBar(activeFilters, false)}
     ${rs ? resurfaceHtml(rs) : ''}
     ${lg ? `<div class="banner"><span>${lg} item${lg>1?'s are':' is'} waiting in <b>Let go?</b> Delete or rescue ${lg>1?'them':'it'}.</span><button class="btn" data-tab="letgo">Review</button></div>` : ''}
@@ -1319,7 +1386,7 @@ function itemHtml(i){
   }
   return `<div class="item${i.done?' done':''}${sel?' sel':''}" data-id="${i.id}"${drag?' draggable="true"':''}>
     ${i.priority ? `<span class="prio ${i.priority}"></span>` : ''}
-    ${isList ? `<span class="nochk"></span>` : selectMode ? `<button class="chk sq${sel?' done':''}" data-act="pick">${sel?'✓':''}</button>`
+    ${isList && !(ui.focusArea==='notes' && ui.bookTab==='lists') ? `<span class="nochk"></span>` : selectMode ? `<button class="chk sq${sel?' done':''}" data-act="pick">${sel?'✓':''}</button>`
                  : (i.type === 'holding' || i.type === 'thought') && !i.done ? `<span class="nochk"></span>` : `<button class="chk${i.done?' done':''}${i.company?' co':''}" data-act="done"${i.company ? ` style="--cc:${coColor(i.company)}"` : ''} title="${(i.company ? i.company + ' · ' : '') + (i.repeat?'Done, roll to next date':'Mark done')}">${i.done?'✓':''}</button>`}
     <div class="body"><div class="title">${esc(i.title || '(untitled)')}${badges.length ? ' <span class="badges">' + badges.join('') + '</span>' : ''}</div>
       ${open ? `<div class="xp">
@@ -1507,8 +1574,8 @@ function openEditor(id){
 }
 
 /* ===================== Add pop-up ===================== */
-function openAdd(){
-  const defType = {tasks:'task', reminders:'reminder', lists:'list', thoughts:'thought'}[ui.tab] || 'holding';
+function openAdd(forcedType){
+  const defType = forcedType || {tasks:'task', reminders:'reminder', lists:'list', thoughts:'thought'}[ui.tab] || 'holding';
   const st = {title:'', type:defType, collection: ui.tab==='lists' ? (ui.collection||'') : '', when:'', due:'', time:'', priority:'', company:'', size:'', tags:[], repeat:'', notes:'', newCompanies:[], newCollections:[]};
   const ov = document.createElement('div'); ov.className = 'overlay addpop';
   const chip = (attr, v, label, on, extra) => `<button type="button" class="c${on?' on':''}${extra||''}" data-${attr}="${esc(v)}">${esc(label)}</button>`;
@@ -1739,6 +1806,7 @@ function toast(msg, undo){
 
 /* ===================== Events ===================== */
 app.addEventListener('submit', async e => {
+  if(e.target.id==='scratch_form'){e.preventDefault();const text=app.querySelector('#scratch_text').value;scratchDraft='';addScratch(text);app.querySelector('#scratch_text')?.focus();return;}
   e.preventDefault();
   if(e.target.id === 'setupform'){
     const f = new FormData(e.target);
@@ -1763,11 +1831,22 @@ app.addEventListener('click', e => {
   if(e.target.closest('[data-act="reviewletgo"]')){ openLetGo(); return; }
   if(e.target.closest('[data-act="dailyreminder"]')){ const item=resurfaceItem(); if(item) app.insertAdjacentHTML('beforeend', `<div class="overlay daily-reminder"><div class="modal" role="dialog" aria-label="Daily reminder">${resurfaceHtml(item)}<button class="btn" data-act="closedaily">Close</button></div></div>`); return; }
   if(e.target.closest('[data-act="closedaily"]')){ e.target.closest('.daily-reminder').remove(); return; }
+  const capture=e.target.closest('[data-capture]');if(capture){openCapture(capture.dataset.capture);return;}
+  const bookTab=e.target.closest('[data-book-tab]');if(bookTab){ui.bookTab=bookTab.dataset.bookTab;saveUi();render();if(ui.bookTab==='scratch')app.querySelector('#scratch_text')?.focus();return;}
+  if(e.target.closest('[data-act="detailswarning"]')){LS.set('detailsWarning',true);render();return;}
+  if(e.target.closest('[data-act="addbooklist"]')){openAdd('list');return;}
+  const bookNew=e.target.closest('[data-book-new]');if(bookNew){editNotebookRecord(bookNew.dataset.bookNew);return;}
+  const bookAction=e.target.closest('[data-book-action]');if(bookAction){const kind=bookAction.dataset.bookKind,id=bookAction.closest('[data-book-id]').dataset.bookId,action=bookAction.dataset.bookAction,n=data.notes[kind].find(x=>x.id===id);if(!n)return;
+    if(action==='copy'){copyNotebook(kind==='snippets'?n.text:n.value);return;}
+    if(action==='edit'){editNotebookRecord(kind,id);return;}
+    if(action==='delete' && confirm('Delete this '+(kind==='snippets'?'snippet':'detail')+'?'))mutate(d=>{d.notes[kind]=d.notes[kind].filter(x=>x.id!==id);},'Delete '+kind);
+    if(action==='up'||action==='down'){const ids=data.notes[kind].map(x=>x.id),ix=ids.indexOf(id),to=ix+(action==='up'?-1:1);if(to>=0&&to<ids.length){[ids[ix],ids[to]]=[ids[to],ids[ix]];mutate(d=>{const ordered=ids.map(key=>d.notes[kind].find(x=>x.id===key)).filter(Boolean);d.notes[kind]=ordered.concat(d.notes[kind].filter(x=>!ids.includes(x.id)));},'Reorder '+kind);}}return;
+  }
   const fo = e.target.closest('[data-focus]');
   if(fo && ui.tab === 'home' && !(fo.classList.contains('ahead') && e.target.closest('button'))){
-    const k = fo.dataset.focus;
-    if(isNarrow() && !ui.focusArea && (fo.classList.contains('aname') || fo.classList.contains('ahead'))){ const o = ui.openAreas || []; ui.openAreas = o.includes(k) ? o.filter(x => x !== k) : o.concat([k]); saveUi(); render(); return; }
-    ui.focusArea = k; saveUi(); render(); window.scrollTo(0,0); return; }
+    const fromLists=fo.dataset.focus==='lists'; let k=fo.dataset.focus; if(fromLists){k='notes';ui.bookTab='lists';}
+    if(isNarrow() && !fromLists && !ui.focusArea && (fo.classList.contains('aname') || fo.classList.contains('ahead'))){ const o = ui.openAreas || []; ui.openAreas = o.includes(k) ? o.filter(x => x !== k) : o.concat([k]); saveUi(); render(); return; }
+    ui.focusArea = k; saveUi(); render(); window.scrollTo(0,0); if(k==='notes' && (!ui.bookTab || ui.bookTab==='scratch'))app.querySelector('#scratch_text')?.focus(); return; }
   if(e.target.closest('[data-act="collapseall"]')){ ui.openAreas = []; saveUi(); render(); return; }
   if(e.target.closest('[data-act="unfocus"]')){ ui.focusArea = null; saveUi(); render(); return; }
   if(e.target.closest('[data-act="noteapp"]')){ ui.notebookOpen = false; saveUi(); render(); return; }
@@ -1877,6 +1956,7 @@ app.addEventListener('change', e => {
   if(t.classList.contains('parkdate') && t.value){ const row = t.closest('.item'); parkItem(row.dataset.id, t.value, row.querySelector('.pwait')?.value.trim()); }
 });
 app.addEventListener('keydown', e => {
+  if(e.target.id==='scratch_text' && e.key==='Enter' && !e.shiftKey && !e.isComposing && e.target.selectionStart===e.target.value.length && e.target.value.endsWith('\n')){e.preventDefault();const text=e.target.value;scratchDraft='';addScratch(text);app.querySelector('#scratch_text')?.focus();return;}
   if(e.target.classList.contains('holdadd') && e.key === 'Enter'){ e.preventDefault(); const v = e.target.value.trim(); if(!v) return; e.target.value = '';
     const {it, newCompanies} = parseQuick(v, 'holding');
     mutate(d => { if(!d.items.some(x=>x.id===it.id)) d.items.push(JSON.parse(JSON.stringify(it))); newCompanies.forEach(c => { if(!d.settings.companies.includes(c)) d.settings.companies.push(c); }); }, 'Hold: ' + it.title);
@@ -1890,6 +1970,7 @@ app.addEventListener('keydown', e => {
 });
 let searchTimer;
 app.addEventListener('input', e => {
+  if(e.target.id==='scratch_text'){scratchDraft=e.target.value;return;}
   if(e.target.id === 'note_title' || e.target.id === 'note_body'){ queueNoteSave(); return; }
   if(e.target.id === 'md_file' && activeFile()){ activeFile().text = e.target.value; return; }
   if(e.target.dataset && e.target.dataset.note){ const k = e.target.dataset.note, v = e.target.value, day = noteDay || today();
