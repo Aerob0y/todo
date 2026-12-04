@@ -6,7 +6,6 @@ and drives the main flows in Chromium at desktop and phone sizes.
 
 Fails (exit 1) on any page error or failed check. Never point this at the real data repo.
 """
-from datetime import datetime, timezone
 import base64, hashlib, json, os, shutil, subprocess, sys, time
 from playwright.sync_api import sync_playwright
 
@@ -41,6 +40,8 @@ def drag(pg, src, dst):
 
 INIT = ("localStorage.setItem('todo.conn', JSON.stringify({owner:'test',repo:'test-data',path:'tasks.json',branch:'main',token:'x'}));"
         "if(!sessionStorage.x){sessionStorage.x=1; localStorage.setItem('todo.ui', JSON.stringify({v:2,v2home:1,tab:'home'}))}")
+FIXTURE_TIME = '2026-12-04T15:00:00Z'
+FREEZE_BOWL = '.fishbowl * {animation-play-state:paused !important}'
 errs, fails = [], []
 def accept_dialog(d): d.accept()
 def check(cond, msg):
@@ -53,9 +54,10 @@ try:
         chromium = shutil.which('chromium') or shutil.which('chromium-browser')
         b = p.chromium.launch(executable_path=chromium) if chromium else p.chromium.launch()
         # ---- desktop ----
-        ctx = b.new_context(viewport={'width': 1500, 'height': 880}); ctx.route('https://api.github.com/**', api); ctx.add_init_script(INIT)
+        ctx = b.new_context(viewport={'width': 1500, 'height': 880}, timezone_id='UTC'); ctx.route('https://api.github.com/**', api); ctx.add_init_script(INIT)
         pg = ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('dialog', accept_dialog)
-        pg.clock.install(time=datetime(2026,12,4,12,tzinfo=timezone.utc)); pg.goto('http://localhost:8765/'); pg.wait_for_timeout(1500)
+        pg.clock.set_fixed_time(FIXTURE_TIME)
+        pg.goto('http://localhost:8765/'); pg.wait_for_timeout(1500)
         blank_snapshot = pg.evaluate('JSON.stringify(data)')
         pg.evaluate("data=emptyData();ui.focusArea='notes';ui.bookTab='scratch';render()")
         pg.fill('#scratch_text','First note in a new list'); pg.click('#scratch_form button')
@@ -93,7 +95,53 @@ try:
         pg.click('[data-act=reviewletgo]')
         check(pg.locator('.letgomodal .item[data-id=g1]').count() == 1, 'bin badge opens Let go review')
         pg.click('[data-lg=open]'); check(pg.locator('.drawer').count() == 1, 'Let go review can open an item'); pg.click('[data-e=close]')
-        for width,height in [(1500,880),(1250,760)]:
+        desk_bowl = '.scene-object[data-focus=done]'
+        check(pg.locator(f'{desk_bowl} .bowl-fish').count() == 11, 'the desk bowl includes all 14-day completions, repeat occurrences and the Quick ones bonus')
+        pg.click(desk_bowl)
+        done = pg.locator('.area.focus[data-drop=done]')
+        fish = done.locator('.bowl-fish')
+        check(done.is_visible() and fish.count() == 11, 'clicking the desk bowl opens the larger Done bowl')
+        check(fish.filter(has_text='Check meter').count() == 0, 'completions outside the window have swum off')
+        check(fish.filter(has_text='File receipt').locator('.bowl-retire').count() == 1, 'the oldest visible fish fades and swims off')
+        check(fish.filter(has_text='Weekly timesheet').count() == 3, 'each recent repeat completion gets a fish')
+        check(fish.filter(has_text='Quick ones cleared').get_attribute('data-kind') == 'angelfish', 'a recorded Quick ones batch gets a rare fish')
+        for title, size, kind, color in [('Reconcile accounts', 'large', 'golden', '#278565'),
+                                          ('Review subscription', 'medium', 'striped', '#bb426e'),
+                                          ('File receipt', 'small', 'regular', '#236bb0')]:
+            entry = fish.filter(has_text=title)
+            check(entry.get_attribute('data-size') == size and entry.get_attribute('data-kind') == kind
+                  and entry.locator('.bowl-body').get_attribute('fill') == color, f'{title} fish has the expected size, type and company colour')
+            check('2026' in entry.locator('title').text_content(), 'fish hover title includes the date')
+        check(done.locator('.done-stats dd').all_text_contents() == ['1', '6'], 'Done counts include repeats but exclude Quick ones bonus fish')
+        check(done.locator('.done-bar').count() == 14 and done.locator('.done-bar').last.get_attribute('data-count') == '1', '14-day strip includes today')
+        check(done.locator('.bowl-decoration[data-date="2026-11-05"]').count() == 1
+              and done.locator('.bowl-decoration[data-date="2026-10-31"]').count() == 0, 'decorations last 30 days')
+        swim = fish.first.locator('.bowl-swim')
+        check(swim.evaluate("el => getComputedStyle(el).animationName") == 'bowl-swim', 'motion is enabled by default')
+        pg.evaluate("Object.defineProperty(document,'hidden',{value:true,configurable:true});document.dispatchEvent(new Event('visibilitychange'))")
+        check(swim.evaluate("el => getComputedStyle(el).animationPlayState") == 'paused', 'fish pause while the tab is hidden')
+        pg.evaluate("delete document.hidden;document.dispatchEvent(new Event('visibilitychange'))")
+        check(swim.evaluate("el => getComputedStyle(el).animationPlayState") == 'running', 'fish resume when the tab is visible')
+        pg.emulate_media(reduced_motion='reduce')
+        check(done.locator('.fishbowl').evaluate("el => el.getAnimations({subtree:true}).length") == 0, 'reduced motion stops all bowl animations')
+        pg.emulate_media(reduced_motion='no-preference')
+        pg.clock.set_fixed_time('2026-12-05T00:01:00Z')
+        pg.evaluate('refreshBowlDay()')
+        check(fish.filter(has_text='File receipt').count() == 0, 'a fish retires when the local date rolls over')
+        check(done.locator('.bowl-decoration[data-date="2026-11-05"]').count() == 0, 'a decoration expires on day 30')
+        pg.clock.set_fixed_time('2027-01-05T15:00:00Z')
+        pg.evaluate('refreshBowlDay()')
+        check(done.locator('.bowl-snail').count() == 1 and fish.count() == 0, 'a calm bowl keeps its snail')
+        pg.clock.set_fixed_time(FIXTURE_TIME)
+        pg.evaluate('refreshBowlDay()')
+        pg.keyboard.press('Escape')
+        drag(pg, '[data-drop=tasks] .item:has-text("Finish pricing pack")', desk_bowl)
+        check(pg.locator(f'{desk_bowl} .bowl-fish').count() == 12
+              and pg.locator(f'{desk_bowl} .bowl-plop').count() == 1, 'dropping a task in the bowl adds a new fish with a plop')
+        pg.get_by_role('button', name='Undo', exact=True).click()
+        check(pg.locator(f'{desk_bowl} .bowl-fish').count() == 11, 'undo removes the completion fish')
+        pg.wait_for_function("document.querySelector('#status').textContent === 'Saved'")
+        for width,height in [(1500,880),(1250,760),(1920,960)]:
             pg.set_viewport_size({'width':width,'height':height})
             for theme in ['pixel','classic']:
                 for mode in ['light','dark']:
@@ -101,6 +149,11 @@ try:
                     check(pg.evaluate('document.documentElement.scrollHeight <= innerHeight && document.documentElement.scrollWidth <= innerWidth'), f'{theme} {mode} desk fits {width}x{height}')
                     check(pg.locator('[data-drop=tasks] .hsec .item').evaluate_all("rows=>rows.some(r=>{const b=r.getBoundingClientRect(),a=r.closest('.abody').getBoundingClientRect();return b.top>=a.top && b.bottom<=a.bottom})"), f'{theme} {mode} actual task row visible without scrolling at {width}x{height}')
                     pg.screenshot(path=os.path.join(OUT,f'review-desktop-{width}-{theme}-{mode}.png'))
+                    if width == 1500:
+                        pg.click(desk_bowl)
+                        check(done.locator('.done-bar').last.bounding_box()['height'] > 20, '14-day strip draws a scaled bar')
+                        pg.screenshot(path=os.path.join(OUT, f'fishbowl-{theme}-{mode}.png'), style=FREEZE_BOWL)
+                        pg.keyboard.press('Escape')
         pg.set_viewport_size({'width':1500,'height':880}); pg.emulate_media(color_scheme='light'); pg.evaluate("ui.theme='pixel';render()")
 
         for key in ['notes','lists','holding','github','reminders','done']:
@@ -149,7 +202,9 @@ try:
         pg.evaluate("raw=>{data=normalise(JSON.parse(raw));render()}", original)
         for k in range(3): pg.locator('.quick-strip [data-choose=quickdone]').first.click()
         check(pg.locator('.toast').text_content() == '✦ Quick ones cleared! ✦', 'clearing quick batch celebrates')
-        check(pg.evaluate('data.settings.quickRewards.length') == 1, 'quick batch records fishbowl reward once')
+        check(pg.evaluate('data.settings.quickRewards.length') == 2, 'quick batch records one new fishbowl reward')
+        quick_fish = pg.locator(f'{desk_bowl} .bowl-fish[data-kind=angelfish]').filter(has_text='Quick ones cleared')
+        check(quick_fish.count() == 2 and quick_fish.locator('.bowl-plop').count() == 1, 'completing the Quick ones batch adds a bonus fish with a plop')
         pg.evaluate("""() => {
           const x=byId('q1'); x.done=false;x.repeat={freq:'day',interval:1,from:'due'};x.due=today();x.history=Array(50).fill('2026-12-03');
           data.settings.quickBatch={id:'repeat-batch',date:today(),ids:['q1'],completedIds:[]};data.settings.quickRewards=[];
@@ -303,9 +358,10 @@ try:
                 pg.screenshot(path=os.path.join(OUT,f'notebook-{theme}-{mode}.png'))
         ctx.close()
         # ---- phone ----
-        ctx = b.new_context(viewport={'width': 390, 'height': 844}); ctx.route('https://api.github.com/**', api); ctx.add_init_script(INIT)
+        ctx = b.new_context(viewport={'width': 390, 'height': 844}, timezone_id='UTC'); ctx.route('https://api.github.com/**', api); ctx.add_init_script(INIT)
         pg = ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
-        pg.clock.install(time=datetime(2026,12,4,12,tzinfo=timezone.utc)); pg.goto('http://localhost:8765/'); pg.wait_for_timeout(1500)
+        pg.clock.set_fixed_time(FIXTURE_TIME)
+        pg.goto('http://localhost:8765/'); pg.wait_for_timeout(1500)
         check(pg.locator('.abody').count() == 0, 'stacked layout starts collapsed')
         check(pg.locator('.desk .area').count() == 8, 'phone retains all eight stacked area headers')
         for area in ['notes','holding','github','done']:
@@ -313,6 +369,10 @@ try:
             check(pg.locator(f'.area[data-drop={area}] .abody').is_visible(), f'phone can expand {area}')
             pg.click(f'.area[data-drop={area}] .expand')
             check(pg.locator(f'.area.focus[data-drop={area}]').is_visible(), f'phone can focus {area}')
+            if area == 'done':
+                check(pg.locator('.area.focus[data-drop=done] .fishbowl').is_visible(), 'phone Done shows its bowl')
+                check(pg.evaluate('document.documentElement.scrollWidth <= innerWidth'), 'Done fits the phone width')
+                pg.screenshot(path=os.path.join(OUT, 'fishbowl-phone.png'), full_page=True, style=FREEZE_BOWL)
             pg.click('[data-act=unfocus]')
             pg.click(f'.aname[data-focus={area}]')
         check(pg.locator('.mobile-capture [data-capture]').count()==3, 'phone has three capture buttons')

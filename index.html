@@ -178,7 +178,37 @@ body.pixel .flag .pxi{width:15px;height:15px}
 body.pixel .nochk{margin-top:8px}
 .aempty{color:var(--muted);font-size:13px;padding:14px 6px;text-align:center}
 .holdadd{width:100%;border:1px dashed var(--line);border-radius:8px;padding:9px 10px;background:var(--bg);margin-bottom:8px}
-.donestat{font-size:13px;color:var(--muted);padding:2px 4px 8px}
+.done-reward{width:min(100%,520px);margin:0 auto 18px}
+.done-reward .fishbowl{display:block;width:min(100%,460px);margin:0 auto}
+.scene-fishbowl{width:140px}.scene-fishbowl svg{margin-top:7px}.scene-fishbowl .c{top:auto;bottom:12px}
+.fishbowl{--glass:#376c79;--air:#e0f6f2;--water:#96d8d8;--deep:#62b7c1;--glint:#f7ffff;--sand:#eac48b;--gravel:#c18c63}
+@media(prefers-color-scheme:dark){
+  .fishbowl{--glass:#91c9ce;--air:#2a4e61;--water:#296678;--deep:#235467;--glint:#b1e6e1;--sand:#a6866c;--gravel:#795b4b}
+}
+.bowl-swim{animation:bowl-swim var(--swim-time) steps(24,end) var(--swim-delay) infinite alternate}
+.bowl-retire{opacity:.64;animation:bowl-swim-out var(--retire-time) steps(48,end) var(--retire-delay) both}
+.bowl-plop{animation:bowl-plop .65s ease-out var(--plop-delay) backwards}
+.bowl-splash{animation:bowl-splash .65s steps(6,end) var(--plop-delay) both;pointer-events:none}
+.bowl-fish:hover .bowl-swim,.bowl-fish:focus .bowl-swim,
+.bowl-paused :is(.bowl-swim,.bowl-retire,.bowl-plop,.bowl-splash){animation-play-state:paused}
+.bowl-fish:focus{outline:none}.bowl-fish:focus .bowl-body{stroke:var(--glint);stroke-width:1}
+@keyframes bowl-swim{from{transform:translate(-4px,0)}50%{transform:translate(0,-2px)}to{transform:translate(4px,1px)}}
+@keyframes bowl-swim-out{from{opacity:.64}to{opacity:0;transform:translate(25px,-3px)}}
+@keyframes bowl-plop{0%{transform:translateY(var(--fall))}74%{transform:translateY(2px)}100%{transform:translateY(0)}}
+@keyframes bowl-splash{0%,100%{opacity:0}30%{opacity:1}75%{opacity:.3;transform:translateY(-3px)}}
+@media(prefers-reduced-motion:reduce){
+  .fishbowl :is(.bowl-swim,.bowl-retire,.bowl-plop,.bowl-splash){animation:none}
+  .bowl-splash{display:none}
+}
+.done-stats{display:flex;justify-content:center;gap:12px;margin:6px 0 16px}
+.done-stats div{flex:1;padding:8px 10px;text-align:center;border:1px solid var(--line);background:var(--bg)}
+.done-stats dt{color:var(--muted);font-size:.9em}.done-stats dd{margin:0;font-size:1.55em;font-weight:700}
+.done-strip{height:56px;display:grid;grid-template-columns:repeat(14,minmax(0,1fr));align-items:end;gap:4px;padding:4px 0;border-bottom:1px solid var(--line)}
+.done-bar{display:block;height:var(--bar);min-height:3px;background:var(--ac);opacity:.64}
+.done-bar:last-child{opacity:1}.done-bar[data-count="0"]{background:var(--line)}
+.done-dates{display:flex;justify-content:space-between;color:var(--muted);font-size:.85em;margin-top:4px}
+.done-lists{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:12px}
+.done-list h3{margin:4px 0 8px;color:var(--muted);font-size:1em}
 .ntabs{display:flex;gap:4px;margin-bottom:8px;flex-wrap:wrap}
 .note-filetab{margin-left:auto!important;padding:3px 7px!important;display:inline-flex;align-items:center;gap:4px}
 .note-filetab + .note-filetab{margin-left:0!important}
@@ -656,21 +686,23 @@ window.addEventListener('beforeunload', e => { if(pending.length){ e.preventDefa
 /* ===================== Item operations ===================== */
 function completeItem(id){
   const quickBefore = data.settings.quickBatch;
-  const quickStamp = nowIso();
-  const before = JSON.parse(JSON.stringify(byId(id)));
   const it = byId(id); if(!it) return;
+  const before = JSON.parse(JSON.stringify(it));
+  const stamp = nowIso();
   if(it.repeat && !it.done){
-    const nd = nextDue(it);
+    const nd = nextDue(it), date = today();
+    plopFish(repeatFishKey(it, date, (it.history || []).filter(day => day === date).length));
     mutate(d => { const x = d.items.find(i=>i.id===id); if(!x) return;
-      x.history = (x.history||[]).concat([today()]).slice(-50);
-      x.due = nd; x.updated = new Date().toISOString(); x.touched = x.updated; markQuickDone(d, id); }, 'Done (repeats): ' + it.title);
+      x.history = (x.history||[]).concat([date]).slice(-50);
+      x.due = nd; x.updated = stamp; x.touched = stamp; markQuickDone(d, id); }, 'Done (repeats): ' + it.title);
     toast('Done · next ' + fmtDue({due:nd, time:it.time}), () => restore(before, 'Undo: ' + it.title));
   } else {
     const val = !it.done;
     const openKids = val ? data.items.filter(k => k.parent === id && !k.done) : [];
     if(openKids.length && !confirm(`Also tick off ${openKids.length} open subtask${openKids.length>1?'s':''}?`)) return;
     const kidIds = openKids.map(k => k.id);
-    mutate(d => { const x = d.items.find(i=>i.id===id); if(!x) return; x.done = val; x.doneAt = val ? new Date().toISOString() : null; x.updated = new Date().toISOString(); if(val) markQuickDone(d, id);
+    if(val) [id, ...kidIds].forEach(k => plopFish(doneFishKey(k, stamp)));
+    mutate(d => { const x = d.items.find(i=>i.id===id); if(!x) return; x.done = val; x.doneAt = val ? stamp : null; x.updated = stamp; if(val) markQuickDone(d, id);
       d.items.forEach(k => { if(kidIds.includes(k.id)){ k.done = true; k.doneAt = x.doneAt; } });
       if(x.parent){ const p = d.items.find(i=>i.id===x.parent); if(p) p.touched = new Date().toISOString(); } }, (val?'Done: ':'Reopen: ') + it.title);
     if(val) toast('Marked done', () => restore(before, 'Undo: ' + it.title));
@@ -679,7 +711,8 @@ function completeItem(id){
     const cleared = quickBefore.ids.every(key => { const x = byId(key); return x && (x.done || (quickBefore.completedIds || []).includes(key)); });
     if(cleared){
       const batchId = quickBefore.id;
-      mutate(d => { const b = d.settings.quickBatch; if(b && b.id === batchId && !b.completedAt){ b.completedAt = quickStamp; d.settings.quickRewards = (d.settings.quickRewards || []).concat([{id:batchId, date:quickStamp, ids:b.ids.slice()}]); } }, 'Quick ones cleared');
+      plopFish('quick:' + batchId);
+      mutate(d => { const b = d.settings.quickBatch; if(b && b.id === batchId && !b.completedAt){ b.completedAt = stamp; d.settings.quickRewards = (d.settings.quickRewards || []).concat([{id:batchId, date:stamp, ids:b.ids.slice()}]); } }, 'Quick ones cleared');
       toast('✦ Quick ones cleared! ✦');
     }
   }
@@ -745,6 +778,7 @@ function whyText(i){
 function nudge(id, dir){
   const it = byId(id); if(!it) return;
   const before = JSON.parse(JSON.stringify(it));
+  if(dir > 0 && it.letgo) rescuedForBowl.set(id, today());
   mutate(d => { const x = d.items.find(i => i.id === id); if(!x) return;
     x.nudge = Math.max(-3, Math.min(3, (x.nudge || 0) + dir)); x.touched = nowIso();
     if(dir > 0){ if(x.letgo){ x.letgo = false; x.downs = 0; } if(x.park && !(x.park.until && x.park.until > today())) delete x.park; }
@@ -762,7 +796,7 @@ function parkItem(id, until, waiting){
   toast(until ? 'Parked until ' + fmtDue({due:until}) : 'Parked (no date)', () => restore(before, 'Undo: ' + it.title));
 }
 function unpark(id){ const it = byId(id); mutate(d => { const x = d.items.find(i => i.id === id); if(x){ delete x.park; x.touched = nowIso(); } }, 'Unpark: ' + it.title); }
-function rescue(id){ const it = byId(id); mutate(d => { const x = d.items.find(i => i.id === id); if(x){ x.letgo = false; x.downs = 0; x.nudge = Math.max(0, x.nudge || 0); x.touched = nowIso(); } }, 'Rescue: ' + it.title); toast('Back on your list'); }
+function rescue(id){ const it = byId(id); if(it.letgo) rescuedForBowl.set(id, today()); mutate(d => { const x = d.items.find(i => i.id === id); if(x){ x.letgo = false; x.downs = 0; x.nudge = Math.max(0, x.nudge || 0); x.touched = nowIso(); } }, 'Rescue: ' + it.title); toast('Back on your list'); }
 function addSubtask(pid, title){
   const p = byId(pid); if(!p || !title.trim()) return;
   const {it} = parseQuick(title, 'task');
@@ -848,6 +882,210 @@ function captureBarHtml(){
   if(!isNarrow() || ui.focusArea) return '';
   return `<div class="mobile-capture">${[['note','Note'],['holding','Holding'],['ai','Idea for AI']].map(([key,label])=>`<button class="btn" data-capture="${key}">${label}</button>`).join('')}</div><nav class="mobile-launchers" aria-label="Open area">${[['notes','Notebook'],['lists','Lists'],['holding','Holding'],['github','GitHub'],['reminders','Reminders'],['done','Done']].map(([key,label])=>`<button data-focus="${key}" aria-label="${label}" title="${label}">${pxIcon(key)}<span>${label}</span></button>`).join('')}</nav>`;
 }
+
+/* ===================== Done reward ===================== */
+const bowlDays = 14, decorationDays = 30;
+// Rescue clears the existing Let go flags. Remember rescues only for this session.
+const rescuedForBowl = new Map(), fishPlops = new Map();
+const doneFishKey = (id, stamp) => JSON.stringify([id, stamp]);
+const repeatFishKey = (item, date, occurrence) => JSON.stringify([item.id, date, occurrence]);
+const bowlWeekStart = date => addDays(date, -((pd(date).getDay() + 6) % 7));
+const bowlDateLabel = date => pd(date).toLocaleDateString(undefined, {day:'numeric', month:'short'});
+const bowlFullDate = date => pd(date).toLocaleDateString(undefined, {day:'numeric', month:'long', year:'numeric'});
+
+function plopFish(key){ fishPlops.set(key, performance.now()); }
+
+function completionDay(stamp){
+  if(typeof stamp !== 'string' || !/^\d{4}-\d{2}-\d{2}/.test(stamp)) return null;
+  if(stamp.length === 10) return ds(pd(stamp)) === stamp ? stamp : null;
+  const time = new Date(stamp);
+  return Number.isNaN(+time) ? null : ds(time);
+}
+
+function bowlCompletions(earliest, last){
+  const events = [];
+  for(const item of data.items){
+    const occurrences = new Map(), history = item.history || [];
+    const touched = completionDay(item.touched);
+    // Finishing a repeat updates touched too. The prior occurrence is the
+    // attention date when the only surviving touch belongs to the completion.
+    const repeatTouch = item.touched === item.updated && completionDay(history.at(-1)) === touched;
+    const add = (date, key, stamp, previous) => {
+      if(!date || date < earliest || date > last) return;
+      const attention = [completionDay(item.created), repeatTouch && date === touched ? null : touched, previous]
+        .filter(day => day && day <= date).sort().at(-1);
+      const rescued = rescuedForBowl.get(item.id);
+      const kind = item.letgo || (rescued && date >= rescued) ? 'angelfish'
+        : item.downs > 0 ? 'striped'
+        : attention && diffDays(date, attention) >= 21 ? 'golden' : 'regular';
+      events.push({item, date, stamp, key, title:item.title, kind});
+    };
+    let previous = null;
+    for(const stamp of history){
+      const date = completionDay(stamp);
+      if(!date) continue;
+      const occurrence = occurrences.get(date) || 0;
+      add(date, repeatFishKey(item, date, occurrence), stamp, previous);
+      occurrences.set(date, occurrence + 1);
+      previous = date;
+    }
+    if(item.done && item.doneAt) add(completionDay(item.doneAt), doneFishKey(item.id, item.doneAt), item.doneAt, previous);
+  }
+  return events.sort((a,b) => b.date.localeCompare(a.date) || b.stamp.localeCompare(a.stamp));
+}
+
+function bowlDecorations(counts, end, week){
+  const decorations = [];
+  // The decoration is earned on the date the running weekly total beats the baseline.
+  for(let start = bowlWeekStart(addDays(end, 1-decorationDays)); start <= week; start = addDays(start, 7)){
+    let previous = 0;
+    for(let n = 1; n <= 28; n++) previous += counts.get(addDays(start, -n)) || 0;
+    let total = 0;
+    for(let date = start; date < addDays(start, 7) && date <= end; date = addDays(date, 1)){
+      total += counts.get(date) || 0;
+      if(total * 4 <= previous) continue;
+      if(diffDays(end, date) < decorationDays) decorations.push(date);
+      break;
+    }
+  }
+  return decorations;
+}
+
+function bowlSummary(){
+  const date = today(), start = addDays(date, 1-bowlDays), week = bowlWeekStart(date);
+  const baseline = addDays(bowlWeekStart(addDays(date, 1-decorationDays)), -28);
+  const events = bowlCompletions(baseline, date);
+  const counts = new Map();
+  for(const e of events) counts.set(e.date, (counts.get(e.date) || 0) + 1);
+  const fish = events.filter(e => e.date >= start);
+  for(const reward of data.settings.quickRewards || []){
+    const day = completionDay(reward.date);
+    if(day && day >= start && day <= date){
+      fish.push({date:day, key:'quick:' + reward.id, title:'Quick ones cleared', kind:'angelfish'});
+    }
+  }
+  for(const [key, time] of fishPlops){
+    if(performance.now() - time >= 650) fishPlops.delete(key);
+  }
+  const days = Array.from({length:bowlDays}, (_, i) => addDays(start, i));
+  return {date, days, counts, fish, decorations:bowlDecorations(counts, date, week),
+    calm:!fish.some(f => f.date >= addDays(date, -6)),
+    thisWeek:events.filter(e => e.date >= week), today:counts.get(date) || 0};
+}
+
+const bowlDecor = [
+  '<path fill="#205c52" d="M1 0h14v2H1zm6-18h2V0H7zm-5 5h3v7h2v3H4v-3H2zm8-5h3v10h-2v4H9v-6h1z"/><path fill="#70b66e" d="M5-22h3v9H5zm6 6h2v7h-2zM1-13h2v5H1z"/>',
+  '<path fill="#5b597e" d="M0-15h3v3h2v-3h3v5h5v-6h3v3h2v-3h3V2H0z"/><path fill="#a5a1b9" d="M2-11h4v11H2zm12 0h5v11h-5z"/><path fill="#383854" d="M8-5h5v7H8z"/>',
+  '<path fill="#714c46" d="M1-10h3v-3h13v3h3V2H1z"/><path fill="#c58651" d="M3-9h15v3H3zm0 6h15v3H3z"/><path fill="#f3cf75" d="M4-10h2V2H4zm11 0h2V2h-2zM9-7h4v4H9z"/>'
+];
+
+function bowlHash(key){
+  let hash = 0;
+  for(const c of key) hash = (Math.imul(31, hash) + c.codePointAt(0)) >>> 0;
+  return hash;
+}
+
+function bowlFishHtml(fish, bowl, inspectable, hash, slot){
+  const retiring = fish.date === bowl.days[0];
+  const size = sizeOf(fish.item || {}) || (fish.item ? 3 : 5);
+  const scale = size <= 3 ? .85 : size <= 6 ? 1.15 : 1.55;
+  const x = 36 + (slot % 5) * 22, y = 35 + Math.floor(slot / 5) * 12;
+  const color = coColor(fish.item?.company) || (fish.kind === 'regular' ? '#e37e54' : '#f1bf53');
+  const label = esc(fish.title + ' · ' + bowlFullDate(fish.date));
+  const angelfish = fish.kind === 'angelfish';
+  const elapsed = performance.now() - (fishPlops.get(fish.key) ?? -1000);
+  const plop = elapsed < 650;
+  const midnight = +pd(bowl.date);
+  const nextMidnight = +pd(addDays(bowl.date, 1));
+  const retireStyle = retiring ? ` style="--retire-time:${nextMidnight-midnight}ms;--retire-delay:${midnight-Date.now()}ms"` : '';
+  return `<g class="bowl-fish" data-size="${size <= 3 ? 'small' : size <= 6 ? 'medium' : 'large'}" data-kind="${fish.kind}" data-date="${fish.date}"${inspectable ? ` tabindex="0" role="img" aria-label="${label}"` : ''}>
+    <title>${label}</title>
+    <g class="${retiring ? 'bowl-retire' : ''}"${retireStyle}><g transform="translate(${x} ${y})">
+      <g class="${plop ? 'bowl-plop' : ''}"${plop ? ` style="--plop-delay:${-elapsed}ms;--fall:${18-y}px"` : ''}>
+        <g class="bowl-swim" style="--swim-time:${4 + hash % 6}s;--swim-delay:${-(hash % 110) / 10}s">
+          <g transform="scale(${hash % 2 ? -scale : scale} ${scale})">
+            <path class="bowl-body" fill="${esc(color)}" stroke="#1b3747" stroke-width=".6" d="${angelfish ? 'M-8-4l4 2h2v-2h2v-4h2v4h3v2h2v4H5v2H2v4H0V4h-2V2h-2l-4 3z' : 'M-8-4l4 2h2v-2h7v2h2v4H5v2h-7V2h-2l-4 3z'}"/>
+            ${fish.kind === 'striped' ? '<path fill="#fff3cf" d="M-1-3h2v6h-2zm4 0h1v5H3z"/>' : ''}
+            ${fish.kind === 'golden' ? '<path fill="#f7cf67" d="M-2-4h7v2h-7zM-8-4l4 2v3l-4 4z"/>' : ''}
+            ${angelfish ? '<path fill="#ffe69a" d="M0-8h2v4H0zM0 4h2v4H0z"/>' : ''}
+            <path fill="#102c3e" d="M4-1h1.5v1.5H4z"/><path fill="#fff" opacity=".8" d="M2-2h1v1H2z"/>
+          </g>
+        </g>
+      </g>
+    </g></g>
+    ${plop ? `<path class="bowl-splash" style="--plop-delay:${-elapsed}ms" fill="var(--glint)" d="M${x-6} 23h2v2h-2zM${x} 20h2v2h-2zM${x+5} 24h2v2h-2z"/>` : ''}
+  </g>`;
+}
+
+function fishbowlHtml(bowl, inspectable){
+  const glass = 'M42 8H118V14H112V19H124V25H135V34H143V48H147V63H143V76H136V86H125V92H111V98H49V92H35V86H24V76H17V63H13V48H17V34H25V25H36V19H48V14H42Z';
+  const slots = new Set(), capacity = 20;
+  const fish = bowl.fish.slice().sort((a,b) => a.date.localeCompare(b.date)).map(f => {
+    const hash = bowlHash(f.key);
+    let slot = hash % capacity;
+    if(slots.size < capacity){
+      while(slots.has(slot)) slot = (slot + 7) % capacity;
+      slots.add(slot);
+    }
+    return bowlFishHtml(f, bowl, inspectable, hash, slot);
+  }).join('');
+  return `<svg class="fishbowl" viewBox="0 0 160 106" shape-rendering="crispEdges"${inspectable ? ' aria-label="Fishbowl"' : ' aria-hidden="true"'}>
+    <defs><clipPath id="bowl-glass"><path d="${glass}"/></clipPath></defs>
+    <path d="M44 99h72v3H44z" fill="#263a52" opacity=".38"/>
+    <g clip-path="url(#bowl-glass)">
+      <path d="${glass}" fill="var(--air)"/>
+      <path d="M0 28H160V100H0Z" fill="var(--water)"/>
+      <path d="M0 28h160v2H0zM31 49h13v1H31zM114 57h18v1h-18zM54 68h15v1H54z" fill="var(--glint)" opacity=".55"/>
+      <path d="M0 75H160V100H0z" fill="var(--deep)"/>
+      <path d="M0 83h33v2h25v-2h35v3h29v-2h38v20H0z" fill="var(--sand)"/>
+      <path d="M36 89h4v2h-4zM49 85h4v2h-4zM65 92h5v2h-5zM87 89h4v2h-4zM110 91h6v2h-6zM124 86h5v2h-5z" fill="var(--gravel)"/>
+      ${bowl.decorations.map((date, i) => {
+        const design = Math.floor(diffDays(bowlWeekStart(date), '2020-01-06') / 7);
+        const kind = ((design % 3) + 3) % 3;
+        return `<g class="bowl-decoration" data-date="${date}" transform="translate(${28 + 103 * (i + .5) / bowl.decorations.length} 88) scale(.71)"><title>${['Plant','Castle','Treasure chest'][kind]} · ${bowlFullDate(date)}</title>${bowlDecor[kind]}</g>`;
+      }).join('')}
+      ${bowl.calm ? `
+        <g class="bowl-snail" transform="translate(72 82)"><title>Snail</title><path d="M0 5h11V2h3V0h1v3h2v4H0z" fill="#58785d"/><path d="M1 5V1h2v-3h6v2h2v5z" fill="#a06860"/><path d="M4 3V0h4v3H6V2H5v1z" fill="#efd29a"/><path d="M15 3h1v1h-1z" fill="#1e3741"/></g>` : ''}
+      ${fish}
+      <path d="M21 45h2v-8h4v-6h2v7h-4v8h-2v9h-2zM133 69h2v-9h2v10h-2v6h-3v-2h1zM50 12h60v2H50z" fill="var(--glint)" opacity=".7" pointer-events="none"/>
+    </g>
+    <path d="${glass}" fill="none" stroke="var(--glass)" stroke-width="2.5" pointer-events="none"/>
+  </svg>`;
+}
+
+function doneRewardHtml(bowl, homeMatch){
+  const max = Math.max(1, ...bowl.days.map(day => bowl.counts.get(day) || 0));
+  const bars = bowl.days.map(day => {
+    const count = bowl.counts.get(day) || 0;
+    return `<span class="done-bar" data-count="${count}" style="--bar:${count / max * 100}%" title="${esc(bowlFullDate(day))} · ${count}" role="img" aria-label="${esc(bowlFullDate(day))} · ${count}"></span>`;
+  }).join('');
+  const todaysItems = [...new Map(bowl.thisWeek.filter(e => e.date === bowl.date && homeMatch(e.item)).map(e => [e.item.id, e.item])).values()];
+  const earlier = bowl.thisWeek.filter(e => e.date !== bowl.date && homeMatch(e.item));
+  return `<div class="done-reward">${fishbowlHtml(bowl, true)}
+    <dl class="done-stats"><div><dt>Today</dt><dd>${bowl.today}</dd></div><div><dt>This week</dt><dd>${bowl.thisWeek.length}</dd></div></dl>
+    <div class="done-strip" role="group" aria-label="Completions over 14 days">${bars}</div>
+    <div class="done-dates"><span>${esc(bowlDateLabel(bowl.days[0]))}</span><span>${esc(bowlDateLabel(bowl.date))}</span></div>
+    </div><div class="done-lists">
+    ${todaysItems.length ? `<section class="done-list"><h3>Today</h3><div class="list">${todaysItems.map(itemHtml).join('')}</div></section>` : ''}
+    ${earlier.length ? `<section class="done-list"><h3>Earlier this week</h3><div class="list">${earlier.map(e => `<div class="item"><div class="body"><div class="title">${esc(e.title)}</div><div class="hist">${esc(bowlDateLabel(e.date))}</div></div></div>`).join('')}</div></section>` : ''}
+    </div>`;
+}
+
+function refreshBowlDay(){
+  clearTimeout(bowlMidnight);
+  const date = today();
+  if(date !== lastBowlDay && data) render();
+  lastBowlDay = date;
+  bowlMidnight = setTimeout(refreshBowlDay, +pd(addDays(date, 1)) - Date.now() + 10);
+}
+let lastBowlDay = today(), bowlMidnight;
+document.addEventListener('visibilitychange', () => {
+  document.documentElement.classList.toggle('bowl-paused', document.hidden);
+  if(!document.hidden) refreshBowlDay();
+});
+document.documentElement.classList.toggle('bowl-paused', document.hidden);
+refreshBowlDay();
+
 function homeHtml(rs, lg){
   // ---- Tasks area: the section logic from before, compact ----
   const homeMatch = i => matchFilters(i, ui.f, ui.q) && (!ui.needsDetail || needsDetail(i));
@@ -875,11 +1113,7 @@ function homeHtml(rs, lg){
   const holding = data.items.filter(i => isLive(i) && !i.parent && (i.type === 'holding' || i.type === 'thought') && homeMatch(i)).sort((a,b) => (b.created||'').localeCompare(a.created||''));
   const reminders = data.items.filter(i => isLive(i) && !i.parent && i.type === 'reminder' && homeMatch(i)).sort((a,b) => ((a.due||'9999') + (a.time||'')).localeCompare((b.due||'9999') + (b.time||'')));
   const burner = data.items.filter(i => isParked(i) && !i.done && !i.parent && homeMatch(i)).sort((a,b) => ((a.park.until)||'9999').localeCompare((b.park.until)||'9999'));
-  const t = today();
-  const doneToday = data.items.filter(i => i.done && (i.doneAt||'').slice(0,10) === t && homeMatch(i)).sort((a,b) => (b.doneAt||'').localeCompare(a.doneAt||''));
-  const repToday = data.items.filter(i => !i.done && (i.history||[]).includes(t) && homeMatch(i));
-  const weekAgo = addDays(t, -6);
-  const doneWeek = data.items.filter(i => i.done && (i.doneAt||'').slice(0,10) >= weekAgo).length;
+  const bowl = bowlSummary();
   const aiq = data.items.filter(i => i.ai && isLive(i) && !i.parent && homeMatch(i)).sort((a,b) => (AIST[a.aiStatus]??0) - (AIST[b.aiStatus]??0) || score(b) - score(a));
   const lists = data.items.filter(i => isLive(i) && !i.parent && i.type === 'list' && homeMatch(i));
   const listGroups = groupsOf(lists);
@@ -903,7 +1137,7 @@ function homeHtml(rs, lg){
     + area('notes', 'Notes', '#0891b2', null, notes, {flex: notesOpen ? 2 : 1, extra: notesOpen && ui.focusArea !== 'notes' ? `<button class="nhide" data-act="notesclose" title="Hide notepad">▴</button>` : ''});
   const col2 = area('reminders', 'Reminders', '#2563a8', reminders.length, reminders.length ? agendaHtml(reminders) : empty('Nothing to remember. Drop items here to make them reminders.'), {flex:2})
     + area('backburner', 'Back burner', '#d97706', burner.length, burner.length ? `<div class="list">${burner.map(itemHtml).join('')}</div>` : empty('Drop tasks here to park them. Give them a date and they come back marked Follow up.'), {flex:2})
-    + area('done', 'Done', '#16a34a', doneToday.length + repToday.length, `<div class="donestat"><b>${doneToday.length + repToday.length}</b> today · <b>${doneWeek}</b> this week</div>${doneToday.length || repToday.length ? `<div class="list">${doneToday.concat(repToday).map(itemHtml).join('')}</div>` : empty('Drop a task here to complete it.')}`, {flex:1.4});
+    + area('done', 'Done', '#16a34a', bowl.today, ui.focusArea === 'done' || (narrow && (ui.openAreas || []).includes('done')) ? doneRewardHtml(bowl, homeMatch) : '', {flex:1.4});
   const col3 = area('holding', 'Holding', '#7c3aed', holding.length,
       (holding.length ? `<div class="list">${holding.map(itemHtml).join('')}</div>` : empty('Empty. Type above, or use + Add. Drag things out when you know where they belong.')), {flex:1})
     + area('lists', 'Lists', '#2563a8', lists.length, listsBody, {flex:lists.length ? 1 : '0 0 auto'})
@@ -912,10 +1146,10 @@ function homeHtml(rs, lg){
     const rail = ORDER.filter(k => k !== ui.focusArea && AM[k]).map(k => `<button class="railhead" data-drop="${k}" data-focus="${k}" style="--ac:${AM[k].color}">${isPixel() ? pxIcon(k) : '<i class="sdot"></i>'}<span>${esc(AM[k].title)}</span><span class="c">${AM[k].count != null ? AM[k].count : ''}</span></button>`).join('');
     return `<div class="focusview"><div class="fmain">${AM[ui.focusArea].html}</div><aside class="rail"><button class="backbtn" data-act="unfocus">← Back to desk</button>${rail}</aside></div>`;
   }
-  const sceneSprite = key => { const art = {notes:'<rect x="22" y="10" width="56" height="84" fill="#f2d89b"/><path d="M30 10v84M42 10v84M54 10v84M66 10v84" stroke="#263a52" stroke-width="4"/><rect x="30" y="30" width="38" height="5" fill="#b86e58"/><rect x="30" y="45" width="32" height="5" fill="#b86e58"/>',lists:'<rect x="10" y="20" width="86" height="74" fill="#6b493c"/><rect x="16" y="28" width="9" height="58" fill="#d45d67"/><rect x="28" y="24" width="12" height="62" fill="#e2b953"/><rect x="44" y="32" width="9" height="54" fill="#55a7a3"/><rect x="57" y="25" width="14" height="61" fill="#7164b7"/><rect x="75" y="30" width="13" height="56" fill="#d87c4d"/>',holding:'<path d="M14 42h78l-8 48H22z" fill="#d4b35e"/><path d="M24 33h58v12H24z" fill="#f3e5b4"/><path d="M31 22h48v13H31z" fill="#fff7d9"/><path d="M39 12h34v12H39z" fill="#d8e6fb"/>',github:'<rect x="13" y="20" width="80" height="58" fill="#1d2638"/><rect x="20" y="27" width="66" height="44" fill="#5aa9b8"/><rect x="43" y="37" width="20" height="15" fill="#f3e5b4"/><rect x="39" y="49" width="7" height="7" fill="#1d2638"/><rect x="60" y="49" width="7" height="7" fill="#1d2638"/><path d="M38 84h30l8 10H30z" fill="#6c7179"/>',reminders:'<rect x="18" y="17" width="72" height="76" fill="#f3e5b4"/><path d="M18 37h72M36 37v56M54 37v56M72 37v56M18 56h72M18 74h72" stroke="#5d7890" stroke-width="3"/><path d="M34 14v12M74 14v12" stroke="#d45d67" stroke-width="6"/>',done:'<circle cx="53" cy="55" r="37" fill="#73b9c3"/><path d="M18 55h70M53 18v74" stroke="#c6edf0" stroke-width="3"/><path d="M38 57q12-14 24 0q-12 15-24 0" fill="#e2b953"/><circle cx="43" cy="56" r="2" fill="#263a52"/>',bin:'<path d="M25 25h56l-6 68H31z" fill="#6c7179"/><path d="M20 17h66v10H20z" fill="#434b57"/><path d="M42 12h22v6H42z" fill="#434b57"/>'}[key] || ''; return `<svg viewBox="0 0 106 106" shape-rendering="crispEdges"><path d="M6 100h94" stroke="#263a52" stroke-width="6"/>${art}</svg>`; };
+  const sceneSprite = key => { const art = {notes:'<rect x="22" y="10" width="56" height="84" fill="#f2d89b"/><path d="M30 10v84M42 10v84M54 10v84M66 10v84" stroke="#263a52" stroke-width="4"/><rect x="30" y="30" width="38" height="5" fill="#b86e58"/><rect x="30" y="45" width="32" height="5" fill="#b86e58"/>',lists:'<rect x="10" y="20" width="86" height="74" fill="#6b493c"/><rect x="16" y="28" width="9" height="58" fill="#d45d67"/><rect x="28" y="24" width="12" height="62" fill="#e2b953"/><rect x="44" y="32" width="9" height="54" fill="#55a7a3"/><rect x="57" y="25" width="14" height="61" fill="#7164b7"/><rect x="75" y="30" width="13" height="56" fill="#d87c4d"/>',holding:'<path d="M14 42h78l-8 48H22z" fill="#d4b35e"/><path d="M24 33h58v12H24z" fill="#f3e5b4"/><path d="M31 22h48v13H31z" fill="#fff7d9"/><path d="M39 12h34v12H39z" fill="#d8e6fb"/>',github:'<rect x="13" y="20" width="80" height="58" fill="#1d2638"/><rect x="20" y="27" width="66" height="44" fill="#5aa9b8"/><rect x="43" y="37" width="20" height="15" fill="#f3e5b4"/><rect x="39" y="49" width="7" height="7" fill="#1d2638"/><rect x="60" y="49" width="7" height="7" fill="#1d2638"/><path d="M38 84h30l8 10H30z" fill="#6c7179"/>',reminders:'<rect x="18" y="17" width="72" height="76" fill="#f3e5b4"/><path d="M18 37h72M36 37v56M54 37v56M72 37v56M18 56h72M18 74h72" stroke="#5d7890" stroke-width="3"/><path d="M34 14v12M74 14v12" stroke="#d45d67" stroke-width="6"/>',bin:'<path d="M25 25h56l-6 68H31z" fill="#6c7179"/><path d="M20 17h66v10H20z" fill="#434b57"/><path d="M42 12h22v6H42z" fill="#434b57"/>'}[key] || ''; return `<svg viewBox="0 0 106 106" shape-rendering="crispEdges"><path d="M6 100h94" stroke="#263a52" stroke-width="6"/>${art}</svg>`; };
   const dailyNote = rs ? `<button class="daily-note" data-act="dailyreminder" title="Daily reminder: ${esc(rs.title)}"><b>Daily reminder</b><span>${esc(rs.title)}</span></button>` : '';
-  const sceneObj = (key, label, count) => `<button class="scene-object${key==='bin'?' scene-bin':''}" data-drop="${key}"${key==='bin'?' data-act="openbin"':' data-focus="'+key+'"'} title="Open ${label}">${sceneSprite(key)}${count ? `<span class="c">${count}</span>` : ''}</button>${key==='bin' && lg ? `<button class="letgo-badge" data-act="reviewletgo" title="Review Let go?">Let go? ${lg}</button>` : ''}`;
-  const scene = `<div class="desk-scene">${dailyNote}${sceneObj('notes','Notebook')}${sceneObj('lists','Books')}${sceneObj('holding','In-tray',holding.length)}${sceneObj('github','Monitor',aiq.length)}${sceneObj('reminders','Calendar',reminders.length)}${sceneObj('done','Fishbowl',doneToday.length)}${sceneObj('bin','Bin')}</div>`;
+  const sceneObj = (key, label, count) => `<button class="scene-object${key==='bin'?' scene-bin':key==='done'?' scene-fishbowl':''}" data-drop="${key}"${key==='bin'?' data-act="openbin"':' data-focus="'+key+'"'} aria-label="Open ${label}" title="Open ${label}">${key === 'done' ? fishbowlHtml(bowl, false) : sceneSprite(key)}${count ? `<span class="c">${count}</span>` : ''}</button>${key==='bin' && lg ? `<button class="letgo-badge" data-act="reviewletgo" title="Review Let go?">Let go? ${lg}</button>` : ''}`;
+  const scene = `<div class="desk-scene">${dailyNote}${sceneObj('notes','Notebook')}${sceneObj('lists','Books')}${sceneObj('holding','In-tray',holding.length)}${sceneObj('github','Monitor',aiq.length)}${sceneObj('reminders','Calendar',reminders.length)}${sceneObj('done','Fishbowl',bowl.today)}${sceneObj('bin','Bin')}</div>`;
   if(narrow) return `<div class="mobile-glance"><section><h3>Next up</h3>${data.items.filter(i=>i.type==='task' && !i.parent && !i.ai && isLive(i) && homeMatch(i)).sort((a,b)=>score(b)-score(a)).slice(0,3).map(itemHtml).join('')}</section><section>${agendaHtml(reminders.filter(i=>(i.due && i.due<=today()) || (!i.due && i.when==='Today')))}</section></div>${dailyNote}<div class="desk"><div class="dcol">${col1}</div><div class="dcol">${col2}</div><div class="dcol">${col3}</div></div>`;
   return `${scene}<div class="desk"><div class="dcol">${AM.tasks.html}</div><div class="dcol">${AM.reminders.html}${AM.backburner.html}</div></div>`;
 }
