@@ -451,6 +451,8 @@ body.pixel .ntabs button.on{background:var(--ac);color:#fff}
 body.pixel .agenda-entry time{font-size:18px}body.pixel .chooser .task-title-button{font-family:'VT323',monospace;font-size:20px;text-transform:none;line-height:1.15}
 .chooser .task-title-button{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:100%}body.pixel .quick-strip>div .chk,.quick-strip>div .chk{flex:none;width:24px;height:24px;margin:auto 0;padding:0;min-width:24px}.mobile-capture{display:flex;gap:6px;margin-bottom:10px}.mobile-capture>.btn{flex:1;padding:12px 6px}.mobile-launchers{display:flex;gap:4px;justify-content:space-between;margin-bottom:10px}.mobile-launchers button{min-width:0;background:var(--bg);border:1px solid var(--line);padding:6px}.mobile-launchers .pxi{display:block;width:20px;height:20px;margin:0 auto 4px;fill:currentColor}.mobile-launchers span{font-size:12px}.mobile-glance{margin:0 0 12px}.mobile-glance h3{margin:12px 0 6px}.mobile-glance>section{margin-bottom:12px}
 @media(max-width:1000px){.book-tabs{gap:4px}.book-tabs button{padding:8px 6px}.book-content .noteapp,.book-content .notebook{height:480px}.book-content .noteapp{grid-template-columns:110px minmax(0,1fr)}.mobile-capture>.btn{font-size:11px}.book-edit{margin:auto}.detail-row>.btn{padding:6px}.mobile-launchers .pxi{margin-right:auto!important}}
+.vlink{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
+body.pixel .vlink{font-family:'Press Start 2P',monospace;font-size:9px}
 </style>
 </head>
 <body>
@@ -1545,6 +1547,7 @@ function render(){
   <header><div class="wrap">
     <div class="toprow">
       <span id="status" class="status${statusErr?' err':''}">${esc(status)}</span>
+      <a class="iconbtn vlink" href="v2/" title="Try version 2">v2 ›</a>
       <button class="iconbtn" data-act="refresh" title="Reload from GitHub">↻</button>
       <button class="iconbtn" data-act="settings" title="Settings, tags and companies">⚙</button>
       ${detailCount ? `<button class="iconbtn detailbtn" data-act="gofix" title="Fill in details for ${detailCount} item${detailCount===1?'':'s'}">${isPixel() ? pxIcon('q') : '?'}<span class="topcount">${detailCount}</span></button>` : ''}
