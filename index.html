@@ -125,7 +125,9 @@ main{padding:12px 16px 120px}
 .fixbox .chiprow button.c{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:4px 10px;font-size:12px}
 .ndcard{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px dashed var(--muted);border-radius:var(--radius);padding:10px 12px;font-size:14px}
 .desk{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:14px;height:calc(100vh - var(--hh, 46px) - 24px);min-height:480px}
+.desk-scene{height:160px;margin-bottom:12px;border:3px solid var(--line);background:linear-gradient(180deg,#315071 0 42%,#c77a67 43% 100%);display:flex;align-items:end;justify-content:space-around;padding:12px;box-shadow:5px 5px 0 var(--line);overflow:hidden}.scene-object{position:relative;min-width:76px;height:110px;border:3px solid var(--line);background:var(--panel);color:var(--ink);display:flex;align-items:end;justify-content:center;padding:7px;font:700 12px system-ui;cursor:pointer;box-shadow:4px 4px 0 rgba(0,0,0,.35)}.scene-object:nth-child(2){height:130px;background:#a66a4a}.scene-object:nth-child(3){height:86px;background:#d3b35f}.scene-object:nth-child(4){height:94px;background:#2f3b4e}.scene-object:nth-child(5){height:104px;background:#8db6bc}.scene-object:nth-child(6){border-radius:50%;background:#75bac1}.scene-object .c{position:absolute;top:-10px;right:-9px;background:var(--red);color:#fff;border:2px solid var(--line);padding:1px 5px}.scene-bin{align-self:end;height:45px;min-width:52px;background:#6c7179}.scene-object:hover{transform:translateY(-5px)}
 .homebar + .desk{height:calc(100vh - var(--hh, 46px) - 88px)}
+.desk-scene + .desk{height:calc(100vh - var(--hh, 46px) - 264px)}
 main.homemain{padding-bottom:12px}
 .expand{margin-left:auto;border:0;background:none;color:var(--muted);font-size:15px;padding:0 2px;line-height:1}
 .ahead .hnote + .expand{margin-left:8px}
@@ -308,6 +310,7 @@ body.pixel .nhide{color:#fff}
   .focusview{display:flex;flex-direction:column-reverse;height:auto}.rail{flex-direction:row;overflow-x:auto;gap:8px}.rail .hint{display:none!important}.backbtn{padding:10px 12px;font-size:14px;white-space:nowrap}.railhead{padding:10px;white-space:nowrap}
   .tcols{grid-template-columns:1fr}
   .desk{display:block;height:auto}.desk .dcol{gap:12px;margin-bottom:12px}.area .abody{max-height:none;overflow:visible}
+  .desk-scene{display:none}
   .note{min-height:160px;height:auto}.notebook,.noteapp{grid-template-columns:130px minmax(0,1fr);height:460px}.notebook-name{display:none}.note-side{padding:5px}.note-title-row{padding-left:9px}.note-tools button{padding:4px 6px}
   .fab{display:block}
   .addpop .modal{margin:0;align-self:flex-end;width:100%;max-height:92%;border-radius:16px 16px 0 0}
@@ -821,7 +824,9 @@ function homeHtml(rs, lg){
     const rail = ORDER.filter(k => k !== ui.focusArea && AM[k]).map(k => `<button class="railhead" data-drop="${k}" data-focus="${k}" style="--ac:${AM[k].color}">${isPixel() ? pxIcon(k) : '<i class="sdot"></i>'}<span>${esc(AM[k].title)}</span><span class="c">${AM[k].count != null ? AM[k].count : ''}</span></button>`).join('');
     return `<div class="focusview"><div class="fmain">${AM[ui.focusArea].html}</div><aside class="rail"><button class="backbtn" data-act="unfocus">← Back to desk</button>${rail}</aside></div>`;
   }
-  return `<div class="desk"><div class="dcol">${col1}</div><div class="dcol">${col2}</div><div class="dcol">${col3}</div></div>`;
+  const sceneObj = (key, label, count) => `<button class="scene-object" data-drop="${key}" data-focus="${key}" title="Open ${label}">${label}${count != null ? `<span class="c">${count}</span>` : ''}</button>`;
+  const scene = `<div class="desk-scene">${sceneObj('notes','Notebook')}${sceneObj('lists','Books')}${sceneObj('holding','In-tray',holding.length)}${sceneObj('github','Monitor',aiq.length)}${sceneObj('reminders','Calendar',reminders.length)}${sceneObj('done','Fishbowl',doneToday.length)}<button class="scene-object scene-bin" data-drop="bin" title="Bin">Bin</button></div>`;
+  return `${scene}<div class="desk"><div class="dcol">${col1}</div><div class="dcol">${col2}</div><div class="dcol">${col3}</div></div>`;
 }
 function notesHtml(){
   const open = ui.notesOpen || ui.focusArea === 'notes' || (isNarrow() && (ui.openAreas || []).includes('notes'));
