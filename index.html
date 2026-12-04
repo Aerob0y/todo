@@ -125,7 +125,10 @@ main{padding:12px 16px 120px}
 .fixbox .chiprow button.c{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:4px 10px;font-size:12px}
 .ndcard{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px dashed var(--muted);border-radius:var(--radius);padding:10px 12px;font-size:14px}
 .desk{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:14px;height:calc(100vh - var(--hh, 46px) - 24px);min-height:480px}
+.desk-scene{height:160px;margin-bottom:12px;border:3px solid var(--line);background:linear-gradient(180deg,#263a52 0 50%,#b86e58 51%);display:flex;align-items:end;justify-content:space-around;padding:10px 12px 16px;box-shadow:5px 5px 0 var(--line);overflow:hidden;position:relative}.desk-scene:before{content:'';position:absolute;left:8%;top:14px;width:90px;height:54px;border:5px solid #172231;background:linear-gradient(135deg,#405f86 0 50%,#1d2e45 51%)}.desk-scene:after{content:'';position:absolute;left:23%;top:14px;width:12px;height:78px;background:#e8c35f;box-shadow:0 0 0 5px #172231}.scene-object{position:relative;z-index:1;width:106px;height:120px;border:0;background:transparent;cursor:pointer;padding:0;filter:drop-shadow(4px 4px 0 rgba(0,0,0,.35))}.scene-object svg{width:100%;height:100%;shape-rendering:crispEdges}.scene-object .c{position:absolute;top:3px;right:4px;background:var(--red);color:#fff;border:2px solid var(--line);padding:1px 5px}.scene-bin{align-self:end;width:58px;height:60px}.scene-object:hover{transform:translateY(-5px)}
 .homebar + .desk{height:calc(100vh - var(--hh, 46px) - 88px)}
+.desk-scene + .desk{height:calc(100vh - var(--hh, 46px) - 264px)}
+.desk-scene + .desk{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
 main.homemain{padding-bottom:12px}
 .expand{margin-left:auto;border:0;background:none;color:var(--muted);font-size:15px;padding:0 2px;line-height:1}
 .ahead .hnote + .expand{margin-left:8px}
@@ -308,6 +311,7 @@ body.pixel .nhide{color:#fff}
   .focusview{display:flex;flex-direction:column-reverse;height:auto}.rail{flex-direction:row;overflow-x:auto;gap:8px}.rail .hint{display:none!important}.backbtn{padding:10px 12px;font-size:14px;white-space:nowrap}.railhead{padding:10px;white-space:nowrap}
   .tcols{grid-template-columns:1fr}
   .desk{display:block;height:auto}.desk .dcol{gap:12px;margin-bottom:12px}.area .abody{max-height:none;overflow:visible}
+  .desk-scene{display:none}
   .note{min-height:160px;height:auto}.notebook,.noteapp{grid-template-columns:130px minmax(0,1fr);height:460px}.notebook-name{display:none}.note-side{padding:5px}.note-title-row{padding-left:9px}.note-tools button{padding:4px 6px}
   .fab{display:block}
   .addpop .modal{margin:0;align-self:flex-end;width:100%;max-height:92%;border-radius:16px 16px 0 0}
@@ -395,6 +399,19 @@ body.pixel .menu{border:3px solid var(--line);box-shadow:4px 4px 0 var(--line)}
 body.pixel .more{font-family:'Press Start 2P',monospace;font-size:8px;text-transform:uppercase;padding:8px 4px}
 body.pixel .sz{accent-color:var(--accent)}
 body.pixel .ntabs button.on{background:var(--ac);color:#fff}
+.daily-note{position:absolute;right:12px;top:8px;z-index:2;width:180px;padding:5px 8px;border:0;border-bottom:3px solid #b79745;background:#ffed9f;color:#3b321e;text-align:left;transform:rotate(-2deg);box-shadow:3px 3px 0 #172231;font-size:13px}
+.daily-note b,.daily-note span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.daily-note b{font-size:11px}
+.letgo-badge{border:1px solid var(--line);background:var(--amber-bg);color:var(--ink);padding:3px 6px;font-size:12px;white-space:nowrap}.desk-scene>.letgo-badge{position:absolute;right:12px;bottom:2px;z-index:3}.letgo-title{flex:1;min-width:0;background:none;border:0;text-align:left;overflow-wrap:anywhere}.letgomodal .item{flex-wrap:wrap}
+@media(min-width:1001px){
+  #app{height:100dvh;display:flex;flex-direction:column}#app>header{flex:none}
+  main.homemain{flex:1;min-height:0;display:flex;flex-direction:column}main.homemain>.wrap{flex:1;min-height:0;display:flex;flex-direction:column;width:100%}
+  .homebar,.desk-scene{flex:none}.desk-scene+.desk{flex:1;height:auto;min-height:0}.focusview{flex:1;height:auto;min-height:0}
+  /* A compact suggestion header leaves the section list visible when Tasks adds its chooser. */
+  .area .chooser{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 8px;padding:8px;margin-bottom:8px;border:2px solid var(--line);background:var(--bg)}
+  .chooser .hero{display:contents}.chooser .hero>h3,.chooser .hero-title,.chooser .reason,.chooser .quick-strip{grid-column:1/-1}
+  .chooser .hero>h3{margin:0}.chooser .reason{margin:0}.chooser .choose-actions{grid-column:1;grid-row:4;margin:0;align-items:center}.chooser .alternatives{grid-column:2;grid-row:4;margin:0;align-items:center}.chooser .quick-strip{margin:0;padding:6px}
+}
+@media(max-width:1000px){.daily-note{position:static;transform:none;width:100%;margin-bottom:12px;box-shadow:none}.desk-scene+.desk{height:auto;min-height:0}.letgo-badge{font-size:11px}}
 </style>
 </head>
 <body>
@@ -808,7 +825,7 @@ function homeHtml(rs, lg){
   const notes = notesHtml();
   const notesOpen = ui.notesOpen || ui.focusArea === 'notes';
   const col1 = area('tasks', 'Tasks', '#1f6f5c', taskCount,
-      `${rs ? resurfaceHtml(rs) : ''}${lg ? `<div class="banner"><span>${lg} in <b>Let go?</b></span><button class="btn" data-tab="letgo">Review</button></div>` : ''}${taskSecs || empty('No open tasks. Drop something here to make it a task.')}`, {flex:3})
+      `${taskSecs || empty('No open tasks. Drop something here to make it a task.')}`, {flex:3})
     + area('notes', 'Notes', '#0891b2', null, notes, {flex: notesOpen ? 2 : 1, extra: notesOpen && ui.focusArea !== 'notes' ? `<button class="nhide" data-act="notesclose" title="Hide notepad">▴</button>` : ''});
   const col2 = area('reminders', 'Reminders', '#2563a8', reminders.length, reminders.length ? `<div class="list">${reminders.map(itemHtml).join('')}</div>` : empty('Nothing to remember. Drop items here to make them reminders.'), {flex:2})
     + area('backburner', 'Back burner', '#d97706', burner.length, burner.length ? `<div class="list">${burner.map(itemHtml).join('')}</div>` : empty('Drop tasks here to park them. Give them a date and they come back marked Follow up.'), {flex:2})
@@ -821,7 +838,12 @@ function homeHtml(rs, lg){
     const rail = ORDER.filter(k => k !== ui.focusArea && AM[k]).map(k => `<button class="railhead" data-drop="${k}" data-focus="${k}" style="--ac:${AM[k].color}">${isPixel() ? pxIcon(k) : '<i class="sdot"></i>'}<span>${esc(AM[k].title)}</span><span class="c">${AM[k].count != null ? AM[k].count : ''}</span></button>`).join('');
     return `<div class="focusview"><div class="fmain">${AM[ui.focusArea].html}</div><aside class="rail"><button class="backbtn" data-act="unfocus">← Back to desk</button>${rail}</aside></div>`;
   }
-  return `<div class="desk"><div class="dcol">${col1}</div><div class="dcol">${col2}</div><div class="dcol">${col3}</div></div>`;
+  const sceneSprite = key => { const art = {notes:'<rect x="22" y="10" width="56" height="84" fill="#f2d89b"/><path d="M30 10v84M42 10v84M54 10v84M66 10v84" stroke="#263a52" stroke-width="4"/><rect x="30" y="30" width="38" height="5" fill="#b86e58"/><rect x="30" y="45" width="32" height="5" fill="#b86e58"/>',lists:'<rect x="10" y="20" width="86" height="74" fill="#6b493c"/><rect x="16" y="28" width="9" height="58" fill="#d45d67"/><rect x="28" y="24" width="12" height="62" fill="#e2b953"/><rect x="44" y="32" width="9" height="54" fill="#55a7a3"/><rect x="57" y="25" width="14" height="61" fill="#7164b7"/><rect x="75" y="30" width="13" height="56" fill="#d87c4d"/>',holding:'<path d="M14 42h78l-8 48H22z" fill="#d4b35e"/><path d="M24 33h58v12H24z" fill="#f3e5b4"/><path d="M31 22h48v13H31z" fill="#fff7d9"/><path d="M39 12h34v12H39z" fill="#d8e6fb"/>',github:'<rect x="13" y="20" width="80" height="58" fill="#1d2638"/><rect x="20" y="27" width="66" height="44" fill="#5aa9b8"/><rect x="43" y="37" width="20" height="15" fill="#f3e5b4"/><rect x="39" y="49" width="7" height="7" fill="#1d2638"/><rect x="60" y="49" width="7" height="7" fill="#1d2638"/><path d="M38 84h30l8 10H30z" fill="#6c7179"/>',reminders:'<rect x="18" y="17" width="72" height="76" fill="#f3e5b4"/><path d="M18 37h72M36 37v56M54 37v56M72 37v56M18 56h72M18 74h72" stroke="#5d7890" stroke-width="3"/><path d="M34 14v12M74 14v12" stroke="#d45d67" stroke-width="6"/>',done:'<circle cx="53" cy="55" r="37" fill="#73b9c3"/><path d="M18 55h70M53 18v74" stroke="#c6edf0" stroke-width="3"/><path d="M38 57q12-14 24 0q-12 15-24 0" fill="#e2b953"/><circle cx="43" cy="56" r="2" fill="#263a52"/>',bin:'<path d="M25 25h56l-6 68H31z" fill="#6c7179"/><path d="M20 17h66v10H20z" fill="#434b57"/><path d="M42 12h22v6H42z" fill="#434b57"/>'}[key] || ''; return `<svg viewBox="0 0 106 106" shape-rendering="crispEdges"><path d="M6 100h94" stroke="#263a52" stroke-width="6"/>${art}</svg>`; };
+  const dailyNote = rs ? `<button class="daily-note" data-act="dailyreminder" title="Daily reminder: ${esc(rs.title)}"><b>Daily reminder</b><span>${esc(rs.title)}</span></button>` : '';
+  const sceneObj = (key, label, count) => `<button class="scene-object${key==='bin'?' scene-bin':''}" data-drop="${key}"${key==='bin'?' data-act="openbin"':' data-focus="'+key+'"'} title="Open ${label}">${sceneSprite(key)}${count ? `<span class="c">${count}</span>` : ''}</button>${key==='bin' && lg ? `<button class="letgo-badge" data-act="reviewletgo" title="Review Let go?">Let go? ${lg}</button>` : ''}`;
+  const scene = `<div class="desk-scene">${dailyNote}${sceneObj('notes','Notebook')}${sceneObj('lists','Books')}${sceneObj('holding','In-tray',holding.length)}${sceneObj('github','Monitor',aiq.length)}${sceneObj('reminders','Calendar',reminders.length)}${sceneObj('done','Fishbowl',doneToday.length)}${sceneObj('bin','Bin')}</div>`;
+  if(narrow) return `${dailyNote}<div class="desk"><div class="dcol">${col1}</div><div class="dcol">${col2}</div><div class="dcol">${col3}</div></div>`;
+  return `${scene}<div class="desk"><div class="dcol">${AM.tasks.html}</div><div class="dcol">${AM.reminders.html}${AM.backburner.html}</div></div>`;
 }
 function notesHtml(){
   const open = ui.notesOpen || ui.focusArea === 'notes' || (isNarrow() && (ui.openAreas || []).includes('notes'));
@@ -872,7 +894,7 @@ async function openMd(handle){ try{ const file = await handle.getFile(); if(!tex
 async function chooseMd(){ if(window.showOpenFilePicker){ try{ const [handle] = await showOpenFilePicker({types:fileTypes,multiple:false}); await openMd(handle); }catch(err){ if(err.name !== 'AbortError') toast(err.message || 'Could not open that file.'); } return; } const input = document.createElement('input'); input.type = 'file'; input.accept = '.md,.mdown,.txt,.csv,text/markdown,text/plain,text/csv'; input.onchange = async () => { const file = input.files[0]; if(!file || !textFile(file.name)) return; mdFiles[notebookKind()] = {name:file.name, text:await file.text()}; ui.notebookOpen = true; ui.mdPreview = false; saveUi(); render(); toast('Opened ' + file.name); }; input.click(); }
 function withExtension(name, extension){ return name.replace(/\.[^.]+$/, '') + extension; }
 async function saveMd(extension){ const file = activeFile(); if(!file) return; try{ let handle = extension ? null : file.handle, name = extension ? withExtension(file.name, extension) : file.name; if(!handle && window.showSaveFilePicker) handle = await showSaveFilePicker({suggestedName:name,types:extension === '.txt' ? [fileTypes[1]] : fileTypes}); if(handle){ const w = await handle.createWritable(); await w.write(file.text); await w.close(); mdFiles[notebookKind()] = {name:handle.name, text:file.text, handle}; await rememberMd(handle); toast('Saved ' + handle.name); return; } const mime = extension === '.txt' ? 'text/plain' : 'text/plain', blob = new Blob([file.text],{type:mime}), url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); toast('Downloaded ' + name); }catch(err){ if(err.name !== 'AbortError') toast(err.message || 'Could not save that file.'); } }
-function binHtml(){ const n = (data.bin||[]).length; return `<button class="iconbtn bin" data-drop="bin" data-act="openbin" title="Bin · drag here to delete">${isPixel() ? pxIcon('bin') : '🗑'}${n ? `<span class="binn">${n}</span>` : ''}</button>`; }
+function binHtml(){ if(!isNarrow() && ui.tab==='home' && !ui.focusArea) return ''; const n = (data.bin||[]).length; return `<button class="iconbtn bin" data-drop="bin" data-act="openbin" title="Bin · drag here to delete">${isPixel() ? pxIcon('bin') : '🗑'}${n ? `<span class="binn">${n}</span>` : ''}</button>${letGoDue() ? `<button class="letgo-badge" data-act="reviewletgo" title="Review Let go?">Let go? ${letGoDue()}</button>` : ''}`; }
 function moveItem(id, zone){
   const it = byId(id); if(!it) return;
   if(zone === 'done'){ if(!it.done) completeItem(id); return; }
@@ -891,6 +913,20 @@ function moveItem(id, zone){
     if(zone === 'github'){ x.ai = true; x.aiStatus = x.aiStatus || 'ready'; if((x.type === 'holding' || x.type === 'thought') && taskReady(x)) x.type = 'task'; }
   }, 'Move to ' + destination + ': ' + it.title);
   toast('Moved to ' + destination, () => restore(before, 'Undo move: ' + it.title));
+}
+function openLetGo(){
+  const ov = document.createElement('div'); ov.className = 'overlay';
+  const draw = () => { const items = data.items.filter(i=>i.letgo && !i.done && !i.archived);
+    ov.innerHTML = `<div class="modal letgomodal" role="dialog" aria-label="Let go?"><h2>Let go?</h2>${items.map(i=>`<div class="item" data-id="${esc(i.id)}"><button class="letgo-title" data-lg="open">${esc(i.title)}</button><button class="btn" data-lg="rescue">Rescue</button><button class="btn danger" data-lg="delete">Delete</button></div>`).join('')}<div class="actions"><button class="btn" data-lg="close">Close</button></div></div>`;
+  };
+  ov.addEventListener('click', e=>{ const b=e.target.closest('[data-lg]'); if(!b)return; const id=b.closest('[data-id]')?.dataset.id;
+    if(b.dataset.lg==='close'){ov.remove();return;}
+    if(b.dataset.lg==='open'){ov.remove();openEditor(id);return;}
+    if(b.dataset.lg==='rescue')rescue(id);
+    if(b.dataset.lg==='delete')deleteItems([id]);
+    draw();
+  });
+  draw(); document.body.appendChild(ov);
 }
 function openBin(){
   const ov = document.createElement('div'); ov.className = 'overlay';
@@ -1642,6 +1678,9 @@ app.addEventListener('click', e => {
   if(tab){ ui.tab = tab.dataset.tab; selected.clear();
     if(ui.tab.startsWith('view:')){ const v = data.settings.views[+ui.tab.slice(5)]; if(v){ ui.f = JSON.parse(JSON.stringify(v.f)); ui.q = v.q||''; ui.groupBy = v.groupBy||ui.groupBy; ui.sortBy = v.sortBy||ui.sortBy; ui.layout = v.layout||ui.layout; } }
     saveUi(); render(); return; }
+  if(e.target.closest('[data-act="reviewletgo"]')){ openLetGo(); return; }
+  if(e.target.closest('[data-act="dailyreminder"]')){ const item=resurfaceItem(); if(item) app.insertAdjacentHTML('beforeend', `<div class="overlay daily-reminder"><div class="modal" role="dialog" aria-label="Daily reminder">${resurfaceHtml(item)}<button class="btn" data-act="closedaily">Close</button></div></div>`); return; }
+  if(e.target.closest('[data-act="closedaily"]')){ e.target.closest('.daily-reminder').remove(); return; }
   const fo = e.target.closest('[data-focus]');
   if(fo && ui.tab === 'home' && !(fo.classList.contains('ahead') && e.target.closest('button'))){
     const k = fo.dataset.focus;
@@ -1685,7 +1724,7 @@ app.addEventListener('click', e => {
   if(hl){ const k = 'list:' + hl.dataset.hlist; homeOpen.has(k) ? homeOpen.delete(k) : homeOpen.add(k); render(); return; }
   const rsb = e.target.closest('[data-rs]');
   if(rsb){ const id = rsb.closest('.rscard').dataset.id, a = rsb.dataset.rs;
-    if(a === 'open'){ openEditor(id); return; }
+    if(a === 'open'){ rsb.closest('.daily-reminder')?.remove(); openEditor(id); return; }
     dismissResurface();
     if(a === 'keep'){ const x = byId(id); if(x.letgo) rescue(id); if(x.park && !x.park.until) unpark(id); nudge(id, 1); }
     if(a === 'not') nudge(id, -1);

@@ -146,3 +146,10 @@ Work through them one at a time, each on a branch with its own PR (or push to ma
 - No push notifications; reminders are visual only.
 - Mobile can't drag; Move to… covers it.
 - Agent instructions for editing tasks are in `todo-data/AGENTS.md`. Keep them in sync when the data model changes.
+
+
+## Desk layout after review
+
+Desktop mounts Tasks, Reminders and Back burner only. Scene objects open the other areas in focus mode; the scene bin is the only desktop bin (focus mode retains a header bin). The daily reminder opens from a wall note and Let go opens from the bin badge. Neither card occupies Tasks. The desktop layout uses the available viewport height, including at 1250 × 760.
+
+Phones retain all eight stacked area headers until mobile capture/launchers land in #1. Every header can expand or open focus mode. Keep #1 open for its remaining notebook, agenda and mobile capture work.
