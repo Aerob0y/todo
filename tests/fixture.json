@@ -1,7 +1,7 @@
 {
  "version": 1,
  "settings": {"companies": ["ZQN", "CSV", "Personal"], "collections": ["Movies", "Books"], "views": [], "areas": [{"name": "Pricing", "color": "#c26732", "company": "ZQN"}, {"name": "Blog posts", "color": "#7355ab", "company": "CSV"}, {"name": "Noise", "color": "#447799"}], "companyColors": {"CSV": "#236bb0", "ZQN": "#278565", "Personal": "#bb426e"}, "quickRewards": [{"id": "test-quick", "date": "2026-12-03T09:00:00Z", "ids": ["d1"]}]},
- "notes": {"longterm": "", "scratch": "", "daily": {}},
+ "notes": {"longterm": "# Legacy long term\n\nKept for reference.", "scratch": "Legacy scratch fixture", "daily": {"2026-12-03": "# Earlier daily note"}},
  "bin": [],
  "items": [
   {"id": "h1", "type": "holding", "title": "Idea: chart of ski slope gradients", "tags": [], "created": "2026-12-01T09:00:00Z", "done": false, "archived": false, "order": 1},
@@ -28,6 +28,10 @@
   {"id": "d-retiring", "type": "task", "title": "File receipt", "company": "CSV", "size": 1, "created": "2026-11-20T10:00:00Z", "done": true, "doneAt": "2026-11-21T10:00:00Z"},
   {"id": "d-old", "type": "task", "title": "Check meter", "company": "Personal", "size": 3, "created": "2026-11-19T10:00:00Z", "done": true, "doneAt": "2026-11-20T10:00:00Z"},
   {"id": "d-decor", "type": "task", "title": "Send monthly report", "done": true, "doneAt": "2026-11-05T10:00:00Z"},
-  {"id": "d-expired", "type": "task", "title": "Book train", "done": true, "doneAt": "2026-10-31T10:00:00Z"}
+  {"id": "d-expired", "type": "task", "title": "Book train", "done": true, "doneAt": "2026-10-31T10:00:00Z"},
+  {"id": "r-today", "type": "reminder", "title": "Team check-in", "due": "2026-12-04", "time": "14:30", "tags": [], "created": "2026-12-01T09:00:00Z", "done": false, "company": "Personal"},
+  {"id": "r-tomorrow", "type": "reminder", "title": "Send form", "due": "2026-12-05", "time": "09:00", "tags": [], "created": "2026-12-01T09:00:00Z", "done": false, "company": "Personal"},
+  {"id": "r-week", "type": "reminder", "title": "Book appointment", "due": "2026-12-08", "time": "11:00", "tags": [], "created": "2026-12-01T09:00:00Z", "done": false, "company": "Personal"},
+  {"id": "r-overdue", "type": "reminder", "title": "Old reminder", "due": "2026-12-03", "time": "10:00", "tags": [], "created": "2026-12-01T09:00:00Z", "done": false, "company": "Personal"}
  ]
 }
