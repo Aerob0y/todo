@@ -593,6 +593,7 @@ body.v2body .v2sec h2{font-size:21px}body.v2body .v2gh h3{font-size:20px}body.v2
 .ghreport a{color:#7fb2ff}
 .ghprojdoc .linkbtn{font-size:inherit;padding:0;text-decoration:underline}
 a.btn{color:var(--ink);text-decoration:none}
+.ghwhy{display:block;font-size:11px;color:#f0a0a0;margin-top:3px;white-space:normal}
 </style>
 </head>
 <body>
@@ -1832,8 +1833,9 @@ async function ghRefresh(force){
       });
     }catch(err){
       const old = gh.repos[p.repo];
-      o.err = err.status === 401 ? 'token rejected' : err.status === 403 || err.status === 404 ? 'no access' : 'offline';
-      repos[p.repo] = o.err === 'offline' && old ? Object.assign({}, old, {err:'offline'}) : o; return;
+      console.warn('GitHub area:', p.repo, err);
+      o.err = err.status === 401 ? 'token rejected' : err.status === 403 || err.status === 404 ? 'no access' : err.status ? 'GitHub error ' + err.status : 'could not load'; o.why = (err.status ? 'HTTP ' + err.status + ': ' : '') + (err.message || String(err));
+      repos[p.repo] = o.err === 'could not load' && old ? Object.assign({}, old, {err:o.err, why:o.why}) : o; return;
     }
     const [plans, comments] = await Promise.all([
       ghApi(base + '/contents/docs/plans').catch(() => []),
@@ -2007,7 +2009,7 @@ function ghMainHtml(H, localHtml){
   else body = `<div class="ghcards">${ghProjects().map(p => {
       const o = gh.repos[p.repo] || {}, n = t => (o.issues || []).filter(i => ghTray(i) === t).length;
       return `<button class="ghcard${o.err ? ' noacc' : ''}" data-ghrepo="${esc(p.repo)}" style="--pc:${esc(p.colour)}"><span class="ghname">${esc(p.name)}</span>
-        <span class="ghsub">${o.err ? `<b class="ghflag">${esc(o.err)}</b>` : o.pushed ? 'last commit ' + ghAgo(o.pushed) : gh.at ? '' : '…'}</span>
+        <span class="ghsub">${o.err ? `<b class="ghflag" title="${esc(o.why || '')}">${esc(o.err)}</b>${o.why ? `<span class="ghwhy">${esc(o.why)}</span>` : ''}` : o.pushed ? 'last commit ' + ghAgo(o.pushed) : gh.at ? '' : '…'}</span>
         <span class="ghcounts">${GH_TRAYS.map(([k, l]) => `<span class="${n(k) ? 'some' : ''}" title="${l}">${l[0]}<b>${n(k)}</b></span>`).join('')}<span class="${o.prs ? 'some' : ''}" title="Open pull requests">PR<b>${o.prs || 0}</b></span></span></button>`; }).join('')}</div>
     ${localHtml ? `<h3 class="ghh">AI tickets on my list</h3>${localHtml}` : ''}`;
   return `<section class="area focus ghmain" style="--ac:#1f6f5c"><div class="ahead"><span class="aname">${isPixel() ? pxIcon('github') : ''}GitHub</span></div><div class="abody">${bar}${body}</div></section>`;
