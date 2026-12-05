@@ -518,6 +518,81 @@ body.pixel .v2add{font-family:'Press Start 2P',monospace;font-size:11px}
 body.v2body .fab{display:none!important}
 body.v2body .v2sec h2,body.v2body .v2gh h3,body.v2body .v2bar,body.v2body .v2grp,body.v2body .v2menuitem,body.v2body .v2nav{font-family:Arial,Helvetica,sans-serif;text-transform:none;letter-spacing:0;line-height:1.2}
 body.v2body .v2sec h2{font-size:21px}body.v2body .v2gh h3{font-size:20px}body.v2body .v2nav{font-size:15px}body.v2body .v2caps .v2nav{font-size:16px}
+
+/* v2 GitHub area */
+.v2gh h3{font-size:16px!important;padding:3px 8px}
+.v2chip.ghchip{border-left-color:var(--pc,#2457a6);text-decoration:none}
+.v2chip .ghmeta{display:block;font-size:11px;color:#96a0b8;overflow:hidden;text-overflow:ellipsis}
+.v2chip .ghtitle{display:block;overflow:hidden;text-overflow:ellipsis}
+.v2chip.hi{box-shadow:inset 0 0 0 1px #f28b2c}
+.ghnote{color:var(--muted);font:14px Arial,Helvetica,sans-serif;margin:6px 8px}
+.ghmain .abody{font-family:Arial,Helvetica,sans-serif}
+.ghbar{display:flex;align-items:center;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.ghbar .grow{flex:1}.ghwhen{color:var(--muted);font-size:13px}
+.ghtab{background:#232842;color:#eef0f6;border:1px solid #4a4d57;padding:6px 14px;font:15px Arial,Helvetica,sans-serif;cursor:pointer}
+.ghtab.on{background:#3dba6d;color:#0b0c14;border-color:#3dba6d}
+.ghcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.ghcard{background:#0e0f12;color:#fff;border:1px solid #4a4d57;border-top:6px solid var(--pc);text-align:left;padding:10px;cursor:pointer;display:flex;flex-direction:column;gap:6px;font-family:Arial,Helvetica,sans-serif}
+.ghcard:hover{border-color:var(--pc)}
+.ghname{font-size:18px}.ghsub{font-size:12px;color:#96a0b8;min-height:14px}
+.ghcounts{display:flex;gap:4px;flex-wrap:wrap}
+.ghcounts span{font-size:11px;color:#6b7390;border:1px solid #2f3655;padding:1px 5px}
+.ghcounts span b{margin-left:3px;font-weight:400}
+.ghcounts span.some{color:#fff;border-color:var(--pc)}
+.ghflag{background:#c7332b;color:#fff;font-size:11px;font-weight:400;padding:1px 6px}
+.ghcard.noacc{opacity:.7}
+.ghh{font:16px Arial,Helvetica,sans-serif;color:var(--muted);margin:18px 0 6px}
+.ghlocal{display:flex;align-items:center;gap:8px}.ghlocal>:first-child{flex:1;min-width:0}
+.ghtrays{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.ghtrays.small{grid-template-columns:1fr;gap:4px}
+.ghcol{background:#181b2c;border:1px solid #2f3655;padding:6px;min-height:120px}
+.ghtrays.small .ghcol{min-height:0}
+.ghcol h3{margin:0 0 6px;font:15px Arial,Helvetica,sans-serif;color:#fff;background:#1f6f5c;padding:3px 8px}
+.ghcol h3 .c{float:right;color:#c9fff0}
+.ghcol.over{outline:2px dashed #3dba6d}
+.ghpull{display:flex;align-items:center;gap:6px;margin-bottom:8px;font-size:14px}
+.ghfeed{display:flex;flex-direction:column;gap:10px;max-width:820px}
+.ghreport{background:#0e0f12;border:1px solid #4a4d57;border-left:5px solid var(--pc);padding:8px 10px;font:14px/1.4 Arial,Helvetica,sans-serif;color:#eef0f6}
+.ghreport.need{box-shadow:inset 0 0 0 1px #f28b2c}
+.ghreport .ghmeta{font-size:12px;color:#96a0b8;margin-bottom:2px}
+.ghreport .ghtitle{color:#fff;font-size:16px;text-decoration:none;display:block;margin-bottom:4px}
+.ghreport .ghdid{margin:0;color:#c3c9d9}
+.ghreport .md p{margin:3px 0}
+.ghbadge{display:inline-block;font-size:11px;padding:0 6px;margin-right:6px;background:#475569;color:#fff;text-transform:uppercase}
+.v2chip .ghbadge{width:8px;height:8px;padding:0;margin-right:4px}
+.ghbadge.done{background:#3dba6d}.ghbadge.partly{background:#f2a23a}.ghbadge.blocked{background:#c7332b}
+.ghprojhead{display:flex;align-items:center;gap:10px;margin-bottom:10px;border-bottom:4px solid var(--pc);padding-bottom:8px}
+.ghprojhead h2{margin:0;font:22px Arial,Helvetica,sans-serif}.ghprojhead .grow{flex:1}
+.ghprojgrid{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:14px}
+.ghprojdoc{background:#f6f3ea;color:#1c1f33;padding:14px 18px;font:15px/1.5 Arial,Helvetica,sans-serif;min-width:0}
+.ghprojdoc a{color:#1f5fae}
+.ghdoc h1{font-size:22px;margin:0 0 6px}.ghdoc h2{font-size:17px;margin:16px 0 4px;border-bottom:1px solid #d8d2c2}.ghdoc h3{font-size:15px}
+.ghdoc ul,.ghdoc ol{padding-left:22px;margin:4px 0}.ghdoc p{margin:4px 0}
+.ghdoc pre{background:#1c1f33;color:#eef0f6;padding:8px;overflow:auto}
+.ghimg{max-width:100%;border:1px solid #d8d2c2;display:block;margin:8px 0;min-height:20px;background:#e9e4d6}
+.ghmissing{color:#8a6d3b;font-size:13px}
+.ghdocname{font-size:13px;color:#6b6555;margin-bottom:8px}
+.ghprojside h3{font:15px Arial,Helvetica,sans-serif;color:var(--muted);margin:0 0 6px}
+.ghprojside h3:not(:first-child){margin-top:14px}
+.ghdocs{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.ghdocs .linkbtn.on{font-weight:700}
+.ghmodal .ghrepo{display:inline-block;border-left:5px solid var(--pc);padding-left:6px;color:var(--muted);font-size:13px}
+.ghmodal h2{margin:4px 0 8px}
+.ghlabels{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px}
+.ghlabel{font-size:12px;border:1px solid var(--line);padding:1px 6px;border-radius:10px}
+.ghacts{display:flex;gap:6px;flex-wrap:wrap;margin-top:14px}
+.ghmodal label{display:block;margin:8px 0 2px;font-size:13px}
+.ghmodal input,.ghmodal select,.ghmodal textarea{display:block;width:100%;margin-top:3px}
+@media (max-width:1000px){.ghtrays{grid-template-columns:1fr 1fr}.ghprojgrid{grid-template-columns:1fr}}
+@media (max-width:700px){.ghtrays{grid-template-columns:1fr}.ghcards{grid-template-columns:1fr 1fr}}
+.linkbtn{background:none;border:0;padding:2px 0;color:#7fb2ff;cursor:pointer;font:14px Arial,Helvetica,sans-serif;text-align:left}
+.ghprojdoc .linkbtn{color:#1f5fae}
+.v2top .status{max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;position:static}
+.ghprojdoc .ghdoc h1,.ghprojdoc .ghdoc h2,.ghprojdoc .ghdoc h3,.ghprojhead h2,.ghreport .md h1,.ghreport .md h2,.ghreport .md h3{font-family:Arial,Helvetica,sans-serif!important;text-transform:none!important;letter-spacing:0!important}
+.ghprojhead h2{color:#fff;font-size:22px!important}
+.ghreport a{color:#7fb2ff}
+.ghprojdoc .linkbtn{font-size:inherit;padding:0;text-decoration:underline}
+a.btn{color:var(--ink);text-decoration:none}
 </style>
 </head>
 <body>
@@ -1641,11 +1716,12 @@ function v2Html(rs, lg, activeFilters){
   let main;
   if(view === 'time') main = `<section class="area focus" style="--ac:#1f6f5c"><div class="ahead"><span class="aname">${isPixel()?pxIcon('tasks'):''}Time Tracker</span></div><div class="abody"></div></section>`;
   else if(view === 'tasks' && narrow) main = v2PhoneTasks(H);
+  else if(view === 'github') main = ghMainHtml(H, H.aiq.length ? `<div class="list">${H.aiq.map(i => `<div class="ghlocal">${itemHtml(i)}<button class="linkbtn" data-ghact="togh" data-id="${esc(i.id)}">Create as GitHub issue</button></div>`).join('')}</div>` : '');
   else main = (AM[view] || AM.tasks).html;
+  setTimeout(() => { ghHydrate(); ghTick(); }, 0);
   if(view === 'tasks' && !narrow) main = main.replace('<div class="abody">', '<div class="abody">' + holdingStrip);
   const remCards = H.reminders.map(i => v2Card(i, v2When(i))).join('');
   const burnCards = H.burner.map(i => v2Card(i, i.park && i.park.until ? 'back ' + fmtDue({due:i.park.until}) : '')).join('');
-  const ai = s => H.aiq.filter(i => (i.aiStatus || 'ready') === s).map(i => `<button class="v2chip" data-v2open="${esc(i.id)}" title="${esc(i.title)}">${esc(i.title)}</button>`).join('');
   const nav = V2_VIEWS.map(([k, l]) => `<button class="v2nav${(ui.v2view||'tasks') === k ? ' on' : ''}" data-v2view="${k}">${v2Clip}<span>${l}</span></button>`).join('');
   const sec = (title, body, cls) => `<section class="v2sec ${cls||''}"><h2>${cls === 'burner' ? '' : v2Clip}${title}</h2>${body}</section>`;
   const tank = v2Tank(H.bowl);
@@ -1671,7 +1747,7 @@ function v2Html(rs, lg, activeFilters){
       <nav class="v2navs">${nav}</nav>
       ${sec('Reminders', `<div class="v2grid">${remCards}</div>`)}
       ${sec('Back Burner', `<div class="v2grid">${burnCards}</div>`, 'burner')}
-      ${sec('GitHub', `<div class="v2gh"><div><h3>Plans</h3></div><div><h3>Backlog</h3>${ai('ready')}</div><div><h3>Current Tasks</h3>${ai('doing')}</div><div><h3>Responses</h3>${ai('review')}</div></div>`)}
+      ${sec('GitHub', ghPanelCols(H))}
       ${sec('Time Tracker', '<div class="v2time"></div>')}
     </aside>
   </div>`;
@@ -1697,6 +1773,280 @@ function v2MenuHtml(){
 
 /* ===================== Rendering ===================== */
 const app = document.getElementById('app');
+/* ===================== GitHub area (v2) ===================== */
+const GH_DEFAULT = ['todo','disclosure-accounts','Altitude','formula-map','Pricing','altitude-charts','number-eight-wire'].map(r => ({repo:'Aerob0y/' + r}));
+const GH_COLOURS = ['#3dba6d','#2f8fd8','#e0533f','#f28b2c','#9b6cf0','#10c9d1','#e05a96','#c9b23a'];
+const GH_TRAYS = [['ai:inbox','Inbox'],['ai:current','Current'],['ai:backlog','Backlog'],['ai:doing','Doing'],['ai:review','Review']];
+const GH_TABS = [['projects','Projects'],['trays','Trays'],['reports','Reports']];
+let gh = LS.get('gh', {at:0, repos:{}});
+let ghBusy = false, ghErr = '', ghTimer = null;
+const ghDocs = {}, ghImgs = {}, ghLists = {};
+function ghProjects(){
+  const p = data && data.settings && Array.isArray(data.settings.projects) && data.settings.projects.length ? data.settings.projects : GH_DEFAULT;
+  return p.filter(x => x && /^[\w.-]+\/[\w.-]+$/.test(x.repo || '')).map((x, k) => Object.assign({}, x, {name:x.name || x.repo.split('/')[1], colour:x.colour || GH_COLOURS[k % GH_COLOURS.length]}));
+}
+const ghProject = repo => ghProjects().find(p => p.repo === repo) || {repo, name:repo.split('/')[1], colour:'#64748b'};
+const ghBase = repo => '/repos/' + repo.split('/').map(encodeURIComponent).join('/');
+const ghPath = p => p.split('/').map(encodeURIComponent).join('/');
+async function ghApi(path, opt = {}){
+  const r = await fetch('https://api.github.com' + path, Object.assign({cache:'no-store'}, opt, {headers:Object.assign({}, headers(), opt.body ? {'Content-Type':'application/json'} : {})}));
+  if(!r.ok){ const e = new Error('GitHub ' + r.status); e.status = r.status; throw e; }
+  return r.status === 204 ? null : r.json();
+}
+const ghTray = i => (i.labels.find(l => l.startsWith('ai:')) || 'ai:inbox');
+const ghKey = (repo, n) => repo + '#' + n;
+function ghIssues(tray){
+  return ghProjects().flatMap(p => ((gh.repos[p.repo] || {}).issues || []).map(i => Object.assign({repo:p.repo}, i)))
+    .filter(i => !tray || ghTray(i) === tray)
+    .sort((a, b) => (b.labels.includes('priority:high') - a.labels.includes('priority:high')) || a.created.localeCompare(b.created));
+}
+function ghFind(key){
+  const ix = key.lastIndexOf('#'), repo = key.slice(0, ix), n = +key.slice(ix + 1);
+  const i = ((gh.repos[repo] || {}).issues || []).find(x => x.n === n);
+  return i ? {repo, i} : null;
+}
+function ghReports(repo){
+  const all = ghProjects().filter(p => !repo || p.repo === repo).flatMap(p => ((gh.repos[p.repo] || {}).reports || []).map(r => Object.assign({repo:p.repo}, r)));
+  return all.sort((a, b) => b.at.localeCompare(a.at));
+}
+function ghReportInfo(body){
+  const field = k => { const m = String(body).match(new RegExp('\\*\\*' + k + ':\\*\\*\\s*(.*)', 'i')); return m ? m[1].trim() : ''; };
+  const s = field('Status').toLowerCase(), need = field('Needs Michael');
+  return {status:/block/.test(s) ? 'blocked' : /part/.test(s) ? 'partly' : /done/.test(s) ? 'done' : '', need:need && !/^(nothing|none|no|n\/a|-)\.?$/i.test(need) ? need : '', did:field('What I did')};
+}
+const ghNeeds = () => ghReports().filter(r => ghReportInfo(r.body).need && (ghFind(ghKey(r.repo, r.n)) || {i:{labels:[]}}).i.labels.includes('ai:review'));
+async function ghRefresh(force){
+  if(ghBusy || !conn.token || !data) return;
+  if(!force && Date.now() - (gh.at || 0) < 5 * 60000) return;
+  ghBusy = true; ghErr = ''; if(IS_V2) render();
+  const since = new Date(Date.now() - 21 * 86400000).toISOString(), repos = {};
+  await Promise.all(ghProjects().map(async p => {
+    const base = ghBase(p.repo), o = {issues:[], plans:[], reports:[], prs:0, pushed:''};
+    try{
+      const [info, issues] = await Promise.all([ghApi(base), ghApi(base + '/issues?state=open&per_page=100')]);
+      o.pushed = info.pushed_at || ''; o.url = info.html_url || 'https://github.com/' + p.repo; o.private = !!info.private;
+      issues.forEach(i => {
+        if(i.pull_request){ o.prs++; return; }
+        const labels = (i.labels || []).map(l => typeof l === 'string' ? l : l.name);
+        if(labels.some(l => l.startsWith('ai:'))) o.issues.push({n:i.number, title:i.title, labels, url:i.html_url, created:i.created_at, updated:i.updated_at});
+      });
+    }catch(err){
+      const old = gh.repos[p.repo];
+      o.err = err.status === 401 ? 'token rejected' : err.status === 403 || err.status === 404 ? 'no access' : 'offline';
+      repos[p.repo] = o.err === 'offline' && old ? Object.assign({}, old, {err:'offline'}) : o; return;
+    }
+    const [plans, comments] = await Promise.all([
+      ghApi(base + '/contents/docs/plans').catch(() => []),
+      ghApi(base + '/issues/comments?sort=updated&direction=desc&per_page=60&since=' + encodeURIComponent(since)).catch(() => [])]);
+    o.plans = (Array.isArray(plans) ? plans : []).filter(f => f.type === 'file' && /\.md$/i.test(f.name)).map(f => ({name:f.name.replace(/\.md$/i, ''), path:f.path}));
+    o.reports = (Array.isArray(comments) ? comments : []).filter(c => /^\s*#{2,3}\s*Progress report/i.test(c.body || '')).map(c => ({n:+String(c.issue_url || '').split('/').pop(), body:c.body, at:c.created_at, url:c.html_url}));
+    repos[p.repo] = o;
+  }));
+  gh = {at:Date.now(), repos}; LS.set('gh', gh); ghBusy = false;
+  Object.keys(ghDocs).forEach(k => delete ghDocs[k]); Object.keys(ghLists).forEach(k => delete ghLists[k]);
+  if(IS_V2) render();
+}
+function ghTick(){
+  if(!IS_V2) return;
+  ghRefresh(false);
+  if(!ghTimer) ghTimer = setInterval(() => { if(document.visibilityState !== 'hidden') ghRefresh(false); }, 60000);
+}
+function ghAgo(iso){
+  if(!iso) return '';
+  const m = Math.round((Date.now() - new Date(iso)) / 60000);
+  return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago';
+}
+/* Docs and images, loaded through the contents API so private repos work */
+async function ghLoadDoc(repo, path){
+  const k = repo + '|' + path;
+  if(ghDocs[k]) return;
+  ghDocs[k] = {loading:true};
+  try{
+    const f = await ghApi(ghBase(repo) + '/contents/' + ghPath(path));
+    const bin = atob((f.content || '').replace(/\s/g, ''));
+    ghDocs[k] = {text:new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0)))};
+  }catch(err){ ghDocs[k] = {missing:true, status:err.status}; }
+  if(IS_V2) render();
+}
+async function ghLoadList(repo){
+  if(ghLists[repo]) return;
+  ghLists[repo] = {loading:true};
+  try{
+    const root = await ghApi(ghBase(repo) + '/contents/');
+    ghLists[repo] = {files:root.filter(f => f.type === 'file' && /\.md$/i.test(f.name)).map(f => f.path)};
+  }catch(err){ ghLists[repo] = {files:[]}; }
+  if(IS_V2) render();
+}
+function ghResolve(dir, p){
+  if(p.startsWith('/')) return p.slice(1);
+  const parts = dir ? dir.split('/') : [];
+  p.split('/').forEach(s => { if(s === '..') parts.pop(); else if(s && s !== '.') parts.push(s); });
+  return parts.join('/');
+}
+function ghMarkdown(repo, path, text){
+  const dir = path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '', imgs = [];
+  const src = String(text || '').replace(/!\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g, (m, alt, url) => { imgs.push({alt, url}); return 'GHIMGX' + (imgs.length - 1) + 'X'; })
+    .replace(/^(\s*[-*]\s+)\[( |x|X)\]\s+/gm, (m, a, x) => a + (x === ' ' ? '☐ ' : '☑ '))
+    .replace(/^_(.+)_$/gm, '*$1*')
+    .replace(/(^|[^!])\[([^\]]+)\]\((?!https?:|mailto:|#)([^)\s]+)\)/g, (m, pre, label, url) => { imgs.push({label, url}); return pre + 'GHIMGX' + (imgs.length - 1) + 'X'; });
+  let html = markdown(src).replace(/GHIMGX(\d+)X/g, (m, n) => {
+    const im = imgs[+n];
+    if(im.label !== undefined){ const to = ghResolve(dir, im.url.split('#')[0]); return /\.md$/i.test(to) ? `<button class="linkbtn" data-ghdoc="${esc(repo + '|' + to)}">${esc(im.label)}</button>` : `<a href="https://github.com/${esc(repo)}/blob/HEAD/${esc(to)}" target="_blank" rel="noopener noreferrer">${esc(im.label)}</a>`; }
+    if(/^https:\/\//.test(im.url)) return `<img class="ghimg" src="${esc(im.url)}" alt="${esc(im.alt)}" loading="lazy">`;
+    if(/^[a-z]+:/i.test(im.url)) return '';
+    return `<img class="ghimg" data-ghimg="${esc(repo + '|' + ghResolve(dir, im.url))}" alt="${esc(im.alt)}">`;
+  });
+  return html.replace(/#(\d+)\b(?![^<]*>)/g, (m, n) => `<a href="https://github.com/${esc(repo)}/issues/${n}" target="_blank" rel="noopener noreferrer">#${n}</a>`);
+}
+function ghHydrate(){
+  app.querySelectorAll('img[data-ghimg]').forEach(img => {
+    const k = img.dataset.ghimg;
+    if(ghImgs[k] && ghImgs[k] !== 'loading'){ if(ghImgs[k] !== 'missing') img.src = ghImgs[k]; else img.replaceWith(Object.assign(document.createElement('span'), {className:'ghmissing', textContent:'(image not found: ' + k.split('|')[1] + ')'})); return; }
+    if(ghImgs[k] === 'loading') return;
+    ghImgs[k] = 'loading';
+    const [repo, path] = k.split('|'), ext = (path.split('.').pop() || 'png').toLowerCase();
+    const mime = {jpg:'image/jpeg', jpeg:'image/jpeg', gif:'image/gif', svg:'image/svg+xml', webp:'image/webp'}[ext] || 'image/png';
+    ghApi(ghBase(repo) + '/contents/' + ghPath(path)).then(f => { ghImgs[k] = f.content ? 'data:' + mime + ';base64,' + f.content.replace(/\s/g, '') : 'missing'; }).catch(() => { ghImgs[k] = 'missing'; }).then(ghHydrate);
+  });
+}
+/* Actions */
+async function ghSetLabels(key, labels, what){
+  const f = ghFind(key); if(!f) return;
+  const before = f.i.labels;
+  f.i.labels = labels; LS.set('gh', gh); render();
+  try{ await ghApi(ghBase(f.repo) + '/issues/' + f.i.n + '/labels', {method:'PUT', body:JSON.stringify({labels})}); setStatus(what || 'Moved #' + f.i.n); }
+  catch(err){ f.i.labels = before; LS.set('gh', gh); setStatus('GitHub refused: ' + (err.status === 403 || err.status === 404 ? 'the token needs Issues: read and write on ' + f.repo : err.message), true); render(); }
+}
+const ghMove = (key, tray) => { const f = ghFind(key); if(f && ghTray(f.i) !== tray) ghSetLabels(key, f.i.labels.filter(l => !l.startsWith('ai:')).concat(tray), 'Moved #' + f.i.n + ' to ' + tray.slice(3)); };
+const ghPriority = key => { const f = ghFind(key); if(f) ghSetLabels(key, f.i.labels.includes('priority:high') ? f.i.labels.filter(l => l !== 'priority:high') : f.i.labels.concat('priority:high'), 'Priority changed'); };
+async function ghCodex(key){
+  const f = ghFind(key); if(!f) return;
+  try{
+    await ghApi(ghBase(f.repo) + '/issues/' + f.i.n + '/comments', {method:'POST', body:JSON.stringify({body:'@codex please work on this issue, following AI-WORKFLOW.md'})});
+    await ghSetLabels(key, f.i.labels.filter(l => !l.startsWith('ai:') && l !== 'agent:claude').concat('ai:doing', ...(f.i.labels.includes('agent:codex') ? [] : ['agent:codex'])), 'Sent #' + f.i.n + ' to Codex');
+  }catch(err){ setStatus('Could not comment: ' + (err.status === 403 || err.status === 404 ? 'the token needs Issues: read and write on ' + f.repo : err.message), true); }
+}
+async function ghPull(n){
+  const list = ghIssues('ai:backlog').slice(0, n);
+  for(const i of list) await ghSetLabels(ghKey(i.repo, i.n), i.labels.filter(l => !l.startsWith('ai:')).concat('ai:current'), 'Pulled ' + list.length + ' from backlog');
+}
+async function ghCreate(repo, title, body, localId){
+  const r = await ghApi(ghBase(repo) + '/issues', {method:'POST', body:JSON.stringify({title, body, labels:['ai:inbox']})});
+  const o = gh.repos[repo] || (gh.repos[repo] = {issues:[], plans:[], reports:[], prs:0});
+  o.issues.push({n:r.number, title:r.title, labels:['ai:inbox'], url:r.html_url, created:r.created_at, updated:r.updated_at});
+  LS.set('gh', gh);
+  if(localId) mutate(d => { const it = d.items.find(x => x.id === localId); if(it){ it.aiStatus = 'review'; it.aiResult = ((it.aiResult || '') + '\nMoved to GitHub: ' + r.html_url).trim(); } }, 'Moved AI ticket to GitHub');
+  setStatus('Created #' + r.number + ' in ' + repo);
+  return r;
+}
+function openGhIssue(key){
+  const f = ghFind(key); if(!f) return;
+  const p = ghProject(f.repo), ov = document.createElement('div'); ov.className = 'overlay';
+  const draw = () => {
+    const g = ghFind(key) || f, i = g.i, t = ghTray(i);
+    ov.innerHTML = `<div class="modal ghmodal" role="dialog" aria-label="Ticket"><div class="ghrepo" style="--pc:${esc(p.colour)}">${esc(p.name)} #${i.n}</div><h2>${esc(i.title)}</h2>
+      <div class="ghlabels">${i.labels.map(l => `<span class="ghlabel">${esc(l)}</span>`).join('')}</div>
+      <h3>Move to</h3><div class="seg">${GH_TRAYS.map(([k, l]) => `<button data-ghmove="${k}" class="${t === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+      <div class="ghacts"><button class="btn" data-ghact="codex">Send to Codex</button><button class="btn" data-ghact="prio">${i.labels.includes('priority:high') ? 'Clear high priority' : 'Mark high priority'}</button><a class="btn" href="${esc(i.url)}" target="_blank" rel="noopener noreferrer">Open on GitHub</a><button class="btn" data-ghact="close">Close</button></div></div>`;
+  };
+  draw();
+  ov.addEventListener('click', async e => {
+    if(e.target === ov || e.target.closest('[data-ghact="close"]')){ ov.remove(); return; }
+    const mv = e.target.closest('[data-ghmove]'); if(mv){ await ghMove(key, mv.dataset.ghmove); draw(); return; }
+    const a = e.target.closest('[data-ghact]'); if(!a) return;
+    if(a.dataset.ghact === 'codex'){ if(confirm('Post "@codex please work on this issue" on #' + f.i.n + '?')){ await ghCodex(key); draw(); } }
+    if(a.dataset.ghact === 'prio'){ await ghPriority(key); draw(); }
+  });
+  document.body.appendChild(ov);
+}
+function openGhNew(localId){
+  const it = localId && data.items.find(x => x.id === localId);
+  const ov = document.createElement('div'); ov.className = 'overlay';
+  ov.innerHTML = `<form class="modal ghmodal" aria-label="New ticket"><h2>New AI ticket</h2>
+    <label>Project<select name="repo">${ghProjects().map(p => `<option value="${esc(p.repo)}">${esc(p.name)}</option>`).join('')}</select></label>
+    <label>Title<input name="title" required value="${esc(it ? it.title : '')}"></label>
+    <label>Details<textarea name="body" rows="6">${esc(it ? [it.aiBrief, it.notes].filter(Boolean).join('\n\n') : '')}</textarea></label>
+    <p class="ghmsg"></p><div class="ghacts"><button class="btn primary">Create in Inbox</button><button type="button" class="btn" data-ghact="close">Cancel</button></div></form>`;
+  ov.addEventListener('click', e => { if(e.target === ov || e.target.closest('[data-ghact="close"]')) ov.remove(); });
+  ov.querySelector('form').addEventListener('submit', async e => {
+    e.preventDefault(); const fd = new FormData(e.target), msg = ov.querySelector('.ghmsg'); msg.textContent = 'Creating…';
+    try{ await ghCreate(fd.get('repo'), fd.get('title').trim(), fd.get('body'), localId); ov.remove(); render(); }
+    catch(err){ msg.textContent = err.status === 403 || err.status === 404 ? 'GitHub refused. The token needs Issues: read and write on that repo.' : 'Could not create it: ' + err.message; }
+  });
+  document.body.appendChild(ov); ov.querySelector('[name=title]').focus();
+}
+/* Rendering */
+function ghChip(i, opts = {}){
+  const p = ghProject(i.repo), hi = i.labels.includes('priority:high'), ag = i.labels.find(l => l.startsWith('agent:'));
+  return `<button class="v2chip ghchip${hi ? ' hi' : ''}" data-ghissue="${esc(ghKey(i.repo, i.n))}" ${opts.drag ? 'draggable="true"' : ''} style="--pc:${esc(p.colour)}" title="${esc(p.name + ' #' + i.n + ': ' + i.title)}"><span class="ghmeta">${esc(p.name)} #${i.n}${ag ? ' · ' + esc(ag.slice(6)) : ''}${hi ? ' · !' : ''}</span><span class="ghtitle">${esc(i.title)}</span></button>`;
+}
+function ghReportHtml(r, short){
+  const p = ghProject(r.repo), info = ghReportInfo(r.body), f = ghFind(ghKey(r.repo, r.n));
+  const title = f ? f.i.title : 'Issue #' + r.n;
+  const body = short ? `<p class="ghdid">${esc((info.did || r.body.replace(/^.*Progress report\s*/i, '')).slice(0, 160))}</p>` : `<div class="md">${ghMarkdown(r.repo, '', r.body.replace(/^\s*#{2,3}\s*Progress report\s*/i, ''))}</div>`;
+  return `<div class="ghreport${info.need ? ' need' : ''}" style="--pc:${esc(p.colour)}"><div class="ghmeta"><span class="ghbadge ${info.status}">${info.status || 'report'}</span>${esc(p.name)} #${r.n} · ${ghAgo(r.at)}${info.need ? ' · <b>needs you</b>' : ''}</div>
+    <a class="ghtitle" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(title)}</a>${body}</div>`;
+}
+function ghPanelCols(H){
+  const local = s => H.aiq.filter(i => (i.aiStatus || 'ready') === s).map(i => `<button class="v2chip" data-v2open="${esc(i.id)}" title="${esc(i.title)}"><span class="ghmeta">on my list</span><span class="ghtitle">${esc(i.title)}</span></button>`).join('');
+  const plans = ghProjects().flatMap(p => ((gh.repos[p.repo] || {}).plans || []).map(f => `<button class="v2chip ghchip" data-ghdoc="${esc(p.repo + '|' + f.path)}" style="--pc:${esc(p.colour)}"><span class="ghmeta">${esc(p.name)}</span><span class="ghtitle">${esc(f.name.replace(/[-_]/g, ' '))}</span></button>`)).join('');
+  const iss = trays => trays.flatMap(t => ghIssues(t)).map(i => ghChip(i)).join('');
+  const shown = new Set(ghIssues('ai:review').map(i => ghKey(i.repo, i.n))), reps = ghReports().filter(r => !shown.has(ghKey(r.repo, r.n))).slice(0, 6).map(r => `<a class="v2chip ghchip ghrep" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer" style="--pc:${esc(ghProject(r.repo).colour)}"><span class="ghmeta"><span class="ghbadge ${ghReportInfo(r.body).status}"></span>${esc(ghProject(r.repo).name)} #${r.n} · ${ghAgo(r.at)}</span><span class="ghtitle">${esc((ghFind(ghKey(r.repo, r.n)) || {i:{title:'Progress report'}}).i.title)}</span></a>`).join('');
+  const none = !conn.token ? '' : !gh.at ? `<p class="ghnote">${ghBusy ? 'Loading from GitHub…' : 'Not loaded yet.'}</p>` : '';
+  return `${none}<div class="v2gh"><div><h3>Plans</h3>${plans}</div><div><h3>Backlog</h3>${iss(['ai:inbox', 'ai:backlog'])}${local('ready')}</div><div><h3>Current Tasks</h3>${iss(['ai:current', 'ai:doing'])}${local('doing')}</div><div><h3>Responses</h3>${iss(['ai:review'])}${reps}${local('review')}</div></div>`;
+}
+function ghMainHtml(H, localHtml){
+  const tab = ui.ghTab || 'projects', repo = ui.ghRepo;
+  const bar = `<div class="ghbar">${GH_TABS.map(([k, l]) => `<button class="ghtab${tab === k && !repo ? ' on' : ''}" data-ghtab="${k}">${l}</button>`).join('')}<span class="grow"></span>
+    <span class="ghwhen">${ghBusy ? 'Refreshing…' : gh.at ? 'Updated ' + ghAgo(new Date(gh.at).toISOString()) : ''}</span><button class="iconbtn" data-ghact="refresh" title="Refresh from GitHub">↻</button><button class="btn" data-ghact="new">+ Ticket</button></div>`;
+  let body;
+  if(repo) body = ghProjectPage(repo);
+  else if(tab === 'trays') body = `<div class="ghpull">Pull <select id="ghpulln">${[1,2,3,4,5].map(n => `<option>${n}</option>`).join('')}</select> from backlog into Current <button class="btn" data-ghact="pull">Pull</button></div>
+    <div class="ghtrays">${GH_TRAYS.map(([k, l]) => { const list = ghIssues(k); return `<div class="ghcol" data-ghtray="${k}"><h3>${l} <span class="c">${list.length}</span></h3>${list.map(i => ghChip(i, {drag:true})).join('')}</div>`; }).join('')}</div>`;
+  else if(tab === 'reports'){ const rs = ghReports(); body = rs.length ? `<div class="ghfeed">${rs.map(r => ghReportHtml(r, false)).join('')}</div>` : '<p class="ghnote">No progress reports in the last three weeks.</p>'; }
+  else body = `<div class="ghcards">${ghProjects().map(p => {
+      const o = gh.repos[p.repo] || {}, n = t => (o.issues || []).filter(i => ghTray(i) === t).length;
+      return `<button class="ghcard${o.err ? ' noacc' : ''}" data-ghrepo="${esc(p.repo)}" style="--pc:${esc(p.colour)}"><span class="ghname">${esc(p.name)}</span>
+        <span class="ghsub">${o.err ? `<b class="ghflag">${esc(o.err)}</b>` : o.pushed ? 'last commit ' + ghAgo(o.pushed) : gh.at ? '' : '…'}</span>
+        <span class="ghcounts">${GH_TRAYS.map(([k, l]) => `<span class="${n(k) ? 'some' : ''}" title="${l}">${l[0]}<b>${n(k)}</b></span>`).join('')}<span class="${o.prs ? 'some' : ''}" title="Open pull requests">PR<b>${o.prs || 0}</b></span></span></button>`; }).join('')}</div>
+    ${localHtml ? `<h3 class="ghh">AI tickets on my list</h3>${localHtml}` : ''}`;
+  return `<section class="area focus ghmain" style="--ac:#1f6f5c"><div class="ahead"><span class="aname">${isPixel() ? pxIcon('github') : ''}GitHub</span></div><div class="abody">${bar}${body}</div></section>`;
+}
+function ghProjectPage(repo){
+  const p = ghProject(repo), o = gh.repos[repo] || {}, doc = ui.ghDoc || 'STATUS.md', k = repo + '|' + doc, d = ghDocs[k];
+  if(!d) setTimeout(() => ghLoadDoc(repo, doc), 0);
+  if(!ghLists[repo]) setTimeout(() => ghLoadList(repo), 0);
+  const files = [...new Set([...((ghLists[repo] || {}).files || []), ...(o.plans || []).map(f => f.path)])].sort((a, b) => (b === 'STATUS.md') - (a === 'STATUS.md') || a.localeCompare(b));
+  const content = !d || d.loading ? '<p class="ghnote">Loading…</p>' : d.missing ? `<p class="ghnote">${doc === 'STATUS.md' ? 'No STATUS.md yet. The first scheduled run writes one.' : 'Could not open ' + esc(doc) + '.'}</p>` : `<div class="md ghdoc">${ghMarkdown(repo, doc, d.text)}</div>`;
+  const trays = GH_TRAYS.map(([t, l]) => { const list = ghIssues(t).filter(i => i.repo === repo); return list.length ? `<div class="ghcol"><h3>${l} <span class="c">${list.length}</span></h3>${list.map(i => ghChip(i)).join('')}</div>` : ''; }).join('');
+  const reps = ghReports(repo).slice(0, 5).map(r => ghReportHtml(r, true)).join('');
+  return `<div class="ghproj" style="--pc:${esc(p.colour)}"><div class="ghprojhead"><button class="btn" data-ghback="1">‹ Projects</button><h2>${esc(p.name)}</h2>${o.err ? `<b class="ghflag">${esc(o.err)}</b>` : ''}<span class="grow"></span><a class="btn" href="${esc(o.url || 'https://github.com/' + repo)}" target="_blank" rel="noopener noreferrer">Open on GitHub</a></div>
+    <div class="ghprojgrid"><div class="ghprojdoc">${doc !== 'STATUS.md' ? `<div class="ghdocname">${esc(doc)} <button class="linkbtn" data-ghdoc="${esc(repo + '|STATUS.md')}">back to STATUS</button></div>` : ''}${content}</div>
+    <div class="ghprojside"><h3>Docs</h3><div class="ghdocs">${files.map(f => `<button class="linkbtn${f === doc ? ' on' : ''}" data-ghdoc="${esc(repo + '|' + f)}">${esc(f)}</button>`).join('') || '<span class="ghnote">…</span>'}</div>
+    <h3>Tickets</h3>${trays ? `<div class="ghtrays small">${trays}</div>` : '<p class="ghnote">No open AI tickets.</p>'}
+    <h3>Latest reports</h3>${reps || '<p class="ghnote">None in the last three weeks.</p>'}</div></div></div>`;
+}
+function ghClick(e){
+  const t = e.target;
+  const iss = t.closest('[data-ghissue]'); if(iss){ openGhIssue(iss.dataset.ghissue); return true; }
+  const rp = t.closest('[data-ghrepo]'); if(rp){ ui.ghRepo = rp.dataset.ghrepo; ui.ghDoc = 'STATUS.md'; ui.v2view = 'github'; saveUi(); render(); return true; }
+  const dc = t.closest('[data-ghdoc]'); if(dc){ const [r, path] = dc.dataset.ghdoc.split('|'); ui.ghRepo = r; ui.ghDoc = path; ui.v2view = 'github'; saveUi(); render(); return true; }
+  if(t.closest('[data-ghback]')){ ui.ghRepo = ''; ui.ghDoc = ''; saveUi(); render(); return true; }
+  const tb = t.closest('[data-ghtab]'); if(tb){ ui.ghTab = tb.dataset.ghtab; ui.ghRepo = ''; saveUi(); render(); return true; }
+  const a = t.closest('[data-ghact]'); if(!a) return false;
+  const k = a.dataset.ghact;
+  if(k === 'refresh'){ Object.keys(ghImgs).forEach(x => delete ghImgs[x]); ghRefresh(true); }
+  else if(k === 'new') openGhNew();
+  else if(k === 'togh') openGhNew(a.dataset.id);
+  else if(k === 'pull'){ const n = +(app.querySelector('#ghpulln') || {}).value || 1; if(confirm('Move the top ' + n + ' backlog ticket' + (n > 1 ? 's' : '') + ' to Current?')) ghPull(n); }
+  else return false;
+  return true;
+}
+app.addEventListener('dragstart', e => { const c = e.target.closest && e.target.closest('[data-ghissue]'); if(c){ e.dataTransfer.setData('text/gh', c.dataset.ghissue); e.dataTransfer.effectAllowed = 'move'; e.stopPropagation(); } }, true);
+app.addEventListener('dragover', e => { const col = e.target.closest && e.target.closest('[data-ghtray]'); if(col && [...e.dataTransfer.types].includes('text/gh')){ e.preventDefault(); e.stopPropagation(); col.classList.add('over'); } }, true);
+app.addEventListener('dragleave', e => { const col = e.target.closest && e.target.closest('[data-ghtray]'); if(col) col.classList.remove('over'); }, true);
+app.addEventListener('drop', e => { const col = e.target.closest && e.target.closest('[data-ghtray]'); const key = e.dataTransfer.getData('text/gh'); if(col && key){ e.preventDefault(); e.stopPropagation(); ghMove(key, col.dataset.ghtray); } }, true);
+
 function render(){
   applyLayoutMode();
   if(!conn.token){ renderSetup(); return; }
@@ -2166,6 +2516,10 @@ function openSettings(){
         <div class="lbl" style="margin-top:6px">Tasks show once, in the first section they fit, so order matters.</div></div>
       <h3>Saved views</h3>
       <div class="chips">${data.settings.views.length ? data.settings.views.map((v,ix)=>`<span class="chipedit">★ ${esc(v.name)}<button data-s="renview" data-ix="${ix}">✎</button><button data-s="delview" data-ix="${ix}">✕</button></span>`).join('') : '<span class="lbl">Use “★ Save view” on the filter bar to keep a set of filters as a tab.</span>'}</div>
+      <h3>GitHub projects</h3>
+      <p class="hint">One repo per line, e.g. <code>Aerob0y/Pricing</code>. Add a name after a space if you like. The token needs <b>Contents: read</b>, <b>Issues: read and write</b> and <b>Pull requests: read</b> on these repos.</p>
+      <textarea id="ghprojects" rows="7" spellcheck="false" style="width:100%">${esc(ghProjects().map(p => p.repo + (p.name !== p.repo.split('/')[1] ? ' ' + p.name : '')).join('\n'))}</textarea>
+      <div class="actions" style="margin-top:6px"><button class="btn" data-s="ghsave">Save projects</button></div>
       <h3>Connection</h3>
       <form id="connform">
         <div class="row3"><div class="f"><label>Owner</label><input type="text" name="owner" value="${esc(conn.owner)}"></div>
@@ -2187,6 +2541,7 @@ function openSettings(){
     const a = b.dataset.s, ix = +b.dataset.ix, t = b.dataset.t;
     const S = data.settings;
     if(a === 'close'){ ov.remove(); return; }
+    if(a === 'ghsave'){ const list = ov.querySelector('#ghprojects').value.split('\n').map(l => l.trim()).filter(Boolean).map(l => { const [repo, ...n] = l.split(/\s+/); return Object.assign({repo}, n.length ? {name:n.join(' ')} : {}); }).filter(x => /^[\w.-]+\/[\w.-]+$/.test(x.repo)); mutate(d => { d.settings.projects = list; }, 'GitHub projects'); gh.at = 0; setTimeout(() => ghRefresh(true), 300); draw(); return; }
     if(a === 'theme'){ ui.theme = b.dataset.v; saveUi(); render(); draw(); return; }
     if(a === 'layout'){ ui.layoutMode = b.dataset.v; saveUi(); applyLayoutMode(); lastNarrow = isNarrow(); render(); draw(); return; }
     if(a === 'homeup'){ const c = JSON.parse(JSON.stringify(homeCfg())); [c[ix-1], c[ix]] = [c[ix], c[ix-1]]; mutate(d => { d.settings.home = c; }, 'Reorder Home'); draw(); return; }
@@ -2252,6 +2607,7 @@ app.addEventListener('submit', async e => {
 });
 app.addEventListener('click', e => {
   if(IS_V2){
+    if(ghClick(e)) return;
     const vv = e.target.closest('[data-v2view]');
     if(vv){ const k = vv.dataset.v2view; v2MenuOpen = false; if(k === 'settings'){ render(); openSettings(); return; } ui.v2view = k; saveUi(); render(); return; }
     if(e.target.closest('[data-v2hold]')){ ui.v2holdOpen = !ui.v2holdOpen; saveUi(); render(); return; }

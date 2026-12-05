@@ -1,0 +1,167 @@
+"""v2 GitHub area test: fakes the GitHub REST API (projects, issues, plans, STATUS.md with an image,
+progress reports) and checks cards, the project page, trays, drag-to-relabel, Send to Codex,
+pull from backlog, new tickets and the reports feed. Screenshots go to tests/out/.
+
+    python tests/v2_github.py
+
+No real repos are touched: every api.github.com request is answered here.
+"""
+import base64, hashlib, io, json, os, re, shutil, subprocess, sys, time
+from urllib.parse import urlparse
+from PIL import Image
+from playwright.sync_api import sync_playwright
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUT = os.path.join(ROOT, 'tests', 'out'); os.makedirs(OUT, exist_ok=True)
+fixture = json.load(open(os.path.join(ROOT, 'tests', 'fixture.json')))
+raw = json.dumps(fixture)
+store = {'content': raw, 'sha': hashlib.sha1(raw.encode()).hexdigest()}
+
+buf = io.BytesIO(); im = Image.new('RGB', (320, 140), '#1c1f33')
+for x in range(20, 300):
+    for y in range(30, 50): im.putpixel((x, y), (61, 186, 109))
+im.save(buf, 'PNG'); PNG = base64.b64encode(buf.getvalue()).decode()
+
+def b64(s): return base64.b64encode(s.encode()).decode()
+STATUS = """# Todo status
+_Last updated: 2026-12-04 by Claude_
+
+## Goal
+A calm dashboard for tasks and AI work.
+
+## Plan
+- [x] Version 2 layout ([plan](docs/plans/github-area.md))
+- [ ] GitHub area, #9
+
+## Done recently
+- 2026-12-04: v2 shell
+
+## Left to do
+- Next: wire the GitHub area
+
+## Screenshots
+![Main view](docs/status/main.png)
+"""
+def issue(n, title, labels, created, pr=False):
+    d = {'number': n, 'title': title, 'labels': [{'name': l} for l in labels], 'html_url': f'https://github.com/x/issues/{n}', 'created_at': created, 'updated_at': created}
+    if pr: d['pull_request'] = {}
+    return d
+ISSUES = {
+    'todo': [issue(9, 'GitHub area', ['ai:current'], '2026-12-01T00:00:00Z'), issue(12, 'Smoke test for v2', ['ai:review', 'agent:claude'], '2026-12-02T00:00:00Z'),
+             issue(14, 'Phone menu polish', ['ai:backlog', 'priority:high'], '2026-12-03T00:00:00Z'), issue(15, 'Notes sidebar', ['ai:backlog'], '2026-11-20T00:00:00Z'),
+             issue(16, 'Sort out icons', ['ai:inbox'], '2026-12-04T00:00:00Z'), issue(17, 'Not an AI issue', [], '2026-12-04T00:00:00Z'), issue(18, 'A PR', [], '2026-12-04T00:00:00Z', True)],
+    'Altitude': [issue(252, 'Rework charts to the style guide', ['ai:doing', 'agent:codex'], '2026-11-01T00:00:00Z')],
+}
+REPORT = "### Progress report\n**Status:** done\n**What I did:** Added the v2 smoke test.\n**Result:** PR #13\n**Next:** screenshots\n**Needs Michael:** review the PR"
+calls = []
+
+def api(route, req):
+    u = urlparse(req.url); path = u.path
+    if path.endswith('/contents/tasks.json'):
+        if req.method == 'GET':
+            return route.fulfill(status=200, content_type='application/json', body=json.dumps({'content': b64(store['content']), 'sha': store['sha']}))
+        body = json.loads(req.post_data); store['content'] = base64.b64decode(body['content']).decode(); store['sha'] = hashlib.sha1(store['content'].encode()).hexdigest()
+        return route.fulfill(status=200, content_type='application/json', body=json.dumps({'content': {'sha': store['sha']}}))
+    m = re.match(r'/repos/Aerob0y/([^/]+)(/.*)?$', path)
+    if not m: return route.fulfill(status=404, body='{}')
+    repo, rest = m.group(1), m.group(2) or ''
+    ok = lambda d, s=200: route.fulfill(status=s, content_type='application/json', body=json.dumps(d))
+    if repo == 'Pricing': return route.fulfill(status=404, body='{}')
+    if req.method in ('PUT', 'POST'):
+        body = json.loads(req.post_data or '{}'); calls.append((req.method, repo, rest, body))
+        n = re.search(r'/issues/(\d+)', rest)
+        if rest.endswith('/labels'):
+            for i in ISSUES.get(repo, []):
+                if i['number'] == int(n.group(1)): i['labels'] = [{'name': l} for l in body['labels']]
+            return ok([{'name': l} for l in body['labels']])
+        if rest.endswith('/comments'): return ok({'id': 1}, 201)
+        if rest == '/issues':
+            d = issue(99, body['title'], body['labels'], '2026-12-05T00:00:00Z'); ISSUES.setdefault(repo, []).append(d); return ok(d, 201)
+    if rest == '': return ok({'pushed_at': '2026-12-04T12:00:00Z', 'html_url': f'https://github.com/Aerob0y/{repo}', 'private': repo != 'todo'})
+    if rest == '/issues': return ok(ISSUES.get(repo, []))
+    if rest == '/issues/comments': return ok([{'body': REPORT, 'created_at': '2026-12-04T14:00:00Z', 'html_url': 'https://github.com/x#c1', 'issue_url': 'https://api.github.com/repos/Aerob0y/todo/issues/12'}] if repo == 'todo' else [])
+    if repo != 'todo': return route.fulfill(status=404, body='{}')
+    if rest == '/contents/docs/plans': return ok([{'type': 'file', 'name': 'github-area.md', 'path': 'docs/plans/github-area.md'}])
+    if rest == '/contents/': return ok([{'type': 'file', 'name': n, 'path': n} for n in ('README.md', 'STATUS.md', 'AI-WORKFLOW.md')] + [{'type': 'dir', 'name': 'docs', 'path': 'docs'}])
+    if rest == '/contents/STATUS.md': return ok({'content': b64(STATUS)})
+    if rest == '/contents/docs/plans/github-area.md': return ok({'content': b64('# GitHub area plan\n\n- Cards\n- Trays')})
+    if rest == '/contents/docs/status/main.png': return ok({'content': PNG})
+    return route.fulfill(status=404, body='{}')
+
+INIT = ("localStorage.setItem('todo.conn', JSON.stringify({owner:'test',repo:'test-data',path:'tasks.json',branch:'main',token:'x'}));"
+        "if(!sessionStorage.x){sessionStorage.x=1; localStorage.removeItem('todo.gh'); localStorage.setItem('todo.ui', JSON.stringify({v:2,v2home:1,tab:'home',v2view:'github'}))}")
+errs, fails = [], []
+def check(cond, msg):
+    if not cond: fails.append(msg)
+
+srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8766', '-d', ROOT], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+time.sleep(1)
+try:
+    with sync_playwright() as p:
+        chromium = shutil.which('chromium') or shutil.which('chromium-browser')
+        b = p.chromium.launch(executable_path=chromium) if chromium else p.chromium.launch()
+        ctx = b.new_context(viewport={'width': 1600, 'height': 900}, timezone_id='UTC'); ctx.route('https://api.github.com/**', api); ctx.add_init_script(INIT)
+        pg = ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('dialog', lambda d: d.accept())
+        pg.clock.set_fixed_time('2026-12-05T10:00:00Z')
+        pg.goto('http://localhost:8766/v2/'); pg.wait_for_timeout(2000)
+        # Project cards and right column
+        check(pg.locator('.ghcard').count() == 7, 'seven project cards')
+        check(pg.locator('.ghcard.noacc:has-text("Pricing") .ghflag:has-text("no access")').count() == 1, 'Pricing flagged no access')
+        check(pg.locator('.v2gh [data-ghdoc="Aerob0y/todo|docs/plans/github-area.md"]').count() == 1, 'plan in right column')
+        check(pg.locator('.v2gh > div:nth-child(2) .ghchip').count() == 3, 'backlog column holds inbox + backlog')
+        check(pg.locator('.v2gh > div:nth-child(3) .ghchip:has-text("Rework charts")').count() == 1, 'doing in Current column')
+        check(pg.locator('.v2gh > div:nth-child(4) .ghchip').count() == 1, 'review issue in Responses (its report not repeated)')
+        check(pg.locator('.ghchip:has-text("Not an AI issue")').count() == 0, 'non-AI issues hidden')
+        pg.screenshot(path=os.path.join(OUT, 'v2-gh-projects.png'))
+        # Project page with STATUS and image
+        pg.click('.ghcard:has-text("todo")'); pg.wait_for_timeout(800)
+        check(pg.locator('.ghdoc h2:has-text("Left to do")').count() == 1, 'STATUS rendered')
+        check(pg.locator('.ghdoc img.ghimg[src^="data:image/png"]').count() == 1, 'STATUS image loaded via contents API')
+        check(pg.locator('.ghdocs .linkbtn:has-text("docs/plans/github-area.md")').count() == 1, 'plan in docs list')
+        pg.screenshot(path=os.path.join(OUT, 'v2-gh-project.png'))
+        pg.click('.ghdocs .linkbtn:has-text("github-area")'); pg.wait_for_timeout(600)
+        check(pg.locator('.ghdoc h1:has-text("GitHub area plan")').count() == 1, 'plan doc opens')
+        # Trays and drag
+        pg.click('[data-ghtab="trays"]'); pg.wait_for_timeout(300)
+        check(pg.locator('[data-ghtray="ai:backlog"] .ghchip').first.inner_text().find('Phone menu') >= 0, 'priority:high first in backlog')
+        pg.evaluate("""()=>{const a=document.querySelector('[data-ghissue="Aerob0y/todo#16"]'),c=document.querySelector('[data-ghtray="ai:current"]'),dt=new DataTransfer();
+          a.dispatchEvent(new DragEvent('dragstart',{bubbles:true,dataTransfer:dt}));c.dispatchEvent(new DragEvent('dragover',{bubbles:true,cancelable:true,dataTransfer:dt}));
+          c.dispatchEvent(new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:dt}));}""")
+        pg.wait_for_timeout(500)
+        check(any(c[2] == '/issues/16/labels' and c[3]['labels'] == ['ai:current'] for c in calls), 'drag relabels #16 to ai:current')
+        check(pg.locator('[data-ghtray="ai:current"] [data-ghissue="Aerob0y/todo#16"]').count() == 1, '#16 shown in Current')
+        pg.screenshot(path=os.path.join(OUT, 'v2-gh-trays.png'))
+        # Send to Codex
+        pg.click('[data-ghtray="ai:current"] [data-ghissue="Aerob0y/todo#9"]'); pg.wait_for_timeout(200)
+        pg.click('.ghmodal [data-ghact="codex"]'); pg.wait_for_timeout(500)
+        check(any(c[2] == '/issues/9/comments' and c[3]['body'].startswith('@codex please work on this issue') for c in calls), 'Send to Codex posts comment')
+        check(any(c[2] == '/issues/9/labels' and 'ai:doing' in c[3]['labels'] and 'agent:codex' in c[3]['labels'] for c in calls), 'Send to Codex moves to Doing')
+        pg.click('.ghmodal [data-ghact="prio"]'); pg.wait_for_timeout(300)
+        check(any(c[2] == '/issues/9/labels' and 'priority:high' in c[3]['labels'] for c in calls), 'priority toggle')
+        pg.click('.ghmodal [data-ghact="close"]')
+        # Pull from backlog
+        pg.select_option('#ghpulln', '2'); pg.click('[data-ghact="pull"]'); pg.wait_for_timeout(500)
+        check(pg.locator('[data-ghtray="ai:backlog"] .ghchip').count() == 0, 'pull 2 empties backlog')
+        # New ticket
+        pg.click('[data-ghact="new"]'); pg.fill('.ghmodal [name=title]', 'Try the new ticket form'); pg.click('.ghmodal .btn.primary'); pg.wait_for_timeout(500)
+        check(any(c[2] == '/issues' and c[3]['labels'] == ['ai:inbox'] for c in calls), 'new ticket created in inbox')
+        check(pg.locator('[data-ghtray="ai:inbox"] .ghchip:has-text("Try the new ticket")').count() == 1, 'new ticket shown')
+        # Reports
+        pg.click('[data-ghtab="reports"]'); pg.wait_for_timeout(300)
+        check(pg.locator('.ghreport.need:has-text("Smoke test for v2") .ghbadge.done').count() == 1, 'report feed entry with badge and needs flag')
+        pg.screenshot(path=os.path.join(OUT, 'v2-gh-reports.png'))
+        # Phone
+        ph = b.new_context(viewport={'width': 390, 'height': 844}, timezone_id='UTC', is_mobile=True, has_touch=True); ph.route('https://api.github.com/**', api); ph.add_init_script(INIT)
+        pp = ph.new_page(); pp.on('pageerror', lambda e: errs.append('phone: ' + str(e)))
+        pp.goto('http://localhost:8766/v2/'); pp.wait_for_timeout(2000)
+        check(pp.locator('.ghcard').count() == 7, 'phone project cards')
+        sw = pp.evaluate('document.documentElement.scrollWidth')
+        check(sw <= 392, f'phone no sideways scroll ({sw})')
+        pp.screenshot(path=os.path.join(OUT, 'v2-gh-phone.png'), full_page=True)
+        b.close()
+finally:
+    srv.terminate()
+for e in errs: print('PAGE ERROR:', e)
+for f in fails: print('FAIL:', f)
+print('OK' if not errs and not fails else 'FAILED')
+sys.exit(1 if errs or fails else 0)
