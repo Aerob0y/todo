@@ -325,6 +325,8 @@ body.pixel .nhide{color:#fff}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chipedit{display:flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:8px;padding:3px 4px 3px 8px;font-size:13px}
 .chipedit button{border:0;background:none;color:var(--muted);padding:2px 5px}
+.kinds{display:flex;flex-direction:column;gap:6px}.kindrow{gap:8px}.kindrow b{min-width:64px}.kindrow input[type=text]{flex:1;min-width:80px;padding:4px 6px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.kindrow select{padding:3px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}.kindprev .pxi{width:18px;height:18px;margin:0;vertical-align:-3px;fill:currentColor}
 .tagsuggest{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
 .tagsuggest button{border:1px dashed var(--line);background:none;border-radius:6px;font-size:12px;padding:1px 7px;color:var(--muted)}
 .hist{font-size:12px;color:var(--muted)}
@@ -529,6 +531,9 @@ body.pixel .v2lg{font-family:VT323,ui-monospace,monospace;font-size:17px}body.pi
 .v2gbreak:first-child{margin-top:0}.v2gbreak .c{opacity:.8;font-weight:400}
 body.pixel .v2gbreak{font-family:'Press Start 2P',monospace;font-size:9px;padding:5px 8px;letter-spacing:0}
 .v2gbreak .c{font:inherit!important;color:inherit!important}
+.v2rank{flex:none;min-width:22px;height:22px;margin-top:1px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--muted);border:1px solid var(--soft);padding:0 3px}
+.v2rank.top{color:#0b0c14;background:#f4d35e;border-color:#0b0c14}
+body.pixel .v2rank{font-family:'Press Start 2P',monospace;font-size:8px;font-weight:400;border-width:2px}
 /* v2 look: v1's pixel style (icons, chunky borders, hard shadows, area colours) on the v2 layout */
 .v2nav .pxi,.v2sec h2 .pxi,.v2bar .pxi,.v2menuitem .pxi{fill:currentColor;flex:none}
 .v2nav .pxi{width:26px;height:26px;margin:0 0 4px}
@@ -1058,14 +1063,21 @@ function homeSections(){
   });
   return out;
 }
-const KINDS = ['email','call','form','pay','read','write','meet'];
+// Kinds (the small icon on a task). Editable in Settings → Kinds; stored in settings.kinds.
+// Each kind: {name, icon (a pixel icon key), words (title words that pick it when Kind is Auto)}.
+const DEFAULT_KINDS = [{name:'email',icon:'email',words:['reply','email','send']},{name:'call',icon:'call',words:['call','ring']},{name:'form',icon:'form',words:['form','apply','fill']},
+  {name:'pay',icon:'pay',words:['pay','invoice']},{name:'read',icon:'read',words:['read']},{name:'write',icon:'write',words:['write','draft']},{name:'meet',icon:'meet',words:['meet','meeting']}];
+const kindList = () => (data && Array.isArray(data.settings.kinds) ? data.settings.kinds : DEFAULT_KINDS);
+const kindIcon = k => (kindList().find(x => x.name === k) || {}).icon || k;
+const reEsc = w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 function itemKind(i){
   if(i.kind === 'none') return '';
-  if(KINDS.includes(i.kind)) return i.kind;
-  return [['email',/\b(reply|email|send)\b/i],['call',/\b(call|ring)\b/i],['form',/\b(form|apply|fill)\b/i],['pay',/\b(pay|invoice)\b/i],['read',/\bread\b/i],['write',/\b(write|draft)\b/i],['meet',/\b(meet|meeting)\b/i]].find(([k,re]) => re.test(i.title))?.[0] || '';
+  const ks = kindList();
+  if(ks.some(k => k.name === i.kind)) return i.kind;
+  return ks.find(k => (k.words || []).length && new RegExp('\\b(' + k.words.map(reEsc).join('|') + ')\\b', 'i').test(i.title || ''))?.name || '';
 }
 function taskFields(prefix, item){
-  return `<div class="row2"><div class="f"><label for="${prefix}_kind">Kind</label><select id="${prefix}_kind"><option value="">Auto</option>${['none',...KINDS].map(k=>`<option value="${k}"${item.kind===k?' selected':''}>${k==='none'?'None':k}</option>`).join('')}</select></div><div class="f"><label for="${prefix}_area">Area</label><select id="${prefix}_area"><option value="">—</option>${data.settings.areas.map(a=>`<option value="${esc(a.name)}"${item.area===a.name?' selected':''}>${esc(a.name)}</option>`).join('')}</select></div></div>`;
+  return `<div class="row2"><div class="f"><label for="${prefix}_kind">Kind</label><select id="${prefix}_kind"><option value="">Auto</option>${['none',...kindList().map(x => x.name)].map(k=>`<option value="${k}"${item.kind===k?' selected':''}>${k==='none'?'None':k}</option>`).join('')}</select></div><div class="f"><label for="${prefix}_area">Area</label><select id="${prefix}_area"><option value="">—</option>${data.settings.areas.map(a=>`<option value="${esc(a.name)}"${item.area===a.name?' selected':''}>${esc(a.name)}</option>`).join('')}</select></div></div>`;
 }
 function markQuickDone(d, id){
   const b = d.settings.quickBatch;
@@ -1563,8 +1575,17 @@ const PXI = {
   stack:['#########','#.......#','#########','.........','#########','#.......#','#########','.........','.........'],
   clock:['..#####..','.#..#..#.','#...#...#','#...#...#','#...###.#','#.......#','#.......#','.#.....#.','..#####..'],
   gear:['...#.#...','.#.###.#.','..#...#..','###.#.###','#..#.#..#','###.#.###','..#...#..','.#.###.#.','...#.#...'],
+  cart:['#........','.#######.','.#.....#.','.#.....#.','..#####..','..#......','..######.','...#..#..','.........'],
+  house:['....#....','...###...','..#####..','.#######.','#########','.##...##.','.##.#.##.','.##.#.##.','.#######.'],
+  heart:['.........','.##...##.','#########','#########','#########','.#######.','..#####..','...###...','....#....'],
+  tool:['.....##..','....#..#.','....#.##.','...###...','..###....','.###.....','###......','##.......','.........'],
+  car:['.........','..#####..','.#..#..#.','#########','#########','#########','.#.....#.','.........','.........'],
+  plane:['....#....','....#....','...###...','#########','#########','...###...','....#....','...###...','..#####..'],
+  person:['...###...','...###...','...###...','.........','..#####..','.#######.','.#.###.#.','...#.#...','...#.#...'],
+  star:['....#....','...###...','#########','.#######.','..#####..','..##.##..','.##...##.','.#.....#.','.........'],
   bin:['....####....','############','............','.##########.','.#.#.##.#.#.','.#.#.##.#.#.','.#.#.##.#.#.','.#.#.##.#.#.','.#.#.##.#.#.','.#........#.','..########..','............']
 };
+const KIND_ICONS = ['email','call','form','pay','read','write','meet','cart','house','heart','tool','car','plane','person','star','flag','clock','lists','notes','github','q'];
 function pxIcon(k){ const m = PXI[k]; if(!m) return ''; let d = ''; m.forEach((row, y) => [...row].forEach((c, x) => { if(c === '#') d += `M${x} ${y}h1v1h-1z`; }));
   return `<svg class="pxi" viewBox="0 0 ${m[0].length} ${m.length}" shape-rendering="crispEdges" aria-hidden="true"><path d="${d}"/></svg>`; }
 const isPixel = () => (ui.theme || 'pixel') === 'pixel';
@@ -1729,7 +1750,7 @@ function filterBar(activeFilters, home){
     <span class="fwrap">
       ${!home && ui.tab==='lists' ? `<select id="collsel"><option value="">All lists</option>${data.settings.collections.map(c=>`<option${ui.collection===c?' selected':''}>${esc(c)}</option>`).join('')}</select>` : ''}
       ${activeFilters || ui.q ? `<button class="fbtn" data-act="clearfilters" title="Clear filters" aria-label="Clear filters"><span class="controlword">Clear</span><span class="controlicon">×</span></button>` : ''}
-      <span class="grow"></span><span class="lbl control-label" title="Group"><span class="controlword">Group</span><span class="controlicon">≡</span></span><select id="groupBy" aria-label="Group">${[['time','Time'],['area','Area'],['company','Company'],['priority','Priority'],['size','Size'],['type','Type'],['collection','List'],['tag','Tag'],['none','None']].map(o=>`<option value="${o[0]}"${ui.groupBy===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select><span class="lbl control-label" title="Sort"><span class="controlword">Sort</span><span class="controlicon">↕</span></span><select id="sortBy" aria-label="Sort">${[['urgency','Urgency'],['due','Due date'],['priority','Priority'],['size','Size'],['added','Newest'],['title','A–Z'],['manual','Manual (drag)']].map(o=>`<option value="${o[0]}"${ui.sortBy===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select>${home ? '' : `<button class="fbtn" data-act="layout" title="List or board">${ui.layout==='board'?'▤ List':'▦ Board'}</button><button class="fbtn${selectMode?' on':''}" data-act="select">Select</button>${ui.tab.startsWith('view:') ? `<button class="fbtn" data-act="delview">Remove view</button>` : `<button class="fbtn" data-act="saveview" title="Save these filters as a tab">★ Save view</button>`}`}
+      <span class="grow"></span><span class="lbl control-label" title="Group"><span class="controlword">Group</span><span class="controlicon">≡</span></span><select id="groupBy" aria-label="Group">${[['time','Time'],['area','Area'],['company','Company'],['priority','Priority'],['size','Size'],['type','Type'],['collection','List'],['tag','Tag'],['none','None']].map(o=>`<option value="${o[0]}"${ui.groupBy===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select><span class="lbl control-label" title="Sort"><span class="controlword">Sort</span><span class="controlicon">↕</span></span><select id="sortBy" aria-label="Sort">${[['urgency','Suggested'],['due','Due date'],['priority','Priority'],['size','Size'],['added','Newest'],['title','A–Z'],['manual','Manual (drag)']].map(o=>`<option value="${o[0]}"${ui.sortBy===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select>${home ? '' : `<button class="fbtn" data-act="layout" title="List or board">${ui.layout==='board'?'▤ List':'▦ Board'}</button><button class="fbtn${selectMode?' on':''}" data-act="select">Select</button>${ui.tab.startsWith('view:') ? `<button class="fbtn" data-act="delview">Remove view</button>` : `<button class="fbtn" data-act="saveview" title="Save these filters as a tab">★ Save view</button>`}`}
     </span>
   </div>`;
 }
@@ -1844,7 +1865,11 @@ function v2Legend(items){
 function v2GroupedTasks(items){
   const groups = groupsOf(items);
   if(!items.length) return '';
-  return `<div class="v2groups">${groups.map(([k, list]) => `${k ? `<div class="v2gbreak"${ui.groupBy === 'company' && data.settings.companies.includes(k) ? ` style="--gc:${esc(coColor(k))}"` : ''}><span>${esc(k)}</span><span class="c">${list.length}</span></div>` : ''}<div class="list">${list.map(itemHtml).join('')}</div>`).join('')}</div>`;
+  // Suggested sort: number every task in the order to do them (the same score as v1's Next up), across groups
+  const rank = new Map();
+  if(ui.sortBy === 'urgency') items.slice().sort(cmp).forEach((i, n) => rank.set(i.id, n + 1));
+  const row = i => { const h = itemHtml(i), n = rank.get(i.id); return n ? h.replace(/^(\s*<div class="item[^>]*>)/, `$1<span class="v2rank${n <= 3 ? ' top' : ''}" title="Suggested #${n} · ${esc(whyText(i))}">${n}</span>`) : h; };
+  return `<div class="v2groups">${groups.map(([k, list]) => `${k ? `<div class="v2gbreak"${ui.groupBy === 'company' && data.settings.companies.includes(k) ? ` style="--gc:${esc(coColor(k))}"` : ''}><span>${esc(k)}</span><span class="c">${list.length}</span></div>` : ''}<div class="list">${list.map(row).join('')}</div>`).join('')}</div>`;
 }
 function v2PhoneTasks(H){
   const all = data.items.filter(i => isLive(i) && !i.parent && !i.ai && i.type === 'task' && H.homeMatch(i)).sort(cmp);
@@ -2310,7 +2335,7 @@ function itemHtml(i){
   const kd = kids.filter(k => k.done).length;
   const badges = [];
   const flag = (cls, icon, tip, txt) => `<span class="flag ${cls}" title="${esc(tip)}">${pxIcon(icon)}${txt ? `<span>${esc(txt)}</span>` : ''}</span>`;
-  if(!isList && itemKind(i)) badges.push(flag('f-kind', itemKind(i), itemKind(i)));
+  if(!isList && itemKind(i)) badges.push(flag('f-kind', kindIcon(itemKind(i)), itemKind(i)));
   if(!isList && isFollowUp(i) && !i.done) badges.push(flag('f-follow', 'flag', 'Follow up' + (i.park && i.park.waiting ? ' · waiting on ' + i.park.waiting : '')));
   if(i.ai) badges.push(flag('f-ai f-ai-' + (i.aiStatus||'ready'), 'github', AILBL[i.aiStatus||'ready'] || 'AI ticket'));
   if(!isList && isParked(i)) badges.push(flag('f-park', 'hourglass', i.park.until ? 'Parked · back ' + fmtDue({due:i.park.until}) : 'Parked, no date'));
@@ -2665,6 +2690,10 @@ function openSettings(){
         <button class="btn" data-s="addcomp">+ Add</button></div>
       <h3>Areas</h3>
       <div class="chips">${data.settings.areas.map(a=>`<span class="chipedit"><input type="color" class="cpick" data-s="areacolor" data-area="${esc(a.name)}" value="${esc(a.color || '#1f6f5c')}" aria-label="${esc(a.name)} colour">${esc(a.name)}<select data-s="areacompany" data-area="${esc(a.name)}" aria-label="${esc(a.name)} company"><option value="">—</option>${data.settings.companies.map(c=>`<option${a.company===c?' selected':''}>${esc(c)}</option>`).join('')}</select><button data-s="renarea" data-area="${esc(a.name)}">✎</button><button data-s="delarea" data-area="${esc(a.name)}">✕</button></span>`).join('')}<button class="btn" data-s="addarea">+ Add area</button></div>
+      <h3>Kinds</h3>
+      <p class="hint">The small icon on a task. When a task's Kind is Auto, the first kind whose words appear in its title is used.</p>
+      <div class="kinds">${kindList().map((k,ix)=>`<div class="chipedit kindrow"><span class="kindprev">${pxIcon(k.icon)}</span><select data-s="kindicon" data-ix="${ix}" aria-label="${esc(k.name)} icon">${KIND_ICONS.map(ic => `<option value="${ic}"${k.icon===ic?' selected':''}>${ic}</option>`).join('')}</select><b>${esc(k.name)}</b><input type="text" data-s="kindwords" data-ix="${ix}" value="${esc((k.words||[]).join(', '))}" placeholder="title words, comma separated" aria-label="${esc(k.name)} words"><button data-s="renkind" data-ix="${ix}" title="Rename">✎</button><button data-s="upkind" data-ix="${ix}" title="Move up">↑</button><button data-s="delkind" data-ix="${ix}" title="Remove">✕</button></div>`).join('')}
+        <button class="btn" data-s="addkind">+ Add kind</button></div>
       <h3>Lists (collections)</h3>
       <div class="chips">${data.settings.collections.map((c,ix)=>`<span class="chipedit">${esc(c)}<button data-s="rencoll" data-ix="${ix}" title="Rename">✎</button><button data-s="delcoll" data-ix="${ix}" title="Remove">✕</button></span>`).join('')}
         <button class="btn" data-s="addcoll">+ Add</button></div>
@@ -2706,7 +2735,7 @@ function openSettings(){
     if(a === 'layout'){ ui.layoutMode = b.dataset.v; saveUi(); applyLayoutMode(); lastNarrow = isNarrow(); render(); draw(); return; }
     if(a === 'homeup'){ const c = JSON.parse(JSON.stringify(homeCfg())); [c[ix-1], c[ix]] = [c[ix], c[ix-1]]; mutate(d => { d.settings.home = c; }, 'Reorder Home'); draw(); return; }
     if(a === 'homedel'){ const c = JSON.parse(JSON.stringify(homeCfg())); c.splice(ix,1); mutate(d => { d.settings.home = c; }, 'Remove Home section'); draw(); return; }
-    if(a === 'homeon' || a === 'homeadd') return;
+    if(a === 'homeon' || a === 'homeadd' || a === 'kindicon' || a === 'kindwords') return;
     if(a === 'addarea'){ const name = (prompt('Area name')||'').trim(); if(name) mutate(d=>{ if(!d.settings.areas.some(x=>x.name===name)) d.settings.areas.push({name,color:'#1f6f5c'}); }, 'Add area'); }
     if(a === 'renarea'){ const old = b.dataset.area, name = (prompt('Rename area', old)||'').trim(); if(name && !S.areas.some(x=>x.name===name)) mutate(d=>{ const x=d.settings.areas.find(x=>x.name===old); if(x) x.name=name; d.items.forEach(i=>{if(i.area===old)i.area=name;}); }, 'Rename area'); }
     if(a === 'delarea'){ const name=b.dataset.area; mutate(d=>{ d.settings.areas=d.settings.areas.filter(x=>x.name!==name); d.items.forEach(i=>{if(i.area===name)delete i.area;}); }, 'Remove area'); }
@@ -2714,6 +2743,11 @@ function openSettings(){
     if(a === 'rencomp'){ const o = S.companies[ix]; const n = (prompt('Rename company', o)||'').trim(); if(n && n !== o) mutate(d => { const k = d.settings.companies.indexOf(o); if(k>=0) d.settings.companies[k] = n; d.settings.companies = [...new Set(d.settings.companies)]; renameEverywhere('company', o, n)(d); }, 'Rename company ' + o + ' → ' + n); }
     if(a === 'upcomp' && ix > 0){ const o = S.companies[ix]; mutate(d => { const k = d.settings.companies.indexOf(o); if(k>0){ d.settings.companies.splice(k,1); d.settings.companies.splice(k-1,0,o);} }, 'Reorder companies'); }
     if(a === 'delcomp'){ const o = S.companies[ix]; if(confirm(`Remove “${o}”? Items keep their other tags but lose this company.`)) mutate(d => { d.settings.companies = d.settings.companies.filter(x=>x!==o); renameEverywhere('company', o, null)(d); }, 'Remove company ' + o); }
+    const kinds = () => JSON.parse(JSON.stringify(kindList()));
+    if(a === 'addkind'){ const n = (prompt('Kind name, e.g. shop')||'').trim().toLowerCase(); if(n && n !== 'none' && !kindList().some(k => k.name === n)){ const ks = kinds(); ks.push({name:n, icon:KIND_ICONS.includes(n) ? n : 'star', words:[n]}); mutate(d => { d.settings.kinds = ks; }, 'Add kind ' + n); } }
+    if(a === 'renkind'){ const ks = kinds(), o = ks[ix].name, n = (prompt('Rename kind', o)||'').trim().toLowerCase(); if(n && n !== o && n !== 'none' && !ks.some(k => k.name === n)){ ks[ix].name = n; mutate(d => { d.settings.kinds = ks; renameEverywhere('kind', o, n)(d); }, 'Rename kind ' + o); } }
+    if(a === 'upkind' && ix > 0){ const ks = kinds(); [ks[ix-1], ks[ix]] = [ks[ix], ks[ix-1]]; mutate(d => { d.settings.kinds = ks; }, 'Reorder kinds'); }
+    if(a === 'delkind'){ const ks = kinds(), o = ks[ix].name; if(confirm(`Remove the “${o}” kind? Tasks set to it go back to Auto.`)){ ks.splice(ix, 1); mutate(d => { d.settings.kinds = ks; d.items.forEach(i => { if(i.kind === o) delete i.kind; }); }, 'Remove kind ' + o); } }
     if(a === 'addcoll'){ const n = (prompt('List name, e.g. Podcasts')||'').trim(); if(n && !S.collections.includes(n)) mutate(d => { if(!d.settings.collections.includes(n)) d.settings.collections.push(n); }, 'Add list ' + n); }
     if(a === 'rencoll'){ const o = S.collections[ix]; const n = (prompt('Rename list', o)||'').trim(); if(n && n !== o) mutate(d => { const k = d.settings.collections.indexOf(o); if(k>=0) d.settings.collections[k] = n; d.settings.collections = [...new Set(d.settings.collections)]; renameEverywhere('collection', o, n)(d); }, 'Rename list ' + o + ' → ' + n); }
     if(a === 'delcoll'){ const o = S.collections[ix]; if(confirm(`Remove the “${o}” list? Its items stay, without a list.`)) mutate(d => { d.settings.collections = d.settings.collections.filter(x=>x!==o); renameEverywhere('collection', o, null)(d); }, 'Remove list ' + o); }
@@ -2729,6 +2763,9 @@ function openSettings(){
     const t = e.target, a = t.dataset.s; if(!a) return;
     const c = JSON.parse(JSON.stringify(homeCfg()));
     if(a === 'areacolor' || a === 'areacompany'){ const name=t.dataset.area, value=t.value; mutate(d=>{ const x=d.settings.areas.find(x=>x.name===name); if(x) x[a==='areacolor'?'color':'company']=value; }, 'Edit area'); return; }
+    if(a === 'kindicon' || a === 'kindwords'){ const ks = JSON.parse(JSON.stringify(kindList())), k = ks[+t.dataset.ix]; if(!k) return;
+      if(a === 'kindicon') k.icon = t.value; else k.words = t.value.split(',').map(w => w.trim().toLowerCase()).filter(Boolean);
+      mutate(d => { d.settings.kinds = ks; }, 'Edit kind ' + k.name); if(a === 'kindicon') draw(); return; }
     if(a === 'cocolor'){ const c = t.dataset.c, v = t.value; mutate(d => { d.settings.companyColors = Object.assign({}, d.settings.companyColors || {}, {[c]: v}); }, 'Colour for ' + c); return; }
     if(a === 'homeon'){ c[+t.dataset.ix].on = t.checked; mutate(d => { d.settings.home = c; }, 'Home sections'); draw(); }
     if(a === 'homeadd' && t.value){ c.push({key:'view:' + t.value}); mutate(d => { d.settings.home = c; }, 'Add Home section'); draw(); }
