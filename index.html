@@ -518,6 +518,17 @@ body.pixel .v2add{font-family:'Press Start 2P',monospace;font-size:11px}
 body.v2body .fab{display:none!important}
 body.v2body:not(.pixel) .v2sec h2,body.v2body:not(.pixel) .v2gh h3,body.v2body:not(.pixel) .v2bar,body.v2body:not(.pixel) .v2grp,body.v2body:not(.pixel) .v2menuitem,body.v2body:not(.pixel) .v2nav{font-family:Arial,Helvetica,sans-serif;text-transform:none;letter-spacing:0;line-height:1.2}
 body.v2body:not(.pixel) .v2sec h2{font-size:21px}body.v2body:not(.pixel) .v2gh h3{font-size:20px}body.v2body:not(.pixel) .v2nav{font-size:15px}body.v2body:not(.pixel) .v2caps .v2nav{font-size:16px}
+/* v2 task legend and group breaks */
+.v2lg{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;font-size:12px;color:var(--muted);margin:0 0 8px;padding:2px 2px 6px;border-bottom:1px dashed var(--soft)}
+.v2lg span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.v2lgk{font-weight:700;color:var(--ink)}.v2lgsep{margin-left:8px}
+.v2sw{width:11px;height:11px;display:inline-block;border:2px solid #0b0c14}.v2sw.v2none{background:transparent;border-color:var(--muted)}
+.v2pb{width:4px;height:13px;display:inline-block}.v2pb.high{background:var(--red)}.v2pb.med{background:var(--amber)}.v2pb.low{background:var(--blue);opacity:.5}
+body.pixel .v2lg{font-family:VT323,ui-monospace,monospace;font-size:17px}body.pixel .v2lgk{font-family:'Press Start 2P',monospace;font-size:8px;text-transform:uppercase;font-weight:400}
+.v2gbreak{--gc:#c3cadb;display:flex;align-items:center;gap:8px;margin:12px 0 0;padding:3px 8px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--gc);border-top:2px solid var(--gc);background:color-mix(in srgb,var(--gc) 12%,transparent)}
+.v2gbreak:first-child{margin-top:0}.v2gbreak .c{opacity:.8;font-weight:400}
+body.pixel .v2gbreak{font-family:'Press Start 2P',monospace;font-size:9px;padding:5px 8px;letter-spacing:0}
+.v2gbreak .c{font:inherit!important;color:inherit!important}
 /* v2 look: v1's pixel style (icons, chunky borders, hard shadows, area colours) on the v2 layout */
 .v2nav .pxi,.v2sec h2 .pxi,.v2bar .pxi,.v2menuitem .pxi{fill:currentColor;flex:none}
 .v2nav .pxi{width:26px;height:26px;margin:0 0 4px}
@@ -1311,7 +1322,8 @@ function homeHtml(rs, lg){
   // two balanced columns: each section goes to the shorter column (by rows shown)
   const colsA = [[], []], hgt = [0, 0];
   secs.forEach(sx => { const rows = coll.includes(sx.key) ? 1 : 1.5 + Math.min(sx.items.length, homeOpen.has(sx.key) ? 99 : 5); const k = hgt[0] <= hgt[1] ? 0 : 1; colsA[k].push(sx); hgt[k] += rows; });
-  const taskSecs = secs.length ? `<div class="tcols"><div>${colsA[0].map(secHtml).join('')}</div><div>${colsA[1].map(secHtml).join('')}</div></div>` : '';
+  const taskSecs = IS_V2 && ui.groupBy !== 'area' ? v2GroupedTasks(data.items.filter(i => isLive(i) && !i.parent && !i.ai && i.type === 'task' && homeMatch(i)))
+    : secs.length ? `<div class="tcols"><div>${colsA[0].map(secHtml).join('')}</div><div>${colsA[1].map(secHtml).join('')}</div></div>` : '';
   // ---- other areas ----
   const holding = data.items.filter(i => isLive(i) && !i.parent && (i.type === 'holding' || i.type === 'thought') && homeMatch(i)).sort((a,b) => (b.created||'').localeCompare(a.created||''));
   const reminders = data.items.filter(i => isLive(i) && !i.parent && i.type === 'reminder' && homeMatch(i)).sort((a,b) => ((a.due||'9999') + (a.time||'')).localeCompare((b.due||'9999') + (b.time||'')));
@@ -1788,7 +1800,7 @@ function v2Html(rs, lg, activeFilters){
   else if(view === 'github') main = ghMainHtml(H, H.aiq.length ? `<div class="list">${H.aiq.map(i => `<div class="ghlocal">${itemHtml(i)}<button class="linkbtn" data-ghact="togh" data-id="${esc(i.id)}">Create as GitHub issue</button></div>`).join('')}</div>` : '');
   else main = (AM[view] || AM.tasks).html;
   setTimeout(() => { ghHydrate(); ghTick(); }, 0);
-  if(view === 'tasks' && !narrow) main = main.replace('<div class="abody">', '<div class="abody">' + holdingStrip);
+  if(view === 'tasks' && !narrow) main = main.replace('<div class="abody">', '<div class="abody">' + v2Legend(data.items.filter(i => isLive(i) && !i.parent && !i.ai && i.type === 'task' && H.homeMatch(i))) + holdingStrip);
   const remCards = H.reminders.map(i => v2Card(i, v2When(i))).join('');
   const burnCards = H.burner.map(i => v2Card(i, i.park && i.park.until ? 'back ' + fmtDue({due:i.park.until}) : '')).join('');
   const nav = V2_VIEWS.map(([k, l]) => `<button class="v2nav${(ui.v2view||'tasks') === k ? ' on' : ''}" data-v2view="${k}" style="--ac:${v2Col(k)}">${v2Icon(k)}<span>${l}</span></button>`).join('');
@@ -1822,6 +1834,18 @@ function v2Html(rs, lg, activeFilters){
     </aside>
   </div>`;
 }
+// Tiny key for the task rows: the tick box colour is the company, the left bar is the priority.
+function v2Legend(items){
+  const cos = [...new Set(items.map(i => i.company).filter(Boolean))].slice(0, 8);
+  return `<div class="v2lg"><span class="v2lgk">Box = company</span>${cos.map(c => `<span><i class="v2sw" style="background:${esc(coColor(c))}"></i>${esc(c)}</span>`).join('')}<span><i class="v2sw v2none"></i>none</span>
+    <span class="v2lgk v2lgsep">Bar = priority</span><span><i class="v2pb high"></i>High</span><span><i class="v2pb med"></i>Medium</span><span><i class="v2pb low"></i>Low</span></div>`;
+}
+// Tasks grouped by the Group box (Time, Company, Priority…), each group under a narrow labelled break.
+function v2GroupedTasks(items){
+  const groups = groupsOf(items);
+  if(!items.length) return '';
+  return `<div class="v2groups">${groups.map(([k, list]) => `${k ? `<div class="v2gbreak"${ui.groupBy === 'company' && data.settings.companies.includes(k) ? ` style="--gc:${esc(coColor(k))}"` : ''}><span>${esc(k)}</span><span class="c">${list.length}</span></div>` : ''}<div class="list">${list.map(itemHtml).join('')}</div>`).join('')}</div>`;
+}
 function v2PhoneTasks(H){
   const all = data.items.filter(i => isLive(i) && !i.parent && !i.ai && i.type === 'task' && H.homeMatch(i)).sort(cmp);
   const stale = i => i.letgo || daysUntouched(i) >= 21 || (i.nudge || 0) < 0;
@@ -1831,8 +1855,8 @@ function v2PhoneTasks(H){
   const grp = (t, list) => list.length ? `${t ? `<div class="v2grp">${t}</div>` : ''}<div class="list">${list.map(itemHtml).join('')}</div>` : '';
   const f = []; Object.entries(ui.f).forEach(([k, v]) => v.forEach(x => f.push(x))); if(ui.needsDetail) f.push('Needs detail');
   return `<section class="area focus" data-drop="tasks" style="--ac:#1f6f5c"><div class="abody">
-    ${f.length ? `<div class="v2filtered">Filtered by: ${esc(f.join(', '))}</div>` : ''}
-    ${H.holding.length ? grp('Holding', H.holding) : ''}${grp('', main)}${grp('Detail needed', detail)}${grp('Still working on this?', old)}</div></section>`;
+    ${v2Legend(all)}${f.length ? `<div class="v2filtered">Filtered by: ${esc(f.join(', '))}</div>` : ''}
+    ${H.holding.length ? grp('Holding', H.holding) : ''}${v2GroupedTasks(main)}${grp('Detail needed', detail)}${grp('Still working on this?', old)}</div></section>`;
 }
 function v2MenuHtml(){
   const items = [['tasks','Tasks'],['notes','Notes'],['reminders','Reminders'],['holding','Holding'],['backburner','Back burner'],['lists','Lists'],['github','Github'],['done','Done'],['time','Time Tracker']];
