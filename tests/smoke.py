@@ -57,7 +57,7 @@ try:
         ctx = b.new_context(viewport={'width': 1500, 'height': 880}, timezone_id='UTC'); ctx.route('https://api.github.com/**', api); ctx.add_init_script(INIT)
         pg = ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('dialog', accept_dialog)
         pg.clock.set_fixed_time(FIXTURE_TIME)
-        pg.goto('http://localhost:8765/'); pg.wait_for_timeout(1500)
+        pg.goto('http://localhost:8765/v1/'); pg.wait_for_timeout(1500)
         blank_snapshot = pg.evaluate('JSON.stringify(data)')
         pg.evaluate("data=emptyData();ui.focusArea='notes';ui.bookTab='scratch';render()")
         pg.fill('#scratch_text','First note in a new list'); pg.click('#scratch_form button')
@@ -361,7 +361,7 @@ try:
         ctx = b.new_context(viewport={'width': 390, 'height': 844}, timezone_id='UTC'); ctx.route('https://api.github.com/**', api); ctx.add_init_script(INIT)
         pg = ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.clock.set_fixed_time(FIXTURE_TIME)
-        pg.goto('http://localhost:8765/'); pg.wait_for_timeout(1500)
+        pg.goto('http://localhost:8765/v1/'); pg.wait_for_timeout(1500)
         check(pg.locator('.abody').count() == 0, 'stacked layout starts collapsed')
         check(pg.locator('.desk .area').count() == 8, 'phone retains all eight stacked area headers')
         for area in ['notes','holding','github','done']:

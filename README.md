@@ -3,6 +3,7 @@
 A personal to-do homepage: tasks, reminders, lists (movies, books…) and thoughts, with tags, filters, grouping and recurring tasks.
 
 - **App:** this repo, served by GitHub Pages at https://aerob0y.github.io/todo/. It contains no personal data.
+- **Versions:** version 2 is the default. Version 1 is at https://aerob0y.github.io/todo/v1/ (or `?v=1`); the old `/v2/` address still works.
 - **Data:** `tasks.json` in the private repo `Aerob0y/todo-data`, read and written through the GitHub API with a fine-grained token stored only in each browser.
 
 ## Quick add shorthand

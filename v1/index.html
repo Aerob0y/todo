@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>My list · v1</title>
+<style>html,body{margin:0;background:#f3e9d2}</style></head>
+<body>
+<script>
+// Version 1 shares the engine and data: load the main page, which switches to the v1 layout at /v1/.
+fetch('../index.html', {cache:'no-store'}).then(r => r.text()).then(html => {
+  document.open();
+  document.write(html.replace('<head>', '<head><base href="../">'));
+  document.close();
+});
+</script>
+</body></html>

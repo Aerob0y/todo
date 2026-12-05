@@ -3,7 +3,7 @@
 <style>html,body{margin:0;background:#1c1f33}</style></head>
 <body>
 <script>
-// Version 2 shares version 1's engine and data: load the main page and switch it to the v2 layout.
+// Version 2 is now the main page; this address keeps working for old links.
 fetch('../index.html', {cache:'no-store'}).then(r => r.text()).then(html => {
   document.open();
   document.write(html.replace('<head>', '<head><base href="../">'));
