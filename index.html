@@ -453,6 +453,71 @@ body.pixel .agenda-entry time{font-size:18px}body.pixel .chooser .task-title-but
 @media(max-width:1000px){.book-tabs{gap:4px}.book-tabs button{padding:8px 6px}.book-content .noteapp,.book-content .notebook{height:480px}.book-content .noteapp{grid-template-columns:110px minmax(0,1fr)}.mobile-capture>.btn{font-size:11px}.book-edit{margin:auto}.detail-row>.btn{padding:6px}.mobile-launchers .pxi{margin-right:auto!important}}
 .vlink{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
 body.pixel .vlink{font-family:'Press Start 2P',monospace;font-size:9px}
+/* ===================== Version 2 ===================== */
+body.v2body{--bg:#1c1f33;--panel:#232842;--ink:#eef0f6;--muted:#96a0b8;--line:#0b0c14;--soft:#2f3655;--accent:#3dba6d;--accent-ink:#0b0c14;
+  --red:#ef7d57;--red-bg:#4a2430;--amber:#ffcd75;--amber-bg:#4a3b1f;--blue:#73b7f7;--blue-bg:#22335f;--green:#a7f070;--green-bg:#25402f;--grey-bg:#333c57;
+  background:#1c1f33;color:var(--ink)}
+body.v2body.pixel{background-color:#1c1f33}
+.v2{display:grid;grid-template-columns:minmax(0,1.72fr) minmax(380px,1fr);height:100vh;overflow:hidden}
+.v2left{display:flex;flex-direction:column;min-height:0;min-width:0;padding:8px 10px 0;gap:8px}
+.v2top{display:flex;align-items:center;gap:8px;min-width:0}
+.v2top .bar{flex:1;min-width:0;padding:0;margin:0;flex-wrap:nowrap}
+.v2top .bar .fwrap{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;min-width:0}
+.v2top .bar .search{width:180px}
+.v2top .bar .control-label .controlword{display:none}
+.v2top .bar .control-label .controlicon{display:inline}
+.v2tools{display:flex;gap:6px;align-items:center}
+.v2tools .status{font-size:12px;margin-right:4px}
+.v2add{border:0;background:linear-gradient(90deg,#3dba6d,#5ee08a,#3dba6d);color:#0b0c14;font:600 15px system-ui,sans-serif;padding:12px 40px;box-shadow:3px 3px 0 #0b0c14;cursor:pointer}
+body.pixel .v2add{font-family:'Press Start 2P',monospace;font-size:11px}
+.v2main{flex:1;min-height:0;display:flex;min-width:0}
+.v2main > .area{flex:1;min-width:0}
+.v2main .area .expand,.v2main .area .nhide{display:none}
+.v2aquarium{display:grid;grid-template-columns:1fr 1fr;gap:6px;height:170px;flex:none;padding:6px 6px 0;background:#2a2142;border:3px solid #0b0c14;border-bottom:0;cursor:pointer}
+.v2tank{width:100%;height:100%;display:block}
+.v2right{background:#141518;border-left:3px solid #0b0c14;overflow:auto;min-height:0;color:#fff;font-family:Arial,Helvetica,sans-serif}
+.v2navs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;padding:0 4px;background:#141518;position:sticky;top:0;z-index:3}
+.v2nav{border:0;background:#3dba6d;color:#0b0c14;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;padding:8px 2px 4px;font:15px Arial,Helvetica,sans-serif;cursor:pointer;min-height:68px}
+.v2nav.on{font-weight:700;background:#5ee08a}
+.v2nav:hover{background:#56d683}
+.v2clip{width:30px;height:34px;fill:#0b0c14;flex:none}
+.v2sec h2 .v2clip{width:16px;height:18px;fill:#fff;margin-right:10px;vertical-align:-2px}
+.v2sec h2{margin:6px 0 0;background:#1f6f5c;color:#fff;font:21px Arial,Helvetica,sans-serif;padding:5px 12px;border-bottom:4px solid #2a3a55}
+.v2sec.burner h2{background:#1c6aa6;text-align:center;border:0}
+.v2grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:8px 6px}
+.v2card{background:#0e0f12;color:#fff;border:1px solid #4a4d57;border-left:6px solid #2457a6;text-align:left;padding:6px 8px;min-height:50px;font:16px/1.2 Arial,Helvetica,sans-serif;cursor:pointer;display:flex;flex-direction:column;justify-content:center;min-width:0}
+.v2card:hover{border-color:#8fa0c8;border-left-color:#4f8ae0}
+.v2card.over .v2sub{color:#ef7d57}
+.v2sub,.v2title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.v2gh{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:8px 6px}
+.v2gh h3{margin:0 0 8px;background:#3dba6d;color:#fff;font:400 20px Arial,Helvetica,sans-serif;padding:4px 12px}
+.v2chip{display:block;width:100%;background:#0e0f12;color:#fff;border:1px solid #4a4d57;border-left:5px solid #2457a6;text-align:left;padding:3px 8px;margin-bottom:6px;font:16px Arial,Helvetica,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.v2time{min-height:260px}
+.v2hold{margin-bottom:12px}
+/* phone */
+.v2phone{display:block;height:auto;overflow:visible;padding-bottom:20px}
+.v2caps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:6px;background:#1c1f33;position:sticky;top:0;z-index:5}
+.v2caps .v2nav{min-height:84px;font-size:16px;border:3px solid #0b0c14}
+.v2caps .v2nav span{font-weight:600}
+.v2burger .v2bars{width:60%;height:38px;background:repeating-linear-gradient(#0b0c14 0 9px,transparent 9px 15px);margin-bottom:12px}
+.v2bar{background:#1f6f5c;color:#fff;text-align:center;font:20px Arial,Helvetica,sans-serif;padding:4px;margin:4px 0;border:2px solid #0b0c14}
+.v2phone .bar{padding:6px}
+.v2phone .v2main{display:block}
+.v2phone .v2main .area .abody{max-height:none;overflow:visible}
+.v2phone .v2grid{padding:4px}
+.v2phone .v2card{font-size:15px;min-height:46px;padding:4px 6px}
+.v2phone .v2aquarium{grid-template-columns:1fr;height:200px;margin-top:6px}
+.v2phone .v2aquarium svg:nth-child(2){display:none}
+.v2grp{color:var(--muted);font:20px Arial,Helvetica,sans-serif;background:#141518;padding:6px 10px;margin-top:6px}
+.v2filtered{color:var(--muted);font:17px Arial,Helvetica,sans-serif;padding:4px 6px;border-left:2px solid var(--muted);margin:2px 0 6px}
+.v2menu{position:fixed;inset:0;background:rgba(10,10,20,.6);z-index:80;display:flex;justify-content:flex-end}
+.v2menubox{width:min(320px,85%);background:#141518;padding:10px;display:flex;flex-direction:column;gap:6px;overflow:auto}
+.v2menuitem{background:#232842;color:#fff;border:2px solid #0b0c14;padding:14px;font:18px Arial,Helvetica,sans-serif;text-align:left;text-decoration:none;cursor:pointer}
+.v2menuitem.on{background:#3dba6d;color:#0b0c14}
+.v2close{margin-top:auto}
+body.v2body .fab{display:none!important}
+body.v2body .v2sec h2,body.v2body .v2gh h3,body.v2body .v2bar,body.v2body .v2grp,body.v2body .v2menuitem,body.v2body .v2nav{font-family:Arial,Helvetica,sans-serif;text-transform:none;letter-spacing:0;line-height:1.2}
+body.v2body .v2sec h2{font-size:21px}body.v2body .v2gh h3{font-size:20px}body.v2body .v2nav{font-size:15px}body.v2body .v2caps .v2nav{font-size:16px}
 </style>
 </head>
 <body>
@@ -1144,6 +1209,7 @@ function homeHtml(rs, lg){
       (holding.length ? `<div class="list">${holding.map(itemHtml).join('')}</div>` : empty('Empty. Type above, or use + Add. Drag things out when you know where they belong.')), {flex:1})
     + area('lists', 'Lists', '#2563a8', lists.length, listsBody, {flex:lists.length ? 1 : '0 0 auto'})
     + area('github', 'GitHub', '#475569', aiq.length, `${aiq.length ? `<div class="list">${aiq.map(itemHtml).join('')}</div>` : empty('Drop a task here to make it an AI ticket for Claude or Codex.')}`, {flex:1.5});
+  lastAM = AM; lastHome = {holding, reminders, burner, bowl, aiq, homeMatch};
   if(ui.focusArea && AM[ui.focusArea]){
     const rail = ORDER.filter(k => k !== ui.focusArea && AM[k]).map(k => `<button class="railhead" data-drop="${k}" data-focus="${k}" style="--ac:${AM[k].color}">${isPixel() ? pxIcon(k) : '<i class="sdot"></i>'}<span>${esc(AM[k].title)}</span><span class="c">${AM[k].count != null ? AM[k].count : ''}</span></button>`).join('');
     return `<div class="focusview"><div class="fmain">${AM[ui.focusArea].html}</div><aside class="rail"><button class="backbtn" data-act="unfocus">← Back to desk</button>${rail}</aside></div>`;
@@ -1518,6 +1584,117 @@ function filterBar(activeFilters, home){
   </div>`;
 }
 
+
+/* ===================== Version 2 layout =====================
+   Same data and engine; a different shell. Desktop: a main view chosen by the buttons
+   top-right (Notes, Tasks, Reminders, GitHub, Time Tracker; Settings opens the modal),
+   an always-visible right column, and an aquarium under the main view.
+   Phone: + Note / + Task / + Reminder / menu, the current view, reminders, aquarium. */
+const IS_V2 = /\/v2\/?$/.test(location.pathname) || new URLSearchParams(location.search).get('v') === '2';
+const V1_URL = location.pathname.replace(/v2\/?$/, '');
+let lastAM = null, lastHome = null, v2MenuOpen = false;
+const V2_VIEWS = [['notes','Notes'],['tasks','Tasks'],['reminders','Reminders'],['github','Github'],['time','Time Tracker'],['settings','Settings']];
+const v2Clip = '<svg class="v2clip" viewBox="0 0 12 14" shape-rendering="crispEdges" aria-hidden="true"><path d="M4 0h4v1h2v1h2v12H0V2h2V1h2zM2 4v8h8V4H8v1H4V4zm1 2h1v1H3zm2 0h4v1H5zM3 9h1v1H3zm2 0h4v1H5z"/></svg>';
+function v2Card(i, sub){
+  const over = i.due && i.due < today();
+  return `<button class="v2card${over ? ' over' : ''}" data-v2open="${esc(i.id)}" title="${esc(i.title)}">${sub ? `<span class="v2sub">${esc(sub)}</span>` : ''}<span class="v2title">${esc(i.title)}</span></button>`;
+}
+function v2When(i){
+  if(!i.due) return i.time || i.when || '';
+  const d = pd(i.due), date = pad(d.getDate()) + ' ' + MON[d.getMonth()];
+  return (i.time ? i.time + ' ' : '') + (i.due === today() ? '' : date);
+}
+function v2Tank(bowl){
+  const fish = bowl.fish.slice().sort((a,b) => a.date.localeCompare(b.date));
+  const panel = list => {
+    const slots = new Set(), cap = 20;
+    const f = list.map(x => { const hash = bowlHash(x.key); let slot = hash % cap; if(slots.size < cap){ while(slots.has(slot)) slot = (slot + 7) % cap; slots.add(slot); } return bowlFishHtml(x, bowl, true, hash, slot); }).join('');
+    return `<svg class="v2tank" viewBox="-40 20 240 80" preserveAspectRatio="xMidYMax slice" shape-rendering="crispEdges" aria-label="Aquarium">
+      <defs><linearGradient id="v2water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1df59a"/><stop offset="1" stop-color="#10c9d1"/></linearGradient></defs>
+      <rect x="-60" y="20" width="280" height="66" fill="url(#v2water)"/>
+      <path d="M0 26h160v1H0zM20 40h14v1H20zM100 52h18v1h-18z" fill="#c9fff0" opacity=".45"/>
+      <rect x="-60" y="84" width="280" height="16" fill="#b8406a"/>
+      <path d="M-60 87h280v1H-60zM-60 91h280v1H-60zM-60 95h280v1H-60z" fill="#86285a"/>
+      <path d="M-30 84h1v3h-1zM-14 88h1v3h-1zM172 84h1v3h-1zM184 88h1v3h-1z" fill="#86285a"/>
+      <path d="M-22 84v-5h2v-3h3v3h2v5z" fill="#2f7d55"/><path d="M176 84v-4h-2v-3h2v1h1v-4h2v3h2v-2h2v4h-2v5z" fill="#f28b2c"/>
+      <path d="M8 84h1v3H8zM30 84h1v3h-1zM52 84h1v3h-1zM74 84h1v3h-1zM96 84h1v3h-1zM118 84h1v3h-1zM140 84h1v3h-1zM19 88h1v3h-1zM41 88h1v3h-1zM63 88h1v3h-1zM85 88h1v3h-1zM107 88h1v3h-1zM129 88h1v3h-1zM151 88h1v3h-1z" fill="#86285a"/>
+      <path d="M24 84v-3h-2v-2h2v2h1v-4h2v4h1v-2h2v2h-2v3z" fill="#f28b2c"/>
+      <path d="M58 84v-4h3v-2h6v2h3v4z" fill="#2f7d55"/>
+      <path d="M122 84v-6h-2v-4h2v2h1v-6h2v4h2v-3h2v5h-2v2h-1v6z" fill="#c7332b"/>
+      <path d="M100 84v-2h-2v-2h2v1h1v-2h1v2h2v-1h1v2h-2v2z" fill="#f2a23a"/>
+      ${bowl.calm && !list.length ? '' : f}
+    </svg>`;
+  };
+  const a = fish.filter((_, k) => k % 2 === 0), b = fish.filter((_, k) => k % 2 === 1);
+  return `<div class="v2aquarium" data-v2view="done" title="Done: ${bowl.today} today">${panel(a)}${panel(b)}</div>`;
+}
+function v2Html(rs, lg, activeFilters){
+  const narrow = isNarrow();
+  let view = ui.v2view || 'tasks';
+  if(view === 'settings') view = 'tasks';
+  const prev = ui.focusArea;
+  ui.focusArea = ['notes','tasks','reminders','github','holding','backburner','lists','done'].includes(view) ? view : 'tasks';
+  homeHtml(rs, lg);
+  ui.focusArea = prev;
+  const AM = lastAM, H = lastHome;
+  const holdingStrip = H.holding.length ? `<section class="hsec v2hold" style="--sc:#7c3aed"><div class="ghead hh" data-v2hold="1"><span><i class="sdot"></i>Holding ${ui.v2holdOpen?'▾':'▸'}</span><span class="c">${H.holding.length}</span></div>${!ui.v2holdOpen ? '' : `<div class="list">${H.holding.map(itemHtml).join('')}</div>`}</section>` : '';
+  let main;
+  if(view === 'time') main = `<section class="area focus" style="--ac:#1f6f5c"><div class="ahead"><span class="aname">${isPixel()?pxIcon('tasks'):''}Time Tracker</span></div><div class="abody"></div></section>`;
+  else if(view === 'tasks' && narrow) main = v2PhoneTasks(H);
+  else main = (AM[view] || AM.tasks).html;
+  if(view === 'tasks' && !narrow) main = main.replace('<div class="abody">', '<div class="abody">' + holdingStrip);
+  const remCards = H.reminders.map(i => v2Card(i, v2When(i))).join('');
+  const burnCards = H.burner.map(i => v2Card(i, i.park && i.park.until ? 'back ' + fmtDue({due:i.park.until}) : '')).join('');
+  const ai = s => H.aiq.filter(i => (i.aiStatus || 'ready') === s).map(i => `<button class="v2chip" data-v2open="${esc(i.id)}" title="${esc(i.title)}">${esc(i.title)}</button>`).join('');
+  const nav = V2_VIEWS.map(([k, l]) => `<button class="v2nav${(ui.v2view||'tasks') === k ? ' on' : ''}" data-v2view="${k}">${v2Clip}<span>${l}</span></button>`).join('');
+  const sec = (title, body, cls) => `<section class="v2sec ${cls||''}"><h2>${cls === 'burner' ? '' : v2Clip}${title}</h2>${body}</section>`;
+  const tank = v2Tank(H.bowl);
+  if(narrow){
+    const label = (V2_VIEWS.find(v => v[0] === view) || [0, {holding:'Holding', backburner:'Back burner', lists:'Lists', done:'Done'}[view] || 'Tasks'])[1];
+    return `<div class="v2 v2phone">
+      <div class="v2caps"><button class="v2nav" data-v2cap="note">${v2Clip}<span>+ Note</span></button><button class="v2nav" data-v2cap="task">${v2Clip}<span>+ Task</span></button><button class="v2nav" data-v2cap="reminder">${v2Clip}<span>+ Reminder</span></button><button class="v2nav v2burger" data-act="v2menu" aria-label="Menu"><span class="v2bars"></span></button></div>
+      <div class="v2bar">${esc(label)}</div>
+      ${view === 'tasks' ? filterBar(activeFilters, true) : ''}
+      <div class="v2main">${main}</div>
+      ${view !== 'reminders' ? `<div class="v2bar">Reminders</div><div class="v2grid">${remCards}</div>` : ''}
+      ${tank}
+      ${v2MenuOpen ? v2MenuHtml() : ''}
+    </div>`;
+  }
+  return `<div class="v2">
+    <div class="v2left">
+      <div class="v2top">${filterBar(activeFilters, true)}<span class="v2tools"><span id="status" class="status${statusErr?' err':''}">${esc(status)}</span><button class="iconbtn" data-act="refresh" title="Reload">↻</button><button class="iconbtn" data-act="openbin" title="Bin">${isPixel() ? pxIcon('bin') : '🗑'}</button><a class="iconbtn vlink" href="${esc(V1_URL)}" title="Version 1">‹ v1</a></span><button class="v2add" data-act="add">+ Add</button></div>
+      <div class="v2main">${main}</div>
+      ${tank}
+    </div>
+    <aside class="v2right">
+      <nav class="v2navs">${nav}</nav>
+      ${sec('Reminders', `<div class="v2grid">${remCards}</div>`)}
+      ${sec('Back Burner', `<div class="v2grid">${burnCards}</div>`, 'burner')}
+      ${sec('GitHub', `<div class="v2gh"><div><h3>Plans</h3></div><div><h3>Backlog</h3>${ai('ready')}</div><div><h3>Current Tasks</h3>${ai('doing')}</div><div><h3>Responses</h3>${ai('review')}</div></div>`)}
+      ${sec('Time Tracker', '<div class="v2time"></div>')}
+    </aside>
+  </div>`;
+}
+function v2PhoneTasks(H){
+  const all = data.items.filter(i => isLive(i) && !i.parent && !i.ai && i.type === 'task' && H.homeMatch(i)).sort(cmp);
+  const stale = i => i.letgo || daysUntouched(i) >= 21 || (i.nudge || 0) < 0;
+  const main = all.filter(i => !needsDetail(i) && !stale(i));
+  const detail = all.filter(i => needsDetail(i) && !stale(i));
+  const old = data.items.filter(i => !i.done && !i.archived && !i.parent && i.type === 'task' && (i.letgo || (isLive(i) && stale(i))) && H.homeMatch(i));
+  const grp = (t, list) => list.length ? `${t ? `<div class="v2grp">${t}</div>` : ''}<div class="list">${list.map(itemHtml).join('')}</div>` : '';
+  const f = []; Object.entries(ui.f).forEach(([k, v]) => v.forEach(x => f.push(x))); if(ui.needsDetail) f.push('Needs detail');
+  return `<section class="area focus" data-drop="tasks" style="--ac:#1f6f5c"><div class="abody">
+    ${f.length ? `<div class="v2filtered">Filtered by: ${esc(f.join(', '))}</div>` : ''}
+    ${H.holding.length ? grp('Holding', H.holding) : ''}${grp('', main)}${grp('Detail needed', detail)}${grp('Still working on this?', old)}</div></section>`;
+}
+function v2MenuHtml(){
+  const items = [['tasks','Tasks'],['notes','Notes'],['reminders','Reminders'],['holding','Holding'],['backburner','Back burner'],['lists','Lists'],['github','Github'],['done','Done'],['time','Time Tracker']];
+  return `<div class="v2menu"><div class="v2menubox">${items.map(([k,l]) => `<button class="v2menuitem${(ui.v2view||'tasks')===k?' on':''}" data-v2view="${k}">${l}</button>`).join('')}
+    <button class="v2menuitem" data-v2view="settings">Settings</button><button class="v2menuitem" data-act="openbin">Bin</button><button class="v2menuitem" data-act="refresh">Reload</button><a class="v2menuitem" href="${esc(V1_URL)}">Version 1</a>
+    <button class="v2menuitem v2close" data-act="v2menu">Close</button></div></div>`;
+}
+
 /* ===================== Rendering ===================== */
 const app = document.getElementById('app');
 function render(){
@@ -1543,11 +1720,11 @@ function render(){
   const ae = document.activeElement, keepId = ae && ae.id && ae.id !== 'search' && app.contains(ae) ? ae.id : null, keepSel = keepId && ae.selectionStart != null ? [ae.selectionStart, ae.selectionEnd] : null;
   const areaScroll = {}; app.querySelectorAll('.area[data-drop] .abody').forEach(b => areaScroll[b.parentElement.dataset.drop] = b.scrollTop);
 
-  app.innerHTML = `
+  app.innerHTML = IS_V2 ? v2Html(rs, lg, activeFilters) + (selectMode && selected.size ? selBarHtml() : '') : `
   <header><div class="wrap">
     <div class="toprow">
       <span id="status" class="status${statusErr?' err':''}">${esc(status)}</span>
-      <a class="iconbtn vlink" href="v2/" title="Try version 2">v2 ›</a>
+      <a class="iconbtn vlink" href="${esc(V1_URL)}v2/" title="Try version 2">v2 ›</a>
       <button class="iconbtn" data-act="refresh" title="Reload from GitHub">↻</button>
       <button class="iconbtn" data-act="settings" title="Settings, tags and companies">⚙</button>
       ${detailCount ? `<button class="iconbtn detailbtn" data-act="gofix" title="Fill in details for ${detailCount} item${detailCount===1?'':'s'}">${isPixel() ? pxIcon('q') : '?'}<span class="topcount">${detailCount}</span></button>` : ''}
@@ -1574,6 +1751,7 @@ function render(){
   const hd = app.querySelector('header'); if(hd) document.documentElement.style.setProperty('--hh', hd.offsetHeight + 'px');
   app.querySelector('main')?.classList.toggle('homemain', ui.tab === 'home');
   document.body.classList.toggle('pixel', isPixel());
+  document.body.classList.toggle('v2body', IS_V2);
   app.querySelectorAll('.area[data-drop] .abody').forEach(b => { const v = areaScroll[b.parentElement.dataset.drop]; if(v) b.scrollTop = v; });
   if(keepId){ const el = document.getElementById(keepId); if(el){ el.focus(); if(keepSel && el.setSelectionRange) try{ el.setSelectionRange(keepSel[0], keepSel[1]); }catch(_){} } }
   if(sFocus){ const s = document.getElementById('search'); s.focus(); s.setSelectionRange(s.value.length, s.value.length); }
@@ -2073,6 +2251,16 @@ app.addEventListener('submit', async e => {
   }
 });
 app.addEventListener('click', e => {
+  if(IS_V2){
+    const vv = e.target.closest('[data-v2view]');
+    if(vv){ const k = vv.dataset.v2view; v2MenuOpen = false; if(k === 'settings'){ render(); openSettings(); return; } ui.v2view = k; saveUi(); render(); return; }
+    if(e.target.closest('[data-v2hold]')){ ui.v2holdOpen = !ui.v2holdOpen; saveUi(); render(); return; }
+    const vo = e.target.closest('[data-v2open]'); if(vo){ openEditor(vo.dataset.v2open); return; }
+    const vc = e.target.closest('[data-v2cap]');
+    if(vc){ const k = vc.dataset.v2cap; if(k === 'note'){ openCapture('note'); return; } const was = ui.tab; ui.tab = k === 'task' ? 'tasks' : 'reminders'; openAdd(); ui.tab = was; return; }
+    if(e.target.closest('[data-act="v2menu"]')){ v2MenuOpen = !v2MenuOpen; render(); return; }
+    if(e.target.classList && e.target.classList.contains('v2menu')){ v2MenuOpen = false; render(); return; }
+  }
   if(e.target.closest('[data-stop]')) return;
   const fb = e.target.closest('[data-filter]');
   if(fb){ openMenu = openMenu === fb.dataset.filter ? null : fb.dataset.filter; render(); return; }
