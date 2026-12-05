@@ -88,7 +88,7 @@ def api(route, req):
             d = issue(99 + sum(c[2] == '/issues' for c in calls), body['title'], body['labels'], '2026-12-05T00:00:00Z'); ISSUES.setdefault(repo, []).append(d); return ok(d, 201)
     if rest == '': return ok({'pushed_at': '2026-12-04T12:00:00Z', 'html_url': f'https://github.com/Aerob0y/{repo}', 'private': repo != 'todo'})
     if rest == '/issues': return ok(ISSUES.get(repo, []))
-    if rest == '/issues/comments': return ok([{'body': REPORT, 'created_at': '2026-12-04T14:00:00Z', 'html_url': 'https://github.com/x#c1', 'issue_url': 'https://api.github.com/repos/Aerob0y/todo/issues/12'}, {'body': '### Progress report\n**Status:** partly done', 'created_at': '2026-12-04T13:00:00Z', 'html_url': 'https://github.com/x#c2', 'issue_url': 'https://api.github.com/repos/Aerob0y/todo/issues/15'}, {'body': '### Progress report\n**Status:** done', 'created_at': '2026-12-04T12:00:00Z', 'html_url': 'https://github.com/x#c3', 'issue_url': 'https://api.github.com/repos/Aerob0y/todo/issues/77'}] if repo == 'todo' else [])
+    if rest == '/issues/comments': return ok([{'body': REPORT, 'created_at': '2026-12-04T14:00:00Z', 'html_url': 'https://github.com/x#c1', 'issue_url': 'https://api.github.com/repos/Aerob0y/todo/issues/12'}, {'body': '### Progress report\n**Status:** partly done', 'created_at': '2026-12-04T13:00:00Z', 'html_url': 'https://github.com/x#c2', 'issue_url': 'https://api.github.com/repos/Aerob0y/todo/issues/15'}, {'body': '### Progress report\n**Status:** blocked', 'created_at': '2026-12-03T13:00:00Z', 'html_url': 'https://github.com/x#c1old', 'issue_url': 'https://api.github.com/repos/Aerob0y/todo/issues/15'}, {'body': '### Progress report\n**Status:** done', 'created_at': '2026-12-04T12:00:00Z', 'html_url': 'https://github.com/x#c3', 'issue_url': 'https://api.github.com/repos/Aerob0y/todo/issues/77'}] if repo == 'todo' else [])
     if repo != 'todo': return route.fulfill(status=404, body='{}')
     if rest == '/contents/docs/plans': return ok([{'type': 'file', 'name': 'github-area.md', 'path': 'docs/plans/github-area.md'}])
     if rest == '/contents/': return ok([{'type': 'file', 'name': n, 'path': n} for n in ('README.md', 'STATUS.md', 'AI-WORKFLOW.md')] + [{'type': 'dir', 'name': 'docs', 'path': 'docs'}])
@@ -173,10 +173,12 @@ try:
         pg.screenshot(path=os.path.join(OUT, 'v2-gh-reports.png'))
         # Responses: reports for closed issues hidden, dismiss with x, Done closes issue
         check(pg.locator('.ghrep[href="https://github.com/x#c3"]').count() == 0, 'report for closed issue hidden')
+        check(pg.locator('.ghrep[href="https://github.com/x#c1old"]').count() == 0, 'only latest report per issue')
         if pg.locator('.ghrep[href="https://github.com/x#c2"]').count():
             pg.click('.ghrep[href="https://github.com/x#c2"] [data-ghdismiss]'); pg.wait_for_timeout(300)
             check(pg.locator('.ghrep[href="https://github.com/x#c2"]').count() == 0, 'report dismissed with x')
             check(len(pg.context.pages) == 1, 'dismiss does not open link')
+            check(pg.locator('.ghrep[href="https://github.com/x#c1old"]').count() == 0, 'older report stays hidden after dismissing latest')
         else: check(False, 'report chip for open issue shown in Responses')
         pg.click('[data-ghtab="trays"]'); pg.wait_for_timeout(300); pg.click('[data-ghtray="ai:review"] [data-ghissue="Aerob0y/todo#12"]'); pg.wait_for_timeout(200)
         pg.screenshot(path=os.path.join(OUT, 'v2-gh-card-done.png'))
