@@ -62,6 +62,13 @@ def api(route, req):
             return route.fulfill(status=200, content_type='application/json', body=json.dumps({'content': b64(store['content']), 'sha': store['sha']}))
         body = json.loads(req.post_data); store['content'] = base64.b64decode(body['content']).decode(); store['sha'] = hashlib.sha1(store['content'].encode()).hexdigest()
         return route.fulfill(status=200, content_type='application/json', body=json.dumps({'content': {'sha': store['sha']}}))
+    if path.endswith('/contents/time/hours.json'):
+        mo = lambda a, b: {'total': a + b, 'excluded': 1.5, 'flagged': 2, 'clients': {'Acme': {'hours': a, 'people': {'Ann': a}, 'projects': {'Ann / Model': a}, 'days': {}}, 'Beta': {'hours': b, 'people': {'Bo': b}, 'projects': {'Bo / Review': b}, 'days': {}}}}
+        return route.fulfill(status=200, content_type='application/json', body=json.dumps({'content': b64(json.dumps({'generated': '2026-12-05 10:00', 'months': {'2026-10': mo(80, 12), '2026-11': mo(70, 20.5)}}))}))
+    if path.endswith('/contents/time/invoices.json'):
+        inv = {'invoices': [{'number': '000001', 'client': 'Acme', 'period': '2026-09', 'issued': '2026-10-01', 'net': 1000.0, 'status': 'sent', 'lines': ['Sep 10h']},
+                            {'number': '', 'client': 'Beta', 'period': '2026-11', 'net': 3075.0, 'status': 'draft', 'lines': ['November 20.5h @ $150'], 'notes': 'Check hours'}]}
+        return route.fulfill(status=200, content_type='application/json', body=json.dumps({'content': b64(json.dumps(inv))}))
     m = re.match(r'/repos/Aerob0y/([^/]+)(/.*)?$', path)
     if not m: return route.fulfill(status=404, body='{}')
     repo, rest = m.group(1), m.group(2) or ''
@@ -150,6 +157,12 @@ try:
         pg.click('[data-ghtab="reports"]'); pg.wait_for_timeout(300)
         check(pg.locator('.ghreport.need:has-text("Smoke test for v2") .ghbadge.done').count() == 1, 'report feed entry with badge and needs flag')
         pg.screenshot(path=os.path.join(OUT, 'v2-gh-reports.png'))
+        # Time Tracker
+        check(pg.locator('.ttside .ttrow').count() == 2, 'time side panel bars')
+        pg.click('.v2nav[data-v2view="time"]'); pg.wait_for_timeout(500)
+        check(pg.locator('.tttable tr.tot td.num.on:has-text("90.5h")').count() == 1, 'time table total for November')
+        check(pg.locator('.ttinv.draft:has-text("November 20.5h")').count() == 1, 'draft invoice shown')
+        pg.screenshot(path=os.path.join(OUT, 'v2-time.png'), full_page=True)
         # Phone
         ph = b.new_context(viewport={'width': 390, 'height': 844}, timezone_id='UTC', is_mobile=True, has_touch=True); ph.route('https://api.github.com/**', api); ph.add_init_script(INIT)
         pp = ph.new_page(); pp.on('pageerror', lambda e: errs.append('phone: ' + str(e)))
