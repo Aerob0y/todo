@@ -637,6 +637,7 @@ body.v2body.pixel .v2menuitem .pxi{width:20px;height:20px}
 .ghacts{display:flex;gap:6px;flex-wrap:wrap;margin-top:14px}
 .ghmodal label{display:block;margin:8px 0 2px;font-size:13px}
 .ghmodal input,.ghmodal select,.ghmodal textarea{display:block;width:100%;margin-top:3px}
+.ghrep{position:relative}.ghx{position:absolute;top:1px;right:4px;padding:0 4px;line-height:1.2;color:var(--muted);cursor:pointer;font-size:14px}.ghx:hover{color:var(--text,inherit)}
 .ghopts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.ghopts label[hidden]{display:none}
 .ghmodal label.ghcheck{display:flex;align-items:center;gap:6px}.ghmodal .ghcheck input{display:inline;width:auto;margin:0}
 @media (max-width:1000px){.ghtrays{grid-template-columns:1fr 1fr}.ghprojgrid{grid-template-columns:1fr}}
@@ -1956,6 +1957,7 @@ const GH_MODELS = [['model:gpt-6.2-sol','Sol'],['model:gpt-6.2-astra','Astra'],[
 const GH_TRAYS = [['ai:inbox','Inbox'],['ai:current','Current'],['ai:backlog','Backlog'],['ai:doing','Doing'],['ai:review','Review']];
 const GH_TABS = [['projects','Projects'],['trays','Trays'],['reports','Reports']];
 let gh = LS.get('gh', {at:0, repos:{}});
+const ghDismissed = new Set(LS.get('ghDismissed', []));
 let ghBusy = false, ghErr = '', ghTimer = null;
 const ghDocs = {}, ghImgs = {}, ghLists = {};
 function ghProjects(){
@@ -2096,6 +2098,12 @@ async function ghSetLabels(key, labels, what){
   catch(err){ f.i.labels = before; LS.set('gh', gh); setStatus('GitHub refused: ' + (err.status === 403 || err.status === 404 ? 'the token needs Issues: read and write on ' + f.repo : err.message), true); render(); }
 }
 const ghMove = (key, tray) => { const f = ghFind(key); if(f && ghTray(f.i) !== tray) ghSetLabels(key, f.i.labels.filter(l => !l.startsWith('ai:')).concat(tray), 'Moved #' + f.i.n + ' to ' + tray.slice(3)); };
+async function ghDone(key){
+  const f = ghFind(key); if(!f) return;
+  await ghApi(ghBase(f.repo) + '/issues/' + f.i.n, {method:'PATCH', body:JSON.stringify({state:'closed', state_reason:'completed'})});
+  const o = gh.repos[f.repo]; o.issues = o.issues.filter(x => x.n !== f.i.n); LS.set('gh', gh);
+  setStatus('Closed #' + f.i.n + ' as done'); render();
+}
 const ghModel = (key, m) => { const f = ghFind(key); if(!f) return; const on = f.i.labels.includes(m); return ghSetLabels(key, f.i.labels.filter(l => !l.startsWith('model:')).concat(on ? [] : [m]), on ? 'Model cleared' : 'Model set to ' + GH_MODELS.find(x => x[0] === m)[1]); };
 const ghPriority = key => { const f = ghFind(key); if(f) ghSetLabels(key, f.i.labels.includes('priority:high') ? f.i.labels.filter(l => l !== 'priority:high') : f.i.labels.concat('priority:high'), 'Priority changed'); };
 async function ghCodex(key){
@@ -2124,7 +2132,7 @@ function openGhIssue(key){
       <div class="ghlabels">${i.labels.map(l => `<span class="ghlabel">${esc(l)}</span>`).join('')}</div>
       <h3>Move to</h3><div class="seg">${GH_TRAYS.map(([k, l]) => `<button data-ghmove="${k}" class="${t === k ? 'on' : ''}">${l}</button>`).join('')}</div>
       <h3>Model</h3><div class="seg">${GH_MODELS.map(([k, l]) => `<button data-ghmodel="${k}" class="${i.labels.includes(k) ? 'on' : ''}">${l}</button>`).join('')}</div>
-      <div class="ghacts"><button class="btn" data-ghact="codex">Send to Codex</button><button class="btn" data-ghact="prio">${i.labels.includes('priority:high') ? 'Clear high priority' : 'Mark high priority'}</button><a class="btn" href="${esc(i.url)}" target="_blank" rel="noopener noreferrer">Open on GitHub</a><button class="btn" data-ghact="close">Close</button></div></div>`;
+      <div class="ghacts"><button class="btn" data-ghact="codex">Send to Codex</button><button class="btn" data-ghact="prio">${i.labels.includes('priority:high') ? 'Clear high priority' : 'Mark high priority'}</button><a class="btn" href="${esc(i.url)}" target="_blank" rel="noopener noreferrer">Open on GitHub</a><button class="btn primary" data-ghact="done">Done</button><button class="btn" data-ghact="close">Close</button></div><p class="ghmsg"></p></div>`;
   };
   draw();
   ov.addEventListener('click', async e => {
@@ -2134,6 +2142,7 @@ function openGhIssue(key){
     const a = e.target.closest('[data-ghact]'); if(!a) return;
     if(a.dataset.ghact === 'codex'){ await ghCodex(key); draw(); }
     if(a.dataset.ghact === 'prio'){ await ghPriority(key); draw(); }
+    if(a.dataset.ghact === 'done'){ a.disabled = true; try{ await ghDone(key); ov.remove(); }catch(err){ a.disabled = false; ov.querySelector('.ghmsg').textContent = err.status === 403 || err.status === 404 ? 'GitHub refused. The token needs Issues: read and write on ' + f.repo + '.' : 'Could not close it: ' + err.message; } }
   });
   document.body.appendChild(ov);
 }
@@ -2176,7 +2185,7 @@ function ghPanelCols(H){
   const local = s => H.aiq.filter(i => (i.aiStatus || 'ready') === s).map(i => `<button class="v2chip" data-v2open="${esc(i.id)}" title="${esc(i.title)}"><span class="ghmeta">on my list</span><span class="ghtitle">${esc(i.title)}</span></button>`).join('');
   const plans = ghProjects().flatMap(p => ((gh.repos[p.repo] || {}).plans || []).map(f => `<button class="v2chip ghchip" data-ghdoc="${esc(p.repo + '|' + f.path)}" style="--pc:${esc(p.colour)}"><span class="ghmeta">${esc(p.name)}</span><span class="ghtitle">${esc(f.name.replace(/[-_]/g, ' '))}</span></button>`)).join('');
   const iss = trays => trays.flatMap(t => ghIssues(t)).map(i => ghChip(i)).join('');
-  const shown = new Set(ghIssues('ai:review').map(i => ghKey(i.repo, i.n))), reps = ghReports().filter(r => !shown.has(ghKey(r.repo, r.n))).slice(0, 6).map(r => `<a class="v2chip ghchip ghrep" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer" style="--pc:${esc(ghProject(r.repo).colour)}"><span class="ghmeta"><span class="ghbadge ${ghReportInfo(r.body).status}"></span>${esc(ghProject(r.repo).name)} #${r.n} · ${ghAgo(r.at)}</span><span class="ghtitle">${esc((ghFind(ghKey(r.repo, r.n)) || {i:{title:'Progress report'}}).i.title)}</span></a>`).join('');
+  const shown = new Set(ghIssues('ai:review').map(i => ghKey(i.repo, i.n))), reps = ghReports().filter(r => !shown.has(ghKey(r.repo, r.n)) && ghFind(ghKey(r.repo, r.n)) && !ghDismissed.has(r.url)).slice(0, 6).map(r => `<a class="v2chip ghchip ghrep" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer" style="--pc:${esc(ghProject(r.repo).colour)}"><span class="ghx" role="button" data-ghdismiss="${esc(r.url)}" title="Dismiss">×</span><span class="ghmeta"><span class="ghbadge ${ghReportInfo(r.body).status}"></span>${esc(ghProject(r.repo).name)} #${r.n} · ${ghAgo(r.at)}</span><span class="ghtitle">${esc((ghFind(ghKey(r.repo, r.n)) || {i:{title:'Progress report'}}).i.title)}</span></a>`).join('');
   const none = !conn.token ? '' : !gh.at ? `<p class="ghnote">${ghBusy ? 'Loading from GitHub…' : 'Not loaded yet.'}</p>` : '';
   return `${none}<div class="v2gh"><div><h3>Plans</h3>${plans}</div><div><h3>Backlog</h3>${iss(['ai:inbox', 'ai:backlog'])}${local('ready')}</div><div><h3>Current Tasks</h3>${iss(['ai:current', 'ai:doing'])}${local('doing')}</div><div><h3>Responses</h3>${iss(['ai:review'])}${reps}${local('review')}</div></div>`;
 }
@@ -2213,6 +2222,7 @@ function ghProjectPage(repo){
 }
 function ghClick(e){
   const t = e.target;
+  const dm = t.closest('[data-ghdismiss]'); if(dm){ e.preventDefault(); e.stopPropagation(); ghDismissed.add(dm.dataset.ghdismiss); LS.set('ghDismissed', [...ghDismissed].slice(-300)); render(); return true; }
   const iss = t.closest('[data-ghissue]'); if(iss){ openGhIssue(iss.dataset.ghissue); return true; }
   const rp = t.closest('[data-ghrepo]'); if(rp){ ui.ghRepo = rp.dataset.ghrepo; ui.ghDoc = 'STATUS.md'; ui.v2view = 'github'; saveUi(); render(); return true; }
   const dc = t.closest('[data-ghdoc]'); if(dc){ const [r, path] = dc.dataset.ghdoc.split('|'); ui.ghRepo = r; ui.ghDoc = path; ui.v2view = 'github'; saveUi(); render(); return true; }

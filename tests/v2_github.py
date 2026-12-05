@@ -74,7 +74,7 @@ def api(route, req):
     repo, rest = m.group(1), m.group(2) or ''
     ok = lambda d, s=200: route.fulfill(status=s, content_type='application/json', body=json.dumps(d))
     if repo == 'Pricing': return route.fulfill(status=404, body='{}')
-    if req.method in ('PUT', 'POST'):
+    if req.method in ('PUT', 'POST', 'PATCH'):
         body = json.loads(req.post_data or '{}'); calls.append((req.method, repo, rest, body))
         n = re.search(r'/issues/(\d+)', rest)
         if rest.endswith('/labels'):
@@ -82,11 +82,13 @@ def api(route, req):
                 if i['number'] == int(n.group(1)): i['labels'] = [{'name': l} for l in body['labels']]
             return ok([{'name': l} for l in body['labels']])
         if rest.endswith('/comments'): return ok({'id': 1}, 201)
+        if req.method == 'PATCH' and n:
+            ISSUES[repo] = [i for i in ISSUES.get(repo, []) if i['number'] != int(n.group(1))]; return ok({'number': int(n.group(1)), 'state': 'closed'})
         if rest == '/issues':
             d = issue(99 + sum(c[2] == '/issues' for c in calls), body['title'], body['labels'], '2026-12-05T00:00:00Z'); ISSUES.setdefault(repo, []).append(d); return ok(d, 201)
     if rest == '': return ok({'pushed_at': '2026-12-04T12:00:00Z', 'html_url': f'https://github.com/Aerob0y/{repo}', 'private': repo != 'todo'})
     if rest == '/issues': return ok(ISSUES.get(repo, []))
-    if rest == '/issues/comments': return ok([{'body': REPORT, 'created_at': '2026-12-04T14:00:00Z', 'html_url': 'https://github.com/x#c1', 'issue_url': 'https://api.github.com/repos/Aerob0y/todo/issues/12'}] if repo == 'todo' else [])
+    if rest == '/issues/comments': return ok([{'body': REPORT, 'created_at': '2026-12-04T14:00:00Z', 'html_url': 'https://github.com/x#c1', 'issue_url': 'https://api.github.com/repos/Aerob0y/todo/issues/12'}, {'body': '### Progress report\n**Status:** partly done', 'created_at': '2026-12-04T13:00:00Z', 'html_url': 'https://github.com/x#c2', 'issue_url': 'https://api.github.com/repos/Aerob0y/todo/issues/15'}, {'body': '### Progress report\n**Status:** done', 'created_at': '2026-12-04T12:00:00Z', 'html_url': 'https://github.com/x#c3', 'issue_url': 'https://api.github.com/repos/Aerob0y/todo/issues/77'}] if repo == 'todo' else [])
     if repo != 'todo': return route.fulfill(status=404, body='{}')
     if rest == '/contents/docs/plans': return ok([{'type': 'file', 'name': 'github-area.md', 'path': 'docs/plans/github-area.md'}])
     if rest == '/contents/': return ok([{'type': 'file', 'name': n, 'path': n} for n in ('README.md', 'STATUS.md', 'AI-WORKFLOW.md')] + [{'type': 'dir', 'name': 'docs', 'path': 'docs'}])
@@ -117,7 +119,7 @@ try:
         check(pg.locator('.v2gh [data-ghdoc="Aerob0y/todo|docs/plans/github-area.md"]').count() == 1, 'plan in right column')
         check(pg.locator('.v2gh > div:nth-child(2) .ghchip').count() == 3, 'backlog column holds inbox + backlog')
         check(pg.locator('.v2gh > div:nth-child(3) .ghchip:has-text("Rework charts")').count() == 1, 'doing in Current column')
-        check(pg.locator('.v2gh > div:nth-child(4) .ghchip').count() == 1, 'review issue in Responses (its report not repeated)')
+        check(pg.locator('.v2gh > div:nth-child(4) .ghchip:not(.ghrep)').count() == 1 and pg.locator('.v2gh > div:nth-child(4) .ghrep').count() == 1, 'review issue in Responses (its report not repeated, closed issue report hidden)')
         check(pg.locator('.ghchip:has-text("Not an AI issue")').count() == 0, 'non-AI issues hidden')
         pg.screenshot(path=os.path.join(OUT, 'v2-gh-projects.png'))
         # Project page with STATUS and image
@@ -169,6 +171,18 @@ try:
         pg.click('[data-ghtab="reports"]'); pg.wait_for_timeout(300)
         check(pg.locator('.ghreport.need:has-text("Smoke test for v2") .ghbadge.done').count() == 1, 'report feed entry with badge and needs flag')
         pg.screenshot(path=os.path.join(OUT, 'v2-gh-reports.png'))
+        # Responses: reports for closed issues hidden, dismiss with x, Done closes issue
+        check(pg.locator('.ghrep[href="https://github.com/x#c3"]').count() == 0, 'report for closed issue hidden')
+        if pg.locator('.ghrep[href="https://github.com/x#c2"]').count():
+            pg.click('.ghrep[href="https://github.com/x#c2"] [data-ghdismiss]'); pg.wait_for_timeout(300)
+            check(pg.locator('.ghrep[href="https://github.com/x#c2"]').count() == 0, 'report dismissed with x')
+            check(len(pg.context.pages) == 1, 'dismiss does not open link')
+        else: check(False, 'report chip for open issue shown in Responses')
+        pg.click('[data-ghtab="trays"]'); pg.wait_for_timeout(300); pg.click('[data-ghtray="ai:review"] [data-ghissue="Aerob0y/todo#12"]'); pg.wait_for_timeout(200)
+        pg.screenshot(path=os.path.join(OUT, 'v2-gh-card-done.png'))
+        pg.click('.ghmodal [data-ghact="done"]'); pg.wait_for_timeout(400)
+        check(any(c[0] == 'PATCH' and c[2] == '/issues/12' and c[3].get('state') == 'closed' for c in calls), 'Done closes issue')
+        check(pg.locator('[data-ghissue="Aerob0y/todo#12"]').count() == 0, 'closed issue leaves Responses')
         # Time Tracker
         check(pg.locator('.ttside .ttrow').count() == 2, 'time side panel bars')
         pg.click('.v2nav[data-v2view="time"]'); pg.wait_for_timeout(500)
