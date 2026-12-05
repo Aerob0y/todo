@@ -2004,10 +2004,7 @@ const ghModel = (key, m) => { const f = ghFind(key); if(!f) return; const on = f
 const ghPriority = key => { const f = ghFind(key); if(f) ghSetLabels(key, f.i.labels.includes('priority:high') ? f.i.labels.filter(l => l !== 'priority:high') : f.i.labels.concat('priority:high'), 'Priority changed'); };
 async function ghCodex(key){
   const f = ghFind(key); if(!f) return;
-  try{
-    await ghApi(ghBase(f.repo) + '/issues/' + f.i.n + '/comments', {method:'POST', body:JSON.stringify({body:'@codex please work on this issue, following AI-WORKFLOW.md'})});
-    await ghSetLabels(key, f.i.labels.filter(l => !l.startsWith('ai:') && l !== 'agent:claude').concat('ai:doing', ...(f.i.labels.includes('agent:codex') ? [] : ['agent:codex'])), 'Sent #' + f.i.n + ' to Codex');
-  }catch(err){ setStatus('Could not comment: ' + (err.status === 403 || err.status === 404 ? 'the token needs Issues: read and write on ' + f.repo : err.message), true); }
+  await ghSetLabels(key, f.i.labels.filter(l => !l.startsWith('ai:') && l !== 'agent:claude').concat('ai:current', 'agent:codex'), 'Queued #' + f.i.n + ' for Codex');
 }
 async function ghPull(n){
   const list = ghIssues('ai:backlog').slice(0, n);
@@ -2039,7 +2036,7 @@ function openGhIssue(key){
     const mv = e.target.closest('[data-ghmove]'); if(mv){ await ghMove(key, mv.dataset.ghmove); draw(); return; }
     const md = e.target.closest('[data-ghmodel]'); if(md){ await ghModel(key, md.dataset.ghmodel); draw(); return; }
     const a = e.target.closest('[data-ghact]'); if(!a) return;
-    if(a.dataset.ghact === 'codex'){ if(confirm('Post "@codex please work on this issue" on #' + f.i.n + '?')){ await ghCodex(key); draw(); } }
+    if(a.dataset.ghact === 'codex'){ await ghCodex(key); draw(); }
     if(a.dataset.ghact === 'prio'){ await ghPriority(key); draw(); }
   });
   document.body.appendChild(ov);

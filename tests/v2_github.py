@@ -141,8 +141,8 @@ try:
         # Send to Codex
         pg.click('[data-ghtray="ai:current"] [data-ghissue="Aerob0y/todo#9"]'); pg.wait_for_timeout(200)
         pg.click('.ghmodal [data-ghact="codex"]'); pg.wait_for_timeout(500)
-        check(any(c[2] == '/issues/9/comments' and c[3]['body'].startswith('@codex please work on this issue') for c in calls), 'Send to Codex posts comment')
-        check(any(c[2] == '/issues/9/labels' and 'ai:doing' in c[3]['labels'] and 'agent:codex' in c[3]['labels'] for c in calls), 'Send to Codex moves to Doing')
+        check(not any(c[2].endswith('/comments') for c in calls), 'Send to Codex posts no comment')
+        check(any(c[2] == '/issues/9/labels' and 'ai:current' in c[3]['labels'] and 'agent:codex' in c[3]['labels'] for c in calls), 'Send to Codex queues in Current for Codex')
         pg.click('.ghmodal [data-ghact="prio"]'); pg.wait_for_timeout(300)
         check(any(c[2] == '/issues/9/labels' and 'priority:high' in c[3]['labels'] for c in calls), 'priority toggle')
         pg.click('.ghmodal [data-ghact="close"]')
