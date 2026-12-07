@@ -53,6 +53,28 @@ ISSUES = {
     'Altitude': [issue(252, 'Rework charts to the style guide', ['ai:doing', 'agent:codex'], '2026-11-01T00:00:00Z')],
 }
 REPORT = "### Progress report\n**Status:** done\n**What I did:** Added the v2 smoke test.\n**Result:** PR #13\n**Next:** screenshots\n**Needs Michael:** review the PR"
+# Hours check fixture (fake clients): Acme is billed 4h a weekday, Beta has a 15h weekly cap
+def _hours():
+    import datetime as dt
+    mo = lambda a, b: {'total': a + b, 'excluded': 1.5, 'flagged': 2, 'clients': {'Acme': {'hours': a, 'people': {'Ann': a}, 'projects': {'Ann / Model': a}, 'days': {}}, 'Beta': {'hours': b, 'people': {'Bo': b}, 'projects': {'Bo / Review': b}, 'days': {}}}}
+    nov = mo(70, 20.5); acme = nov['clients']['Acme']; beta = nov['clients']['Beta']
+    for k in range(1, 31):
+        d = dt.date(2026, 11, k)
+        if d.weekday() > 4 or k in (16, 18, 19): continue
+        h = 2 if k == 17 else 4
+        acme['days'][str(d)] = h
+    acme['split'] = {d: [h - 1.5, 1.5] if h == 4 else [0, h] for d, h in acme['days'].items()}
+    beta['days'] = {'2026-11-02': 8, '2026-11-03': 8, '2026-11-04': 4.5}
+    beta['split'] = {'2026-11-02': [8, 0], '2026-11-03': [2, 6], '2026-11-04': [4.5, 0]}
+    nov['excludedDays'] = {'Acme': {'2026-11-17': 3}}
+    return {'generated': '2026-12-05 10:00', 'months': {'2026-10': mo(80, 12), '2026-11': nov},
+            'rules': {'Acme': {'dailyTarget': 4}, 'Beta': {'weeklyCap': 15}, 'repos': {'model-repo': 'Acme'}},
+            'blocks': [{'date': '2026-11-17', 'start': '09:00', 'end': '11:00', 'client': 'Acme', 'person': 'Ann', 'project': 'Model', 'hours': 2, 'confirmed': 0, 'how': 'auto 2', 'billable': True, 'issue': ''},
+                       {'date': '2026-11-17', 'start': '02:00', 'end': '05:00', 'client': 'Acme', 'person': 'Ann', 'project': 'Model', 'hours': 3, 'confirmed': 0, 'how': 'auto 3', 'billable': False, 'issue': 'Unconfirmed 2am-7am'}],
+            'evidence': {'2026-11-18': {'pc': [['08:30', 'Sign in'], ['17:10', 'Sleep']], 'git': [['10:15', 'model-repo', 'Tune the model']]}},
+            'days': [{'date': f'2026-12-0{k}', 'work': 6, 'clicked': 2, 'kept': 1, 'auto': 2.5, 'gap': 0.5, 'overnight': 0, 'idleDaytime': 0, 'first': '09:00', 'last': '17:00', 'switches': 2} for k in range(1, 6)],
+            'lastEntry': '2026-12-05 09:00'}
+HOURS = _hours()
 calls = []
 
 def api(route, req):
@@ -62,6 +84,8 @@ def api(route, req):
             return route.fulfill(status=200, content_type='application/json', body=json.dumps({'content': b64(store['content']), 'sha': store['sha']}))
         body = json.loads(req.post_data); store['content'] = base64.b64decode(body['content']).decode(); store['sha'] = hashlib.sha1(store['content'].encode()).hexdigest()
         return route.fulfill(status=200, content_type='application/json', body=json.dumps({'content': {'sha': store['sha']}}))
+    if path.endswith('/contents/time/hours.json') and HOURS:
+        return route.fulfill(status=200, content_type='application/json', body=json.dumps({'content': b64(json.dumps(HOURS))}))
     if path.endswith('/contents/time/hours.json'):
         mo = lambda a, b: {'total': a + b, 'excluded': 1.5, 'flagged': 2, 'clients': {'Acme': {'hours': a, 'people': {'Ann': a}, 'projects': {'Ann / Model': a}, 'days': {}}, 'Beta': {'hours': b, 'people': {'Bo': b}, 'projects': {'Bo / Review': b}, 'days': {}}}}
         return route.fulfill(status=200, content_type='application/json', body=json.dumps({'content': b64(json.dumps({'generated': '2026-12-05 10:00', 'months': {'2026-10': mo(80, 12), '2026-11': mo(70, 20.5)}}))}))
@@ -204,12 +228,12 @@ try:
         # Time Tracker
         pg.click('.v2nav[data-v2view="home"]'); pg.wait_for_timeout(400)
         check(pg.locator('.ttside .ttrow').count() == 2, 'time side panel bars')
+        check(pg.locator('.ttside .ttdue.late:has-text("2 overdue")').count() == 1, 'home side panel counts overdue (incl. sent past due)')
         pg.click('.v2nav[data-v2view="time"]'); pg.wait_for_timeout(500)
         check(pg.locator('.tttable tr.tot td.num.on:has-text("90.5h")').count() == 1, 'time table total for November')
         check(pg.locator('.ttinv.draft:has-text("November 20.5h")').count() == 1, 'draft invoice shown')
         check(pg.locator('.ttinvtabs .ghtab.on[data-ttinv="draft"]').count() == 1, 'invoices open on Draft')
         check(pg.locator('.ttinvs .ttinv').count() == 2 and pg.locator('.ttinvs .ttinv').first.inner_text().startswith('Beta · Nov'), 'drafts only, newest first')
-        check(pg.locator('.ttside .ttdue.late:has-text("2 overdue")').count() == 1, 'side panel counts overdue (incl. sent past due)')
         pg.click('[data-ttinv="overdue"]'); pg.wait_for_timeout(200)
         ov = pg.locator('.ttinvs .ttinv').all_inner_texts()
         check(len(ov) == 2 and '#000004' in ov[0] and '#000003' in ov[1] and '$1,150.00 owing' in ov[1], 'overdue tab, newest first: ' + repr(ov))
@@ -220,6 +244,23 @@ try:
         check(pg.locator('.ttinvs .ttinv').count() == 6, 'all tab shows everything')
         pg.click('[data-ttinv="draft"]'); pg.wait_for_timeout(200)
         pg.screenshot(path=os.path.join(OUT, 'v2-time.png'), full_page=True)
+        # Hours check: Acme against 4h a weekday, then Beta's weekly cap and a day's blocks
+        chk = pg.locator('.ttsum').inner_text()
+        check('21 weekdays × 4h = 84h' in chk and '14h short' in chk and '3 weekdays with nothing logged' in chk and '1 under 4h' in chk, 'Acme target summary: ' + chk)
+        check('1 of the short weekdays show PC or git activity (18)' in chk, 'short day with evidence: ' + chk)
+        check('42.5h confirmed' in chk and '27.5h auto-filled' in chk, 'confirmed vs auto split: ' + chk)
+        check(pg.locator('.ttd.none').count() == 3 and pg.locator('.ttd.short').count() == 1 and pg.locator('.ttd.ok').count() == 17, 'day cells coloured by target')
+        check(pg.locator('[data-ttday="2026-11-18"] .ev.mine').count() == 1, 'client repo commit marked')
+        pg.click('[data-ttday="2026-11-17"]'); pg.wait_for_timeout(200)
+        check(pg.locator('.ttblk').count() == 2 and pg.locator('.ttblk.drop').count() == 1 and pg.locator('.ttblk.isauto').count() == 2, 'day blocks shown')
+        pg.click('[data-ttday="2026-11-18"]'); pg.wait_for_timeout(200)
+        check(pg.locator('.ttev:has-text("08:30 Sign in"):has-text("Tune the model")').count() == 1, 'day evidence shown')
+        pg.click('[data-ttclient="Beta"]'); pg.wait_for_timeout(200)
+        check('1 week over the 15h cap' in pg.locator('.ttsum').inner_text() and pg.locator('.ttwk.over:has-text("20.5h")').count() == 1, 'Beta weekly cap')
+        check(pg.locator('.ttchk .ghtab').count() == 2, 'only client tabs')
+        check(pg.locator('.ttlog > div').count() == 5 and 'Last entry 1h ago' in pg.locator('.ttlast').inner_text(), 'logging strip')
+        pg.locator('.ttchk').screenshot(path=os.path.join(OUT, 'v2-hours-check.png'))
+        pg.click('[data-ttclient="Acme"]'); pg.wait_for_timeout(200)
         pg.click('.v2nav[data-v2view="tasks"]'); pg.wait_for_timeout(400)
         check(pg.locator('.v2full .v2main .area').count() == 1 and pg.locator('.v2full .v2top .v2add').count() == 1, 'full-width Tasks keeps filters and Add')
         pg.screenshot(path=os.path.join(OUT, 'v2-tasks-full.png'))
