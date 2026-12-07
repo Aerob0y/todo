@@ -66,7 +66,11 @@ def api(route, req):
         mo = lambda a, b: {'total': a + b, 'excluded': 1.5, 'flagged': 2, 'clients': {'Acme': {'hours': a, 'people': {'Ann': a}, 'projects': {'Ann / Model': a}, 'days': {}}, 'Beta': {'hours': b, 'people': {'Bo': b}, 'projects': {'Bo / Review': b}, 'days': {}}}}
         return route.fulfill(status=200, content_type='application/json', body=json.dumps({'content': b64(json.dumps({'generated': '2026-12-05 10:00', 'months': {'2026-10': mo(80, 12), '2026-11': mo(70, 20.5)}}))}))
     if path.endswith('/contents/time/invoices.json'):
-        inv = {'invoices': [{'number': '000001', 'client': 'Acme', 'period': '2026-09', 'issued': '2026-10-01', 'net': 1000.0, 'status': 'sent', 'lines': ['Sep 10h']},
+        inv = {'invoices': [{'number': '000001', 'client': 'Acme', 'period': '2026-08', 'issued': '2026-09-01', 'due': '2026-09-20', 'net': 900.0, 'status': 'paid', 'lines': ['Aug 9h']},
+                            {'number': '000002', 'client': 'Beta', 'period': '2026-09', 'issued': '2026-10-01', 'due': '2026-10-20', 'net': 1200.0, 'status': 'paid', 'lines': ['Sep 12h']},
+                            {'number': '000003', 'client': 'Acme', 'period': '2026-09', 'issued': '2026-10-01', 'due': '2026-11-01', 'net': 1000.0, 'status': 'overdue', 'amountDue': 1150.0, 'lines': ['Sep 10h']},
+                            {'number': '000004', 'client': 'Acme', 'period': '2026-10', 'issued': '2026-11-02', 'due': '2026-11-20', 'net': 800.0, 'status': 'sent', 'lines': ['Oct 8h']},
+                            {'number': '', 'client': 'Acme', 'period': '2026-10', 'net': 500.0, 'status': 'check hours', 'lines': ['October 5h']},
                             {'number': '', 'client': 'Beta', 'period': '2026-11', 'net': 3075.0, 'status': 'draft', 'lines': ['November 20.5h @ $150'], 'notes': 'Check hours'}]}
         return route.fulfill(status=200, content_type='application/json', body=json.dumps({'content': b64(json.dumps(inv))}))
     m = re.match(r'/repos/Aerob0y/([^/]+)(/.*)?$', path)
@@ -190,6 +194,18 @@ try:
         pg.click('.v2nav[data-v2view="time"]'); pg.wait_for_timeout(500)
         check(pg.locator('.tttable tr.tot td.num.on:has-text("90.5h")').count() == 1, 'time table total for November')
         check(pg.locator('.ttinv.draft:has-text("November 20.5h")').count() == 1, 'draft invoice shown')
+        check(pg.locator('.ttinvtabs .ghtab.on[data-ttinv="draft"]').count() == 1, 'invoices open on Draft')
+        check(pg.locator('.ttinvs .ttinv').count() == 2 and pg.locator('.ttinvs .ttinv').first.inner_text().startswith('Beta · Nov'), 'drafts only, newest first')
+        check(pg.locator('.ttside .ttdue.late:has-text("2 overdue")').count() == 1, 'side panel counts overdue (incl. sent past due)')
+        pg.click('[data-ttinv="overdue"]'); pg.wait_for_timeout(200)
+        ov = pg.locator('.ttinvs .ttinv').all_inner_texts()
+        check(len(ov) == 2 and '#000004' in ov[0] and '#000003' in ov[1] and '$1,150.00 owing' in ov[1], 'overdue tab, newest first: ' + repr(ov))
+        pg.click('[data-ttinv="paid"]'); pg.wait_for_timeout(200)
+        pd = pg.locator('.ttinvs .ttinv').all_inner_texts()
+        check(len(pd) == 2 and '#000002' in pd[0] and '#000001' in pd[1], 'paid tab, newest first')
+        pg.click('[data-ttinv="all"]'); pg.wait_for_timeout(200)
+        check(pg.locator('.ttinvs .ttinv').count() == 6, 'all tab shows everything')
+        pg.click('[data-ttinv="draft"]'); pg.wait_for_timeout(200)
         pg.screenshot(path=os.path.join(OUT, 'v2-time.png'), full_page=True)
         # Phone
         ph = b.new_context(viewport={'width': 390, 'height': 844}, timezone_id='UTC', is_mobile=True, has_touch=True); ph.route('https://api.github.com/**', api); ph.add_init_script(INIT)
