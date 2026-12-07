@@ -494,6 +494,9 @@ body.pixel .v2add{font-family:'Press Start 2P',monospace;font-size:11px}
 .v2main{flex:1;min-height:0;display:flex;min-width:0}
 .v2main > .area{flex:1;min-width:0}
 .v2main .area .expand,.v2main .area .nhide{display:none}
+.v2full{display:flex;flex-direction:column}
+.v2full > .v2navs{grid-template-columns:repeat(7,minmax(0,1fr));flex:none;padding:6px 10px 0}
+.v2full > .v2left{flex:1;padding-bottom:8px}
 .v2aquarium{display:grid;grid-template-columns:1fr 1fr;gap:6px;height:170px;flex:none;padding:6px 6px 0;background:#2a2142;border:3px solid #0b0c14;border-bottom:0;cursor:pointer}
 .v2tank{width:100%;height:100%;display:block}
 .v2right{background:#141518;border-left:3px solid #0b0c14;overflow:auto;min-height:0;color:#fff;font-family:Arial,Helvetica,sans-serif}
@@ -683,6 +686,9 @@ a.btn{color:var(--ink);text-decoration:none}
 .ttcards,.ttinvs{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
 .ttcard,.ttinv{background:#0e0f12;border:1px solid #4a4d57;border-left:5px solid var(--pc);padding:8px 10px;font:14px Arial,Helvetica,sans-serif;color:#eef0f6}
 .ttinv.draft{box-shadow:inset 0 0 0 1px #f2a23a}
+.ttinv.overdue{box-shadow:inset 0 0 0 1px #c7332b}.ttdue.late{color:#f07a6e;margin-top:2px}
+.ttinvtabs{flex-wrap:wrap;gap:6px;margin-bottom:10px}.ttinvtabs .ttn{opacity:.7;font-size:12px}
+.ghbadge.ttdraft{background:#f2a23a;color:#0b0c14}.ghbadge.ttoverdue{background:#c7332b}.ghbadge.ttpaid{background:#3dba6d;color:#0b0c14}.ghbadge.ttsent{background:#2f8fd8}
 .ttcardh{display:flex;justify-content:space-between;margin-bottom:4px}
 .ttline{display:flex;justify-content:space-between;font-size:13px;color:#c3c9d9}
 .ttpre{white-space:pre-wrap;background:#181b2c;padding:6px;font:13px/1.4 Arial,Helvetica,sans-serif;margin:6px 0}
@@ -1594,6 +1600,7 @@ function applyLayoutMode(){
 let lastNarrow = isNarrow();
 window.addEventListener('resize', () => { const n = isNarrow(); if(n !== lastNarrow && data && ui.tab === 'home') render(); lastNarrow = n; });
 const PXI = {
+  home:['....#....','...###...','..#####..','.#######.','#########','.##...##.','.##.#.##.','.##.#.##.','.#######.'],
   lists:['#########','#..#.#..#','#..#.#..#','#..#.#..#','#..#.#..#','#########'],
   email:['#########', '#.......#', '##.....##', '#.#...#.#', '#..#.#..#', '#...#...#', '#.......#', '#########'],
   call:['.##......', '###......', '###......', '.##......', '..##.....', '...##.###', '....#####', '.....###.'],
@@ -1810,7 +1817,7 @@ const APP_ROOT = location.pathname.replace(/v[12]\/?$/, '').replace(/index\.html
 const V1_URL = APP_ROOT + 'v1/';
 let lastAM = null, lastHome = null, v2MenuOpen = false;
 const V2_VIEWS = [['notes','Notes'],['tasks','Tasks'],['reminders','Reminders'],['github','Github'],['time','Time Tracker'],['settings','Settings']];
-const V2_LOOK = {notes:['notes','#0891b2'], tasks:['tasks','#1f6f5c'], reminders:['reminders','#2563a8'], github:['github','#475569'], time:['clock','#a16207'], settings:['gear','#64748b'],
+const V2_LOOK = {home:['home','#3dba6d'], notes:['notes','#0891b2'], tasks:['tasks','#1f6f5c'], reminders:['reminders','#2563a8'], github:['github','#475569'], time:['clock','#a16207'], settings:['gear','#64748b'],
   holding:['holding','#7c3aed'], backburner:['backburner','#d97706'], lists:['lists','#2563a8'], done:['done','#16a34a'], bin:['bin','#64748b']};
 const v2Icon = k => pxIcon((V2_LOOK[k] || [])[0]) || v2Clip;
 const v2Col = k => (V2_LOOK[k] || [0, '#1f6f5c'])[1];
@@ -1850,8 +1857,10 @@ function v2Tank(bowl){
 }
 function v2Html(rs, lg, activeFilters){
   const narrow = isNarrow();
+  // Desktop: Home is the split layout (tasks left, panels right). Picking a tab opens it full width with the tab bar across the top.
+  const full = !narrow && !!ui.v2full;
   let view = ui.v2view || 'tasks';
-  if(view === 'settings') view = 'tasks';
+  if(view === 'settings' || (!narrow && !full)) view = 'tasks';
   const prev = ui.focusArea;
   ui.focusArea = ['notes','tasks','reminders','github','holding','backburner','lists','done'].includes(view) ? view : 'tasks';
   homeHtml(rs, lg);
@@ -1867,7 +1876,7 @@ function v2Html(rs, lg, activeFilters){
   if(view === 'tasks' && !narrow) main = main.replace('<div class="abody">', '<div class="abody">' + v2Legend(data.items.filter(i => isLive(i) && !i.parent && !i.ai && i.type === 'task' && H.homeMatch(i))) + holdingStrip);
   const remCards = H.reminders.map(i => v2Card(i, v2When(i))).join('');
   const burnCards = H.burner.map(i => v2Card(i, i.park && i.park.until ? 'back ' + fmtDue({due:i.park.until}) : '')).join('');
-  const nav = V2_VIEWS.map(([k, l]) => `<button class="v2nav${(ui.v2view||'tasks') === k ? ' on' : ''}" data-v2view="${k}" style="--ac:${v2Col(k)}">${v2Icon(k)}<span>${l}</span></button>`).join('');
+  const nav = (full ? [['home','Home']] : []).concat(V2_VIEWS).map(([k, l]) => `<button class="v2nav${(full ? (k === 'home' ? '' : view) : '') === k ? ' on' : ''}" data-v2view="${k}" style="--ac:${v2Col(k)}">${v2Icon(k)}<span>${l}</span></button>`).join('');
   const sec = (title, body, cls, key, count) => `<section class="v2sec ${cls||''}" style="--ac:${v2Col(key)}"><h2>${v2Icon(key)}${title}${count ? ` <span class="c">${count}</span>` : ''}</h2>${body}</section>`;
   const tank = v2Tank(H.bowl);
   if(narrow){
@@ -1883,9 +1892,17 @@ function v2Html(rs, lg, activeFilters){
       ${v2MenuOpen ? v2MenuHtml() : ''}
     </div>`;
   }
+  const top = `<div class="v2top">${filterBar(activeFilters, true)}<span class="v2tools"><span id="status" class="status${statusErr?' err':''}">${esc(status)}</span><button class="iconbtn" data-act="refresh" title="Reload">↻</button><button class="iconbtn" data-act="openbin" title="Bin">${isPixel() ? pxIcon('bin') : '🗑'}</button><a class="iconbtn vlink" href="${esc(V1_URL)}" title="Version 1">‹ v1</a></span><button class="v2add" data-act="add">+ Add</button></div>`;
+  if(full) return `<div class="v2 v2full">
+    <nav class="v2navs">${nav}</nav>
+    <div class="v2left">
+      ${top}
+      <div class="v2main">${main}</div>
+    </div>
+  </div>`;
   return `<div class="v2">
     <div class="v2left">
-      <div class="v2top">${filterBar(activeFilters, true)}<span class="v2tools"><span id="status" class="status${statusErr?' err':''}">${esc(status)}</span><button class="iconbtn" data-act="refresh" title="Reload">↻</button><button class="iconbtn" data-act="openbin" title="Bin">${isPixel() ? pxIcon('bin') : '🗑'}</button><a class="iconbtn vlink" href="${esc(V1_URL)}" title="Version 1">‹ v1</a></span><button class="v2add" data-act="add">+ Add</button></div>
+      ${top}
       <div class="v2main">${main}</div>
       ${tank}
     </div>
@@ -1951,16 +1968,28 @@ const ttCol = c => TT_COLOURS[c] || '#94a3b8';
 const ttH = h => (Math.round(h * 4) / 4).toFixed(2).replace(/\.?0+$/, '') + 'h';
 const ttMon = m => { const [y, mm] = m.split('-'); return MON[+mm - 1] + ' ' + y.slice(2); };
 const ttMoney = n => n == null ? '—' : '$' + n.toLocaleString('en-NZ', {minimumFractionDigits:2, maximumFractionDigits:2});
+/* Invoice state: draft (not yet in MYOB, incl. "check hours"), overdue, paid, or sent (issued, not yet due). */
+const TT_INV_TABS = [['draft','Draft'],['overdue','Overdue'],['paid','Paid'],['sent','Awaiting payment'],['all','All']];
+let ttInvTab = 'draft';   // not saved: the Time Tracker always opens on Draft
+function ttState(i){
+  const st = String(i.status || '').toLowerCase();
+  if(st === 'paid') return 'paid';
+  if(!i.number && !i.issued) return 'draft';
+  if(st === 'overdue') return 'overdue';
+  if(i.due && i.due < new Date().toISOString().slice(0, 10)) return 'overdue';
+  return 'sent';
+}
+const ttInvKey = i => (i.issued || (i.period || '') + '-99') + '|' + (i.number || '');   // drafts sit at the end of their month
 function ttMonths(){ return tt.hours ? Object.keys(tt.hours.months).sort() : []; }
 function ttSide(){
   setTimeout(() => ttLoad(false), 0);
   if(!tt.hours) return `<p class="ghnote">${esc(tt.err || (ttBusy ? 'Loading…' : ''))}</p>`;
   const ms = ttMonths(), m = ms[ms.length - 1], prev = ms[ms.length - 2], cur = tt.hours.months[m], last = prev ? tt.hours.months[prev] : null;
   const bar = (mo, label) => { const cs = Object.entries(mo.clients).sort((a, b) => b[1].hours - a[1].hours); return `<div class="ttrow"><span class="ttlbl">${label}</span><span class="ttbar">${cs.map(([c, x]) => `<i style="flex:${x.hours};background:${ttCol(c)}" title="${esc(c)} ${ttH(x.hours)}"></i>`).join('')}</span><b>${ttH(mo.total)}</b></div>`; };
-  const todo = (tt.inv && tt.inv.invoices || []).filter(i => i.status !== 'sent');
+  const ivs = (tt.inv && tt.inv.invoices || []), todo = ivs.filter(i => ttState(i) === 'draft'), late = ivs.filter(i => ttState(i) === 'overdue');
   return `<div class="v2time ttside" data-v2view="time">${bar(cur, ttMon(m))}${last ? bar(last, ttMon(prev)) : ''}
     <div class="ttkeys">${Object.keys(cur.clients).concat(last ? Object.keys(last.clients) : []).filter((c, k, a) => a.indexOf(c) === k).map(c => `<span><i style="background:${ttCol(c)}"></i>${esc(c)}</span>`).join('')}</div>
-    ${todo.length ? `<div class="ttdue">${todo.length} invoice${todo.length > 1 ? 's' : ''} to send</div>` : ''}</div>`;
+    ${todo.length ? `<div class="ttdue">${todo.length} invoice${todo.length > 1 ? 's' : ''} to send</div>` : ''}${late.length ? `<div class="ttdue late">${late.length} overdue</div>` : ''}</div>`;
 }
 function ttMain(){
   setTimeout(() => ttLoad(false), 0);
@@ -1974,20 +2003,26 @@ function ttMain(){
     <p class="ghnote">Billable hours from AutoTimesheet. ${ttH(mo.excluded)} excluded in ${ttMon(sel)} (overnight or idle), ${ttH(mo.flagged)} flagged to check.</p>${ttCheck(sel)}`;
   const detail = Object.entries(mo.clients).sort((a, b) => b[1].hours - a[1].hours).map(([c, x]) => `<div class="ttcard" style="--pc:${ttCol(c)}"><div class="ttcardh"><b>${esc(c)}</b><span>${ttH(x.hours)}</span></div>
     ${Object.entries(x.projects).sort((a, b) => b[1] - a[1]).map(([p, h]) => `<div class="ttline"><span>${esc(p)}</span><span>${ttH(h)}</span></div>`).join('')}</div>`).join('');
-  const inv = (tt.inv && tt.inv.invoices || []).slice();
-  const todo = inv.filter(i => i.status !== 'sent'), sent = inv.filter(i => i.status === 'sent').reverse();
-  const invRow = i => `<div class="ttinv${i.status !== 'sent' ? ' draft' : ''}" style="--pc:${ttCol(i.client)}"><div class="ttcardh"><b>${esc(i.client)} · ${esc(ttMon(i.period))}</b><span>${ttMoney(i.net)}</span></div>
-    <div class="ghmeta">${i.status === 'sent' ? '#' + esc(i.number) + ' · issued ' + esc(i.issued) : '<span class="ghbadge partly">' + esc(i.status) + '</span>'}</div>
-    ${i.status !== 'sent' ? `<pre class="ttpre">${esc((i.lines || []).join('\n'))}</pre>${i.notes ? `<p class="ttnote">${esc(i.notes)}</p>` : ''}<button class="btn" data-ttcopy="${esc((i.lines || []).join('\n'))}">Copy lines</button>` : `<div class="ttlines">${esc((i.lines || []).slice(0, 3).join(' · '))}</div>`}</div>`;
-  const byYear = {}; sent.forEach(i => { const y = (i.issued || '').slice(0, 4); byYear[y] = (byYear[y] || 0) + (i.net || 0); });
+  // Newest first: drafts by period, issued invoices by issue date.
+  const inv = (tt.inv && tt.inv.invoices || []).slice().sort((x, y) => ttInvKey(y).localeCompare(ttInvKey(x)) || (y.period || '').localeCompare(x.period || ''));
+  const counts = {all:inv.length}; inv.forEach(i => { const k = ttState(i); counts[k] = (counts[k] || 0) + 1; });
+  const tabs = TT_INV_TABS.filter(([k]) => k !== 'sent' || counts.sent || ttInvTab === 'sent');
+  const shown = ttInvTab === 'all' ? inv : inv.filter(i => ttState(i) === ttInvTab);
+  const invRow = i => { const st = ttState(i); return `<div class="ttinv ${st}" style="--pc:${ttCol(i.client)}"><div class="ttcardh"><b>${esc(i.client)} · ${esc(ttMon(i.period))}</b><span>${ttMoney(i.net)}</span></div>
+    <div class="ghmeta"><span class="ghbadge tt${st}">${esc(st === 'draft' ? (i.status || 'draft') : st === 'sent' ? 'awaiting payment' : st)}</span>${i.number ? '#' + esc(i.number) + ' · ' : ''}${i.issued ? 'issued ' + esc(i.issued) : ''}${i.due && st !== 'paid' ? ' · due ' + esc(i.due) : ''}${st === 'overdue' && i.amountDue != null ? ' · ' + ttMoney(i.amountDue) + ' owing' : ''}</div>
+    ${st === 'draft' ? `<pre class="ttpre">${esc((i.lines || []).join('\n'))}</pre>${i.notes ? `<p class="ttnote">${esc(i.notes)}</p>` : ''}<button class="btn" data-ttcopy="${esc((i.lines || []).join('\n'))}">Copy lines</button>` : `<div class="ttlines">${esc((i.lines || []).slice(0, 3).join(' · '))}</div>`}</div>`; };
+  const byYear = {}; inv.filter(i => ttState(i) !== 'draft').forEach(i => { const y = (i.issued || '').slice(0, 4); if(y) byYear[y] = (byYear[y] || 0) + (i.net || 0); });
+  const empty = {draft:'Nothing waiting to invoice.', overdue:'Nothing overdue.', paid:'No paid invoices yet.', sent:'Nothing awaiting payment.', all:'No invoices yet.'}[ttInvTab];
   return `<section class="area focus ghmain" style="--ac:#a16207"><div class="ahead"><span class="aname">${isPixel() ? pxIcon('clock') : ''}Time Tracker</span></div><div class="abody">${head}
     ${grid}<h3 class="ghh">${ttMon(sel)} by project</h3><div class="ttcards">${detail}</div>
-    <h3 class="ghh">To invoice</h3>${todo.length ? `<div class="ttinvs">${todo.map(invRow).join('')}</div>` : '<p class="ghnote">Nothing waiting.</p>'}
-    <h3 class="ghh">Sent <span class="ghwhen">${Object.entries(byYear).sort().reverse().map(([y, n]) => y + ': ' + ttMoney(n) + ' excl. GST').join(' · ')}</span></h3><div class="ttinvs">${sent.map(invRow).join('')}</div>
+    <h3 class="ghh">Invoices <span class="ghwhen">${Object.entries(byYear).sort().reverse().map(([y, n]) => y + ': ' + ttMoney(n) + ' excl. GST').join(' · ')}</span></h3>
+    <div class="ghbar ttinvtabs">${tabs.map(([k, l]) => `<button class="ghtab${ttInvTab === k ? ' on' : ''}" data-ttinv="${k}">${l} <span class="ttn">${counts[k] || 0}</span></button>`).join('')}</div>
+    ${shown.length ? `<div class="ttinvs">${shown.map(invRow).join('')}</div>` : `<p class="ghnote">${empty}</p>`}
   </div></section>`;
 }
 function ttClick(e){
   const m = e.target.closest('[data-ttmonth]'); if(m){ ui.ttMonth = m.dataset.ttmonth; saveUi(); render(); return true; }
+  const iv = e.target.closest('[data-ttinv]'); if(iv){ ttInvTab = iv.dataset.ttinv; render(); return true; }
   if(e.target.closest('[data-ttact="refresh"]')){ ttLoad(true); return true; }
   const tc = e.target.closest('[data-ttclient]'); if(tc){ ui.ttClient = tc.dataset.ttclient; saveUi(); render(); return true; }
   const td = e.target.closest('[data-ttday]'); if(td){ ttDay = ttDay === td.dataset.ttday ? '' : td.dataset.ttday; render(); return true; }
@@ -2339,8 +2374,8 @@ function ghClick(e){
   const t = e.target;
   const dm = t.closest('[data-ghdismiss]'); if(dm){ e.preventDefault(); e.stopPropagation(); ghDismissed.add(dm.dataset.ghdismiss); LS.set('ghDismissed', [...ghDismissed].slice(-300)); render(); return true; }
   const iss = t.closest('[data-ghissue]'); if(iss){ openGhIssue(iss.dataset.ghissue); return true; }
-  const rp = t.closest('[data-ghrepo]'); if(rp){ ui.ghRepo = rp.dataset.ghrepo; ui.ghDoc = 'STATUS.md'; ui.v2view = 'github'; saveUi(); render(); return true; }
-  const dc = t.closest('[data-ghdoc]'); if(dc){ const [r, path] = dc.dataset.ghdoc.split('|'); ui.ghRepo = r; ui.ghDoc = path; ui.v2view = 'github'; saveUi(); render(); return true; }
+  const rp = t.closest('[data-ghrepo]'); if(rp){ ui.ghRepo = rp.dataset.ghrepo; ui.ghDoc = 'STATUS.md'; ui.v2view = 'github'; ui.v2full = true; saveUi(); render(); return true; }
+  const dc = t.closest('[data-ghdoc]'); if(dc){ const [r, path] = dc.dataset.ghdoc.split('|'); ui.ghRepo = r; ui.ghDoc = path; ui.v2view = 'github'; ui.v2full = true; saveUi(); render(); return true; }
   if(t.closest('[data-ghback]')){ ui.ghRepo = ''; ui.ghDoc = ''; saveUi(); render(); return true; }
   const tb = t.closest('[data-ghtab]'); if(tb){ ui.ghTab = tb.dataset.ghtab; ui.ghRepo = ''; saveUi(); render(); return true; }
   const a = t.closest('[data-ghact]'); if(!a) return false;
@@ -2976,7 +3011,7 @@ app.addEventListener('click', e => {
     if(ghClick(e)) return;
     if(ttClick(e)) return;
     const vv = e.target.closest('[data-v2view]');
-    if(vv){ const k = vv.dataset.v2view; v2MenuOpen = false; if(k === 'settings'){ render(); openSettings(); return; } ui.v2view = k; saveUi(); render(); return; }
+    if(vv){ const k = vv.dataset.v2view; v2MenuOpen = false; if(k === 'settings'){ render(); openSettings(); return; } if(k === 'home'){ ui.v2full = false; saveUi(); render(); return; } ui.v2view = k; ui.v2full = true; saveUi(); render(); return; }
     if(e.target.closest('[data-v2hold]')){ ui.v2holdOpen = !ui.v2holdOpen; saveUi(); render(); return; }
     const vo = e.target.closest('[data-v2open]'); if(vo){ openEditor(vo.dataset.v2open); return; }
     const vc = e.target.closest('[data-v2cap]');

@@ -15,6 +15,7 @@ A personal to-do homepage that works as a single work dashboard: it picks what t
 - [ ] Roadmap (agreed, not started; see `AGENTS.md`): goals and projects with a Log view, AI pipeline, reward garden, time tracking link, gym card
 
 ## Done recently
+- 2026-12-07: Time Tracker invoices: newest first, with Draft / Overdue / Paid / All filters (opens on Draft); side panel counts overdue
 - 2026-12-07: Notes: Scratch, Snippets, My details and Docs are now one kind of note (same editor, copy, close, delete, hideable list); cursor no longer jumps to the start while typing
 - 2026-12-07: Time Tracker Hours check: each day of the month per client against its target (e.g. 4h a weekday) or weekly cap, confirmed vs auto-filled hours, PC and git evidence per day, and a 14-day logging strip (data from todo-data `time/hours.json`)
 - 2026-12-07: Add pop-up on phone: one dropdown per field with required/optional markers; buttons on one line; shorthand note removed
