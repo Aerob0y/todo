@@ -75,6 +75,12 @@ def _hours():
             'days': [{'date': f'2026-12-0{k}', 'work': 6, 'clicked': 2, 'kept': 1, 'auto': 2.5, 'gap': 0.5, 'overnight': 0, 'idleDaytime': 0, 'first': '09:00', 'last': '17:00', 'switches': 2} for k in range(1, 6)],
             'lastEntry': '2026-12-05 09:00'}
 HOURS = _hours()
+DAY = {'date': '2026-12-05', 'generated': '2026-12-05 09:55', 'tz': 'UTC', 'blocks': [
+    {'start': '08:00', 'end': '09:30', 'hours': 1.5, 'client': 'Acme', 'project': 'Model', 'cat': 'client', 'why': [['doc:Acme model.xlsx', 80]], 'filled': 1},
+    {'start': '09:30', 'end': '10:00', 'hours': 0.5, 'client': None, 'project': '', 'cat': 'unclear', 'why': [['web:mail.example.com', 25], ['app:notepad.exe', 4]], 'filled': 0},
+    {'start': '10:00', 'end': '10:15', 'hours': 0.25, 'client': 'Personal', 'project': '', 'cat': 'personal', 'why': [['web:video.example', 15]], 'filled': 0}]}
+RULES = {'categories': {'Acme': 'client', 'Beta': 'client', 'CSV': 'csv', 'Personal': 'personal'}, 'rules': [], 'learned': []}
+puts = {}
 calls = []
 
 def api(route, req):
@@ -84,6 +90,14 @@ def api(route, req):
             return route.fulfill(status=200, content_type='application/json', body=json.dumps({'content': b64(store['content']), 'sha': store['sha']}))
         body = json.loads(req.post_data); store['content'] = base64.b64decode(body['content']).decode(); store['sha'] = hashlib.sha1(store['content'].encode()).hexdigest()
         return route.fulfill(status=200, content_type='application/json', body=json.dumps({'content': {'sha': store['sha']}}))
+    if '/contents/time/days/' in path or path.endswith('/contents/time/rules.json'):
+        name = path.split('/contents/')[1]
+        if req.method == 'PUT':
+            body = json.loads(req.post_data); puts[name] = json.loads(base64.b64decode(body['content']).decode())
+            return route.fulfill(status=200, content_type='application/json', body=json.dumps({'content': {'sha': 'new'}}))
+        doc = RULES if name.endswith('rules.json') else DAY if name.endswith('2026-12-05.json') else None
+        if doc is None: return route.fulfill(status=404, body='{}')
+        return route.fulfill(status=200, content_type='application/json', body=json.dumps({'content': b64(json.dumps(doc)), 'sha': 'old'}))
     if path.endswith('/contents/time/hours.json') and HOURS:
         return route.fulfill(status=200, content_type='application/json', body=json.dumps({'content': b64(json.dumps(HOURS))}))
     if path.endswith('/contents/time/hours.json'):
@@ -244,6 +258,21 @@ try:
         check(pg.locator('.ttinvs .ttinv').count() == 6, 'all tab shows everything')
         pg.click('[data-ttinv="draft"]'); pg.wait_for_timeout(200)
         pg.screenshot(path=os.path.join(OUT, 'v2-time.png'), full_page=True)
+        # Day view (ActivityWatch blocks): unclear first, pick a client, confirm, learn the rule
+        check(pg.locator('.ttday .ttdline i').count() == 3 and pg.locator('.ttdline i.unc').count() == 1, 'day timeline blocks')
+        check(pg.locator('.ttdq:has-text("1 block needs you")').count() == 1 and pg.locator('.ttdblk').first.locator('.t').inner_text() == '09:30–10:00', 'unclear block listed first')
+        check('Acme 1.5h' in pg.locator('.ttdtot').inner_text(), 'day totals')
+        pg.locator('.ttdblk.unc select').select_option('Beta'); pg.wait_for_timeout(200)
+        check(pg.locator('.ttdblk.picked').count() == 1 and pg.locator('.ttdq').count() == 0, 'picked block')
+        pg.locator('.ttday').screenshot(path=os.path.join(OUT, 'v2-day.png'))
+        pg.click('[data-ttdact="confirm"]'); pg.wait_for_timeout(500)
+        cd = puts.get('time/days/2026-12-05.json', {}).get('confirmed', {})
+        check([b['client'] for b in cd.get('blocks', [])] == ['Acme', 'Beta', 'Personal'], 'day confirmed: ' + repr(cd))
+        check(puts.get('time/rules.json', {}).get('learned', [{}])[0].get('key') == 'web:mail.example.com', 'rule learned from picked block')
+        check(pg.locator('[data-ttdact="confirm"]:has-text("Confirmed")').count() == 1 and pg.locator('.ttdhead .ttpaid').count() == 1, 'shows confirmed')
+        pg.click('.ttdhead [data-ttdgo="2026-12-04"]'); pg.wait_for_timeout(400)
+        check('No ActivityWatch data' in pg.locator('.ttday').inner_text(), 'missing day message')
+        pg.click('.ttdhead [data-ttdgo="2026-12-05"]'); pg.wait_for_timeout(200)
         # Hours check: Acme against 4h a weekday, then Beta's weekly cap and a day's blocks
         chk = pg.locator('.ttsum').inner_text()
         check('21 weekdays × 4h = 84h' in chk and '14h short' in chk and '3 weekdays with nothing logged' in chk and '1 under 4h' in chk, 'Acme target summary: ' + chk)

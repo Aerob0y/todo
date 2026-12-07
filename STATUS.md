@@ -15,6 +15,7 @@ A personal to-do homepage that works as a single work dashboard: it picks what t
 - [ ] Roadmap (agreed, not started; see `AGENTS.md`): goals and projects with a Log view, AI pipeline, reward garden, time tracking link, gym card
 
 ## Done recently
+- 2026-12-07: Time Tracker Day view: ActivityWatch time sorted into client blocks on the PC (todo-data `time/aw_day.py`), unclear blocks first, pick a client, Confirm day; picks teach `time/rules.json`
 - 2026-12-07: Time Tracker invoices: newest first, with Draft / Overdue / Paid / All filters (opens on Draft); side panel counts overdue
 - 2026-12-07: Notes: Scratch, Snippets, My details and Docs are now one kind of note (same editor, copy, close, delete, hideable list); cursor no longer jumps to the start while typing
 - 2026-12-07: Time Tracker Hours check: each day of the month per client against its target (e.g. 4h a weekday) or weekly cap, confirmed vs auto-filled hours, PC and git evidence per day, and a 14-day logging strip (data from todo-data `time/hours.json`)
@@ -30,6 +31,7 @@ A personal to-do homepage that works as a single work dashboard: it picks what t
 - 2026-12-03: Home made the single view; filters, lists and bin fixes
 
 ## Left to do
+- Next (time): feed confirmed days into hours.json; always-visible taskbar widget (live client, colour by category); add Claude project thread titles as evidence
 - Next: sort #9 (GitHub area reading STATUS.md, AI trays and progress reports) into Current
 - Then: decide what v2 is for (check)
 - Then: Goals → Projects layer and a Log view ("what did I deliver yesterday?")
