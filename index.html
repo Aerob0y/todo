@@ -693,6 +693,13 @@ a.btn{color:var(--ink);text-decoration:none}
 .ttline{display:flex;justify-content:space-between;font-size:13px;color:#c3c9d9}
 .ttpre{white-space:pre-wrap;background:#181b2c;padding:6px;font:13px/1.4 Arial,Helvetica,sans-serif;margin:6px 0}
 .ttnote{font-size:12px;color:#f0c080;margin:4px 0 8px}.ttlines{font-size:12px;color:#96a0b8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ttday{font:14px Arial,Helvetica,sans-serif;color:#eef0f6;max-width:820px;margin-bottom:14px}.ttdhead{gap:8px;align-items:center;margin-bottom:6px}.ttdhead b{font-size:15px}
+.ttdline{position:relative;height:26px;background:#0e0f12;border:1px solid #2f3655;margin:4px 0 18px}.ttdline i{position:absolute;top:0;bottom:0}.ttdline i.unc{background:repeating-linear-gradient(135deg,#c7332b 0 3px,#0e0f12 3px 6px)!important}
+.ttdline span{position:absolute;top:28px;font-size:10px;color:#96a0b8;transform:translateX(-50%)}.ttdtot{margin-bottom:8px}
+.ttdq{color:#f07a6e;font-weight:700;margin:6px 0 2px}.ttdblk{display:grid;grid-template-columns:96px minmax(150px,220px) 1fr;gap:2px 10px;align-items:center;padding:5px 0 5px 8px;border-bottom:1px solid #20243a;border-left:4px solid var(--pc);font-size:13px}
+.ttdblk.unc{background:#200f0e}.ttdblk.picked{background:#14231a}.ttdblk.drop{opacity:.5;text-decoration:line-through}.ttdblk .t{color:#96a0b8}.ttdblk b{text-align:right;justify-self:start}
+.ttdblk select{background:#181b2c;color:#eef0f6;border:1px solid #2f3655;padding:3px;font:inherit}.ttdblk .k{grid-column:2/4;font-size:12px;color:#96a0b8}.ttdblk .k em{font-style:normal;background:#181b2c;padding:0 4px;margin-right:4px}
+.ttdfoot{display:flex;gap:10px;align-items:center;margin-top:8px}
 .ttchk{font:14px Arial,Helvetica,sans-serif;color:#eef0f6;max-width:820px}.ttchk .ghbar{flex-wrap:wrap;gap:6px;margin-bottom:8px}
 .ttsum{margin:0 0 8px;line-height:1.5}.ttsum b{color:#fff}.ttsum .bad{color:#f07a6e}.ttsum .warn{color:#f2a23a}.ttsum .good{color:#3dba6d}
 .ttkey{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:#96a0b8;margin-bottom:6px}.ttkey i{display:inline-block;width:12px;height:10px;margin-right:4px;vertical-align:-1px}
@@ -2014,13 +2021,14 @@ function ttMain(){
   const byYear = {}; inv.filter(i => ttState(i) !== 'draft').forEach(i => { const y = (i.issued || '').slice(0, 4); if(y) byYear[y] = (byYear[y] || 0) + (i.net || 0); });
   const empty = {draft:'Nothing waiting to invoice.', overdue:'Nothing overdue.', paid:'No paid invoices yet.', sent:'Nothing awaiting payment.', all:'No invoices yet.'}[ttInvTab];
   return `<section class="area focus ghmain" style="--ac:#a16207"><div class="ahead"><span class="aname">${isPixel() ? pxIcon('clock') : ''}Time Tracker</span></div><div class="abody">${head}
-    ${grid}<h3 class="ghh">${ttMon(sel)} by project</h3><div class="ttcards">${detail}</div>
+    ${ttDayView()}${grid}<h3 class="ghh">${ttMon(sel)} by project</h3><div class="ttcards">${detail}</div>
     <h3 class="ghh">Invoices <span class="ghwhen">${Object.entries(byYear).sort().reverse().map(([y, n]) => y + ': ' + ttMoney(n) + ' excl. GST').join(' · ')}</span></h3>
     <div class="ghbar ttinvtabs">${tabs.map(([k, l]) => `<button class="ghtab${ttInvTab === k ? ' on' : ''}" data-ttinv="${k}">${l} <span class="ttn">${counts[k] || 0}</span></button>`).join('')}</div>
     ${shown.length ? `<div class="ttinvs">${shown.map(invRow).join('')}</div>` : `<p class="ghnote">${empty}</p>`}
   </div></section>`;
 }
 function ttClick(e){
+  if(ttDayClick(e)) return true;
   const m = e.target.closest('[data-ttmonth]'); if(m){ ui.ttMonth = m.dataset.ttmonth; saveUi(); render(); return true; }
   const iv = e.target.closest('[data-ttinv]'); if(iv){ ttInvTab = iv.dataset.ttinv; render(); return true; }
   if(e.target.closest('[data-ttact="refresh"]')){ ttLoad(true); return true; }
@@ -2099,6 +2107,91 @@ function ttLogStrip(){
   return `<h3 class="ghh">Logging, last 14 days</h3>${last}
     <div class="ttlog">${days.map(d => `<div title="${esc(d.date)}: ${ttH(d.work)} work · ${K.map(([k, , l]) => l + ' ' + ttH(d[k] || 0)).join(', ')} · ${Math.round((d.clicked + d.kept) / (d.work || 1) * 100)}% confirmed · ${esc(d.first)}–${esc(d.last)}"><span class="col">${K.slice(0, 4).map(([k, col]) => `<i style="height:${(d[k] || 0) / max * 100}%;background:${col}"></i>`).join('')}</span><span>${+d.date.slice(8)}</span></div>`).join('')}</div>
     <div class="ttkey">${K.slice(0, 4).map(([, col, l]) => `<span><i style="background:${col}"></i>${l}</span>`).join('')}<span>Hover a day for overnight and idle time</span></div>`;
+}
+/* Day view: ActivityWatch time sorted into client blocks by time/aw_day.py on the PC (time/days/YYYY-MM-DD.json).
+   Unclear blocks are listed first; pick a client for any block, then "Confirm day" saves the day's blocks under
+   `confirmed` in the same file and teaches time/rules.json (learned keys) so the sorter asks less next time. */
+const TT_CAT_COL = {csv:'#64748b', personal:'#a3acc2', unclear:'#c7332b'};
+let ttDV = {date:'', files:{}, rules:null, edits:{}, busy:false};
+const ttDCol = b => b.client ? (b.cat === 'personal' ? TT_CAT_COL.personal : ttCol(b.client)) : TT_CAT_COL.unclear;
+const ttGetFile = async p => { const f = await ghApi(`/repos/${encodeURIComponent(conn.owner)}/${encodeURIComponent(conn.repo)}/contents/${p}?ref=${encodeURIComponent(conn.branch || 'main')}&_=${Date.now()}`); return {doc:JSON.parse(b64dec(f.content || '')), sha:f.sha}; };
+async function ttPutFile(p, doc, sha, msg){
+  const body = {message:msg, content:b64enc(JSON.stringify(doc, null, 1) + '\n'), branch:conn.branch || 'main'}; if(sha) body.sha = sha;
+  const r = await ghApi(`/repos/${encodeURIComponent(conn.owner)}/${encodeURIComponent(conn.repo)}/contents/${p}`, {method:'PUT', body:JSON.stringify(body)});
+  return r.content.sha;
+}
+async function ttDayLoad(d, force){
+  if(!conn.token || (ttDV.files[d] && !force)) return;
+  ttDV.files[d] = Object.assign({}, ttDV.files[d], {loading:true}); render();
+  try{ const f = await ttGetFile('time/days/' + d + '.json'); ttDV.files[d] = f; }
+  catch(err){ ttDV.files[d] = {err:err.status === 404 ? 'No ActivityWatch data for this day yet. It appears once aw_day.py has run on your PC.' : 'Could not load this day (' + (err.status || err.message) + ')'}; }
+  if(!ttDV.rules){ try{ ttDV.rules = await ttGetFile('time/rules.json'); }catch(err){ ttDV.rules = {doc:{categories:{}}, sha:null}; } }
+  render();
+}
+/* Blocks as shown: confirmed ones if the day was confirmed, else the suggestion; plus unsaved picks. */
+function ttDayBlocks(d){
+  const f = ttDV.files[d]; if(!f || !f.doc) return [];
+  const base = (f.doc.confirmed && f.doc.confirmed.blocks) || f.doc.blocks || [], ed = ttDV.edits[d] || {}, cats = (ttDV.rules && ttDV.rules.doc.categories) || {};
+  return base.map((b, k) => { if(!(k in ed)) return b; const c = ed[k]; return Object.assign({}, b, c === '' ? {client:null, cat:'unclear'} : c === '~drop' ? {client:'~drop', cat:'drop'} : {client:c, cat:cats[c] || 'client', project:c === b.client ? b.project : ''}, {picked:true}); });
+}
+function ttDayView(){
+  const today = ttIso(new Date()), d = ttDV.date || today;
+  setTimeout(() => ttDayLoad(d, false), 0);
+  const f = ttDV.files[d] || {}, bl = ttDayBlocks(d), conf = f.doc && f.doc.confirmed, cats = (ttDV.rules && ttDV.rules.doc.categories) || {};
+  const shift = n => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return ttIso(x); };
+  const wd = new Date(d + 'T12:00:00').toLocaleDateString('en-GB', {weekday:'short', day:'numeric', month:'short'});
+  const head = `<div class="ghbar ttdhead"><button class="iconbtn" data-ttdgo="${shift(-1)}" title="Previous day">‹</button><b>${esc(wd)}</b><button class="iconbtn" data-ttdgo="${shift(1)}" title="Next day"${d >= today ? ' disabled' : ''}>›</button>${d !== today ? `<button class="linkbtn" data-ttdgo="${today}">Today</button>` : ''}
+    <span class="grow"></span>${f.doc ? `<span class="ghbadge ${conf ? 'ttpaid' : 'ttdraft'}">${conf ? 'confirmed ' + esc((conf.at || '').slice(11, 16)) : 'suggested'}</span><span class="ghwhen">updated ${esc((f.doc.generated || '').slice(11))}</span>` : ''}<button class="iconbtn" data-ttdact="reload" title="Reload this day">↻</button></div>`;
+  if(!f.doc) return `<h3 class="ghh">Day</h3><div class="ttday">${head}<p class="ghnote">${esc(f.err || 'Loading…')}</p></div>`;
+  const mins = t => +t.slice(0, 2) * 60 + +t.slice(3, 5);
+  const lo = Math.min(7 * 60, ...bl.map(b => mins(b.start))), hi = Math.max(19 * 60, ...bl.map(b => mins(b.end))), span = hi - lo;
+  const line = `<div class="ttdline">${bl.filter(b => b.client !== '~drop').map(b => `<i style="left:${(mins(b.start) - lo) / span * 100}%;width:${(mins(b.end) - mins(b.start)) / span * 100}%;background:${ttDCol(b)}" class="${b.client ? '' : 'unc'}" title="${esc(b.start)}–${esc(b.end)} ${esc(b.client || 'unclear')}"></i>`).join('')}
+    ${Array.from({length:Math.floor(hi / 60) - Math.ceil(lo / 60) + 1}, (_, k) => Math.ceil(lo / 60) + k).map(h => `<span style="left:${(h * 60 - lo) / span * 100}%">${h}</span>`).join('')}</div>`;
+  const tot = {}; bl.forEach(b => { if(b.client !== '~drop'){ const k = b.client || 'Unclear'; tot[k] = (tot[k] || 0) + b.hours; } });
+  const totals = `<div class="ttkeys ttdtot">${Object.entries(tot).sort((a, b) => b[1] - a[1]).map(([c, h]) => `<span><i style="background:${c === 'Unclear' ? TT_CAT_COL.unclear : cats[c] === 'personal' ? TT_CAT_COL.personal : ttCol(c)}"></i>${esc(c)} ${ttH(h)}</span>`).join('')}</div>`;
+  const opts = Object.keys(cats);
+  const row = (b, k) => { const why = (b.why || []).map(([key, m]) => `<em>${esc(key.replace(/^(web|doc|app|dir):/, ''))} ${m}m</em>`).join('');
+    return `<div class="ttdblk${b.client ? '' : ' unc'}${b.client === '~drop' ? ' drop' : ''}${b.picked ? ' picked' : ''}" style="--pc:${ttDCol(b)}"><span class="t">${esc(b.start)}–${esc(b.end)}</span>
+      <select data-ttdpick="${k}" aria-label="Client for ${esc(b.start)}">${b.client ? '' : '<option value="" selected>What was this?</option>'}${opts.map(c => `<option${b.client === c ? ' selected' : ''}>${esc(c)}</option>`).join('')}<option value="~drop"${b.client === '~drop' ? ' selected' : ''}>Not work / drop</option></select>
+      <b>${ttH(b.hours)}</b><span class="k">${b.project ? esc(b.project) + ' · ' : ''}${why}${b.filled ? ` <span title="Short gaps or Claude/terminal time between blocks of the same client">+${b.filled * 15}m filled</span>` : ''}</span></div>`; };
+  const idx = bl.map((b, k) => k), unc = idx.filter(k => !bl[k].client), rest = idx.filter(k => bl[k].client);
+  const dirty = Object.keys(ttDV.edits[d] || {}).length;
+  return `<h3 class="ghh">Day</h3><div class="ttday">${head}${bl.length ? line + totals : '<p class="ghnote">No active time recorded.</p>'}
+    ${unc.length ? `<div class="ttdq">${unc.length} block${unc.length > 1 ? 's' : ''} need${unc.length > 1 ? '' : 's'} you</div>${unc.map(k => row(bl[k], k)).join('')}` : ''}
+    ${rest.map(k => row(bl[k], k)).join('')}
+    ${bl.length ? `<div class="ttdfoot"><button class="btn primary" data-ttdact="confirm"${ttDV.busy ? ' disabled' : ''}>${ttDV.busy ? 'Saving…' : conf && !dirty ? 'Confirmed ✓' : conf ? 'Update confirmation' : 'Confirm day'}</button>${unc.length ? `<span class="ghnote">Unclear blocks you leave are saved as unclear and not billed.</span>` : ''}</div>` : ''}</div>`;
+}
+async function ttDayConfirm(){
+  const d = ttDV.date || ttIso(new Date()), f = ttDV.files[d]; if(!f || !f.doc || ttDV.busy) return;
+  const bl = ttDayBlocks(d), orig = (f.doc.confirmed && f.doc.confirmed.blocks) || f.doc.blocks || [], ed = ttDV.edits[d] || {};
+  ttDV.busy = true; render();
+  try{
+    const doc = Object.assign({}, f.doc, {confirmed:{at:new Date().toISOString().slice(0, 16).replace('T', ' '), blocks:bl.filter(b => b.client !== '~drop').map(b => ({start:b.start, end:b.end, hours:b.hours, client:b.client, project:b.project || '', cat:b.cat}))}});
+    f.sha = await ttPutFile('time/days/' + d + '.json', doc, f.sha, 'Confirm ' + d); f.doc = doc;
+    // Learn: a block you moved to a client teaches its main key (document, site or folder; never a bare app).
+    const R = ttDV.rules, learned = (R.doc.learned || []).slice(); let add = 0;
+    Object.keys(ed).forEach(k => { const c = ed[k], b = orig[k]; if(!b || !c || c === '~drop' || c === b.client) return;
+      const key = ((b.why || [])[0] || [])[0]; if(!key || /^app:/.test(key)) return;
+      const ix = learned.findIndex(x => x.key === key); const rule = {key, client:c, project:'', at:d};
+      if(ix >= 0) learned[ix] = rule; else learned.push(rule); add++; });
+    if(add){ const rd = Object.assign({}, R.doc, {learned}); R.sha = await ttPutFile('time/rules.json', rd, R.sha, 'Learn ' + add + ' rule' + (add > 1 ? 's' : '') + ' from ' + d); R.doc = rd; }
+    delete ttDV.edits[d]; setStatus('Saved ' + d + (add ? ', learned ' + add + ' rule' + (add > 1 ? 's' : '') : ''));
+  }catch(err){ setStatus('Could not save: ' + (err.status === 409 || err.status === 422 ? 'the day changed on your PC; reload and try again' : err.message), true); }
+  ttDV.busy = false; render();
+}
+function ttDayClick(e){
+  const g = e.target.closest('[data-ttdgo]'); if(g){ ttDV.date = g.dataset.ttdgo; render(); return true; }
+  const a = e.target.closest('[data-ttdact]'); if(!a) return false;
+  if(a.dataset.ttdact === 'reload'){ const d = ttDV.date || ttIso(new Date()); ttDV.rules = null; ttDayLoad(d, true); }
+  if(a.dataset.ttdact === 'confirm') ttDayConfirm();
+  return true;
+}
+function ttDayChange(t){
+  if(t.dataset.ttdpick == null) return false;
+  const d = ttDV.date || ttIso(new Date()), k = +t.dataset.ttdpick, f = ttDV.files[d], base = (f.doc.confirmed && f.doc.confirmed.blocks) || f.doc.blocks;
+  const ed = ttDV.edits[d] = ttDV.edits[d] || {};
+  if((base[k].client || '') === t.value) delete ed[k]; else ed[k] = t.value;
+  render(); return true;
 }
 /* ===================== GitHub area (v2) ===================== */
 const GH_DEFAULT = ['todo','disclosure-accounts','Altitude','formula-map','Pricing','altitude-charts','number-eight-wire'].map(r => ({repo:'Aerob0y/' + r}));
@@ -3148,6 +3241,7 @@ app.addEventListener('click', e => {
 });
 app.addEventListener('change', e => {
   const t = e.target;
+  if(ttDayChange(t)) return;
   if(t.dataset.fval != null){ const key = t.closest('.menu').dataset.menu; const v = t.dataset.fval;
     ui.f[key] = t.checked ? ui.f[key].concat([v]) : ui.f[key].filter(x=>x!==v); saveUi(); render(); return; }
   if(t.id === 'groupBy'){ ui.groupBy = t.value; saveUi(); render(); }
