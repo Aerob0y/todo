@@ -204,12 +204,12 @@ try:
         # Time Tracker
         pg.click('.v2nav[data-v2view="home"]'); pg.wait_for_timeout(400)
         check(pg.locator('.ttside .ttrow').count() == 2, 'time side panel bars')
+        check(pg.locator('.ttside .ttdue.late:has-text("2 overdue")').count() == 1, 'side panel counts overdue (incl. sent past due)')
         pg.click('.v2nav[data-v2view="time"]'); pg.wait_for_timeout(500)
         check(pg.locator('.tttable tr.tot td.num.on:has-text("90.5h")').count() == 1, 'time table total for November')
         check(pg.locator('.ttinv.draft:has-text("November 20.5h")').count() == 1, 'draft invoice shown')
         check(pg.locator('.ttinvtabs .ghtab.on[data-ttinv="draft"]').count() == 1, 'invoices open on Draft')
         check(pg.locator('.ttinvs .ttinv').count() == 2 and pg.locator('.ttinvs .ttinv').first.inner_text().startswith('Beta · Nov'), 'drafts only, newest first')
-        check(pg.locator('.ttside .ttdue.late:has-text("2 overdue")').count() == 1, 'side panel counts overdue (incl. sent past due)')
         pg.click('[data-ttinv="overdue"]'); pg.wait_for_timeout(200)
         ov = pg.locator('.ttinvs .ttinv').all_inner_texts()
         check(len(ov) == 2 and '#000004' in ov[0] and '#000003' in ov[1] and '$1,150.00 owing' in ov[1], 'overdue tab, newest first: ' + repr(ov))
