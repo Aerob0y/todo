@@ -16,6 +16,7 @@ A personal to-do homepage that works as a single work dashboard: it picks what t
 
 ## Done recently
 - 2026-12-07: Notes: Scratch, Snippets, My details and Docs are now one kind of note (same editor, copy, close, delete, hideable list); cursor no longer jumps to the start while typing
+- 2026-12-07: Add pop-up on phone: one dropdown per field with required/optional markers; buttons on one line; shorthand note removed
 - 2026-12-04: Blank v2 page with links between versions
 - 2026-12-04: Settings: layout per device (Auto / Desk / Phone)
 - 2026-12-04: Animated Done fishbowl (PR #6)

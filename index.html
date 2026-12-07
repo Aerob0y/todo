@@ -50,6 +50,24 @@ header{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px s
 .chiprow input[type=date],.chiprow input[type=time]{border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:13px;background:var(--bg)}
 .chiprow input.newtag{border:1px dashed var(--line);border-radius:999px;padding:5px 11px;font-size:13px;background:var(--bg);width:130px}
 .sec{margin-top:14px}.sec>.k{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:6px}
+.addpop .actions{flex-wrap:nowrap}.addpop .actions .btn{white-space:nowrap}
+/* Phone add form: one dropdown per field, with a marker. Square = required, circle = optional; solid = filled in, hollow = empty. */
+.ind{display:inline-block;flex:none;width:11px;height:11px;margin-right:8px;border:2px solid;box-sizing:border-box;vertical-align:middle}
+.ind.opt,body.pixel .ind.opt{border-radius:50%!important}
+.ind.req.off{border-color:#e5534b;background:transparent}.ind.req.on{border-color:#3fb950;background:#3fb950}
+.ind.opt.off{border-color:var(--muted);background:transparent}.ind.opt.on{border-color:#4f9dff;background:#4f9dff}
+.pkey{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-size:13px;color:var(--muted)}.pkey span{display:inline-flex;align-items:center}.pkey .ind{margin-right:5px}
+.addpop .prow{display:grid;grid-template-columns:112px minmax(0,1fr);gap:8px;align-items:center;margin-top:10px}
+.addpop .prow.wide{grid-template-columns:1fr}
+.addpop .prow>.k{display:flex;align-items:center;margin:0}
+.pctl{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+.pctl select,.pctl textarea,.pctl details{width:100%;min-width:0}
+.pctl select,.pctl input[type=date],.pctl input[type=time]{padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.pctl input[type=date]{flex:1 1 0;min-width:0}.pctl input[type=time]{flex:0 1 120px;min-width:0}
+.pctl textarea{min-height:60px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.pdrop summary{list-style:none;cursor:pointer;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pdrop summary::-webkit-details-marker{display:none}.pdrop summary::after{content:' ▾';color:var(--muted)}.pdrop[open] summary::after{content:' ▴'}
+.pdrop .chiprow{margin-top:6px}
 .swipe-l{animation:swl .18s ease-out}.swipe-r{animation:swr .18s ease-out}
 @keyframes swl{from{transform:translateX(24px);opacity:.4}to{transform:none;opacity:1}}
 @keyframes swr{from{transform:translateX(-24px);opacity:.4}to{transform:none;opacity:1}}
@@ -381,12 +399,12 @@ body.pixel *{border-radius:0!important}
 body.pixel button,body.pixel input,body.pixel select,body.pixel textarea{font-family:inherit}
 body.pixel .tab,body.pixel .aname,body.pixel .ghead,body.pixel .railhead,body.pixel .backbtn,body.pixel .addbtn,body.pixel .btn,body.pixel h2,body.pixel h3,body.pixel .rscard .k,body.pixel .fixbox .k,body.pixel .parkbox .k,body.pixel .sec>.k,body.pixel .f>label,body.pixel .toast,body.pixel .ntabs button{font-family:'Press Start 2P',ui-monospace,monospace;font-size:10px;letter-spacing:0;text-transform:uppercase;line-height:1.5}
 body.pixel h2{font-size:12px}
-body.pixel .pill,body.pixel .hist,body.pixel .notes,body.pixel .hint,body.pixel .lbl,body.pixel .fbtn,body.pixel .search,body.pixel .bar select,body.pixel .chiprow button.c,body.pixel .moveto,body.pixel .status,body.pixel .hnote,body.pixel .donestat,body.pixel .szticks,body.pixel .tab .n,body.pixel .c,body.pixel .menu label{font-size:17px}
+body.pixel .pill,body.pixel .hist,body.pixel .notes,body.pixel .hint,body.pixel .lbl,body.pixel .fbtn,body.pixel .search,body.pixel .bar select,body.pixel .chiprow button.c,body.pixel .moveto,body.pixel .status,body.pixel .hnote,body.pixel .donestat,body.pixel .szticks,body.pixel .tab .n,body.pixel .c,body.pixel .menu label,body.pixel .pdrop summary{font-size:17px}
 body.pixel header{background:var(--panel);border-bottom:4px solid var(--line)}
 body.pixel .tab{padding:10px 10px;border-bottom:0;color:var(--muted)}
 body.pixel .tab.on{background:var(--ink);color:var(--bg)}
 body.pixel .tab .n{background:none;border:2px solid currentColor;padding:0 4px;font-family:'VT323',monospace}
-body.pixel .iconbtn,body.pixel .btn,body.pixel .fbtn,body.pixel .addbtn,body.pixel .backbtn,body.pixel .bar select,body.pixel .search,body.pixel .moveto,body.pixel .chiprow button.c,body.pixel .seg button,body.pixel .ntabs button{border:3px solid var(--line);box-shadow:3px 3px 0 var(--line)}
+body.pixel .iconbtn,body.pixel .btn,body.pixel .fbtn,body.pixel .addbtn,body.pixel .backbtn,body.pixel .bar select,body.pixel .search,body.pixel .moveto,body.pixel .chiprow button.c,body.pixel .seg button,body.pixel .ntabs button,body.pixel .pdrop summary{border:3px solid var(--line);box-shadow:3px 3px 0 var(--line)}
 body.pixel .iconbtn:active,body.pixel .btn:active,body.pixel .fbtn:active,body.pixel .addbtn:active,body.pixel .backbtn:active,body.pixel .chiprow button.c:active{transform:translate(3px,3px);box-shadow:none}
 body.pixel .addbtn,body.pixel .btn.primary,body.pixel .backbtn{background:var(--accent);color:var(--accent-ink)}
 body.pixel .backbtn{font-size:11px;padding:16px 12px;box-shadow:5px 5px 0 var(--line)}
@@ -2560,14 +2578,42 @@ function openAdd(forcedType){
   const st = {title:'', type:defType, collection: ui.tab==='lists' ? (ui.collection||'') : '', when:'', due:'', time:'', priority:'', company:'', size:'', tags:[], repeat:'', notes:'', newCompanies:[], newCollections:[]};
   const ov = document.createElement('div'); ov.className = 'overlay addpop';
   const chip = (attr, v, label, on, extra) => `<button type="button" class="c${on?' on':''}${extra||''}" data-${attr}="${esc(v)}">${esc(label)}</button>`;
+  // Phone: every field is a dropdown with a marker (square = required, circle = optional; solid = filled in).
+  const ind = (req, full) => `<i class="ind ${req ? 'req' : 'opt'} ${full ? 'on' : 'off'}" title="${req ? 'Required' : 'Optional'}, ${full ? 'filled in' : 'empty'}"></i>`;
+  const prow = (label, req, full, ctl, wide) => `<div class="sec prow${wide ? ' wide' : ''}"><div class="k">${ind(req, full)}${label}</div><div class="pctl">${ctl}</div></div>`;
+  const psel = (attrs, opts, cur) => `<select ${attrs}>${opts.map(([v, l]) => `<option value="${esc(v)}"${String(cur ?? '') === String(v) ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
+  const phoneFields = (tags, companies, colls) => {
+    const task = st.type === 'task', list = st.type === 'list', none = [['', '—']];
+    let h = `<div class="pkey"><span>${ind(true, false)}Required</span><span>${ind(false, false)}Optional</span><span>${ind(true, true)}${ind(false, true)}Filled in</span></div>`;
+    h += prow('Type', true, true, psel('data-pick="type" aria-label="Type"', TYPES, st.type));
+    if(list) h += prow('List', true, !!st.collection, psel('data-pick="collection" aria-label="List"', none.concat(colls.map(c => [c, c]), [['__new', '+ New list…']]), st.collection));
+    else {
+      h += prow('Kind', false, !!st.kind, psel('id="a_kind" aria-label="Kind"', [['', 'Auto'], ['none', 'None']].concat(kindList().map(x => [x.name, x.name])), st.kind));
+      h += prow('Area', false, !!st.area, psel('id="a_area" aria-label="Area"', none.concat(data.settings.areas.map(a => [a.name, a.name])), st.area));
+      h += prow('When', st.type === 'reminder', !!(st.when || st.due), psel('data-pick="when" aria-label="When"', none.concat([['today','Today'],['tomorrow','Tomorrow'],['This week','This week'],['Soon','Soon'],['Someday','Someday']]), st.when)
+        + `<input type="date" id="a_due" value="${esc(st.due)}" title="Pick a date"><input type="time" id="a_time" value="${esc(st.time)}" title="Time">`);
+      h += prow('Priority', task, !!st.priority, psel('data-pick="priority" aria-label="Priority"', none.concat(PRIOS), st.priority));
+      h += prow('Company', task, !!st.company, psel('data-pick="company" aria-label="Company"', none.concat(companies.map(c => [c, c]), [['__new', '+ New company…']]), st.company));
+      h += prow('Size', task, !!st.size, psel('id="a_size" aria-label="Size"', none.concat(SIZE_LBL.slice(1).map((l, ix) => [ix + 1, l])), st.size));
+    }
+    h += prow('Tags', false, st.tags.length > 0, `<details class="pdrop"${st.tagsOpen ? ' open' : ''}><summary>${st.tags.length ? esc(st.tags.map(t => '#' + t).join(' ')) : 'Choose…'}</summary><div class="chiprow">${tags.map(t => chip('tag', t, '#' + t, st.tags.includes(t))).join('')}<input class="newtag" id="a_newtag" placeholder="+ new tag"></div></details>`);
+    if(!list){
+      h += prow('AI', false, !!st.ai, psel('data-pick="ai" aria-label="AI ticket"', [['', 'No'], ['1', 'Yes · Claude or Codex']], st.ai ? '1' : ''));
+      if(st.ai) h += prow('Brief', false, !!(st.aiBrief || '').trim(), `<textarea id="a_aibrief" placeholder="What to do, where the files are, what done looks like">${esc(st.aiBrief || '')}</textarea>`, true);
+      h += prow('Repeat', false, !!st.repeat, psel('data-pick="repeat" aria-label="Repeat"', [['','Never'],['day','Daily'],['week','Weekly'],['month','Monthly'],['year','Yearly']], st.repeat));
+    }
+    h += prow('Notes', false, !!st.notes.trim(), `<textarea id="a_notes">${esc(st.notes)}</textarea>`, true);
+    return h;
+  };
   const draw = () => {
     const tags = allTags().slice(0, 18).concat(st.tags.filter(t => !allTags().slice(0,18).includes(t)));
     const companies = data.settings.companies.concat(st.newCompanies);
     const colls = data.settings.collections.concat(st.newCollections);
+    const phone = isNarrow();
     ov.innerHTML = `<div class="modal" role="dialog">
       <form id="addform" autocomplete="off">
         <input class="bigtitle" id="a_title" placeholder="What's on your mind?" value="${esc(st.title)}">
-        <div class="hint" style="display:block;margin-top:6px">Shorthand still works in the title: <code>!high</code> <code>@ZQN</code> <code>^fri</code> <code>~S</code> <code>#tag</code> <code>*weekly</code></div>
+        ${phone ? phoneFields(tags, companies, colls) : `
         <div class="sec"><div class="k">Type</div><div class="chiprow">${TYPES.map(t => chip('type', t[0], t[1], st.type===t[0])).join('')}</div></div>
         ${st.type==='list' ? `<div class="sec"><div class="k">List</div><div class="chiprow">${colls.map(c => chip('coll', c, c, st.collection===c)).join('')}${chip('coll','__new','+ New list',false,' newc')}</div></div>` : ''}
         ${st.type==='list' ? '' : `
@@ -2585,7 +2631,7 @@ function openAdd(forcedType){
         ${st.type==='list' ? '' : `<div class="sec"><div class="k">AI</div><div class="chiprow">${chip('ai', '1', 'AI ticket · Claude or Codex can do this', st.ai)}</div></div>
         ${st.ai ? `<div class="sec"><div class="k">Brief for the AI</div><textarea id="a_aibrief" style="width:100%;min-height:60px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)" placeholder="What to do, where the files are, what done looks like">${esc(st.aiBrief||'')}</textarea></div>` : ''}
         <div class="sec"><div class="k">Repeat</div><div class="chiprow">${[['','Never'],['day','Daily'],['week','Weekly'],['month','Monthly'],['year','Yearly']].map(r => chip('rep', r[0], r[1], st.repeat===r[0])).join('')}</div></div>`}
-        <div class="sec"><div class="k">Notes</div><textarea id="a_notes" style="width:100%;min-height:60px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)">${esc(st.notes)}</textarea></div>
+        <div class="sec"><div class="k">Notes</div><textarea id="a_notes" style="width:100%;min-height:60px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)">${esc(st.notes)}</textarea></div>`}
         <div class="actions">
           <button class="btn primary" data-go="add">Add</button>
           <button class="btn" data-go="more" type="button" title="Add and keep the tags for the next one">Add + another</button>
@@ -2598,7 +2644,7 @@ function openAdd(forcedType){
     if(q('a_kind')) st.kind = q('a_kind').value;
     if(q('a_area')) st.area = q('a_area').value;
     if(q('a_aibrief')) st.aiBrief = q('a_aibrief').value;
-    if(q('a_size')) st.size = readSlider(q('a_size'));
+    const sz = q('a_size'); if(sz) st.size = sz.tagName === 'SELECT' ? (+sz.value || '') : readSlider(sz);
     st.title = q('a_title').value; st.due = q('a_due')?.value || ''; st.time = q('a_time')?.value || ''; st.notes = q('a_notes').value;
     const nt = q('a_newtag').value.split(/[,\s]+/).map(x=>x.replace(/^#/,'').trim().toLowerCase()).filter(Boolean);
     nt.forEach(t => { if(!st.tags.includes(t)) st.tags.push(t); });
@@ -2663,7 +2709,21 @@ function openAdd(forcedType){
     const y = ov.querySelector('.modal').scrollTop;
     draw(); ov.querySelector('.modal').scrollTop = y;
   });
-  ov.addEventListener('change', e => { if(e.target.id === 'a_due'){ grab(); if(st.due) st.when = ''; const y = ov.querySelector('.modal').scrollTop; draw(); ov.querySelector('.modal').scrollTop = y; } });
+  const redraw = () => { const y = ov.querySelector('.modal').scrollTop; draw(); ov.querySelector('.modal').scrollTop = y; };
+  ov.addEventListener('change', e => {
+    const t = e.target;
+    if(t.id === 'a_due'){ grab(); if(st.due) st.when = ''; redraw(); return; }
+    if(t.dataset.pick){ grab(); const k = t.dataset.pick, v = t.value;
+      if(k === 'company' && v === '__new'){ const n = (prompt('New company name')||'').trim(); if(n){ if(!data.settings.companies.includes(n) && !st.newCompanies.includes(n)) st.newCompanies.push(n); st.company = n; } }
+      else if(k === 'collection' && v === '__new'){ const n = (prompt('New list name, e.g. Podcasts')||'').trim(); if(n){ if(!data.settings.collections.includes(n) && !st.newCollections.includes(n)) st.newCollections.push(n); st.collection = n; } }
+      else if(k === 'ai') st.ai = !!v;
+      else { st[k] = v; if(k === 'when' && v) st.due = ''; }
+      redraw(); return; }
+    if(['a_kind','a_area','a_size','a_time'].includes(t.id) && t.closest('.prow')){ grab(); redraw(); }
+  });
+  // Phone markers for the text boxes follow the typing without redrawing (which would drop the keyboard).
+  ov.addEventListener('input', e => { const t = e.target; if((t.id === 'a_notes' || t.id === 'a_aibrief') && t.closest('.prow')){ const i = t.closest('.prow').querySelector('.ind'); i.classList.toggle('on', !!t.value.trim()); i.classList.toggle('off', !t.value.trim()); } });
+  ov.addEventListener('toggle', e => { if(e.target.classList && e.target.classList.contains('pdrop')) st.tagsOpen = e.target.open; }, true);
   ov.addEventListener('keydown', e => { if(e.target.id === 'a_newtag' && e.key === 'Enter'){ e.preventDefault(); grab(); draw(); ov.querySelector('#a_newtag').focus(); } });
   document.addEventListener('keydown', onKey);
   draw(); document.body.appendChild(ov);
