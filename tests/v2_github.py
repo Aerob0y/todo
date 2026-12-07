@@ -117,14 +117,23 @@ try:
         pg = ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('dialog', lambda d: d.accept())
         pg.clock.set_fixed_time('2026-12-05T10:00:00Z')
         pg.goto('http://localhost:8766/v2/'); pg.wait_for_timeout(2000)
-        # Project cards and right column
-        check(pg.locator('.ghcard').count() == 7, 'seven project cards')
-        check(pg.locator('.ghcard.noacc:has-text("Pricing") .ghflag:has-text("no access")').count() == 1, 'Pricing flagged no access')
+        # Desktop opens on Home: tasks on the left, panels (with the GitHub columns) on the right
+        check(pg.locator('.v2:not(.v2full) .v2right .v2gh').count() == 1 and pg.locator('.v2main .area').count() == 1, 'home shows tasks + right column')
+        check(pg.locator('.ghcard').count() == 0, 'home main is tasks, not GitHub')
         check(pg.locator('.v2gh [data-ghdoc="Aerob0y/todo|docs/plans/github-area.md"]').count() == 1, 'plan in right column')
         check(pg.locator('.v2gh > div:nth-child(2) .ghchip').count() == 3, 'backlog column holds inbox + backlog')
         check(pg.locator('.v2gh > div:nth-child(3) .ghchip:has-text("Rework charts")').count() == 1, 'doing in Current column')
         check(pg.locator('.v2gh > div:nth-child(4) .ghchip:not(.ghrep)').count() == 1 and pg.locator('.v2gh > div:nth-child(4) .ghrep').count() == 1, 'review issue in Responses (its report not repeated, closed issue report hidden)')
         check(pg.locator('.ghchip:has-text("Not an AI issue")').count() == 0, 'non-AI issues hidden')
+        pg.screenshot(path=os.path.join(OUT, 'v2-home.png'))
+        # GitHub tab opens full width with the tab bar across the top
+        pg.click('.v2nav[data-v2view="github"]'); pg.wait_for_timeout(500)
+        check(pg.locator('.v2full > .v2navs .v2nav[data-v2view="home"]').count() == 1 and pg.locator('.v2right').count() == 0, 'full-width GitHub with Home tab')
+        check(pg.locator('.v2nav.on[data-v2view="github"]').count() == 1, 'GitHub tab marked on')
+        nav_w = pg.evaluate("document.querySelector('.v2full > .v2navs').getBoundingClientRect().width")
+        check(nav_w > 1500, f'tab bar spans the page ({nav_w})')
+        check(pg.locator('.ghcard').count() == 7, 'seven project cards')
+        check(pg.locator('.ghcard.noacc:has-text("Pricing") .ghflag:has-text("no access")').count() == 1, 'Pricing flagged no access')
         pg.screenshot(path=os.path.join(OUT, 'v2-gh-projects.png'))
         # Project page with STATUS and image
         pg.click('.ghcard:has-text("todo")'); pg.wait_for_timeout(800)
@@ -175,7 +184,9 @@ try:
         pg.click('[data-ghtab="reports"]'); pg.wait_for_timeout(300)
         check(pg.locator('.ghreport.need:has-text("Smoke test for v2") .ghbadge.done').count() == 1, 'report feed entry with badge and needs flag')
         pg.screenshot(path=os.path.join(OUT, 'v2-gh-reports.png'))
-        # Responses: reports for closed issues hidden, dismiss with x, Done closes issue
+        # Responses (Home's GitHub panel): reports for closed issues hidden, dismiss with x, Done closes issue
+        pg.click('.v2nav[data-v2view="home"]'); pg.wait_for_timeout(400)
+        check(pg.locator('.v2right .v2gh').count() == 1, 'Home tab returns to the split layout')
         check(pg.locator('.ghrep[href="https://github.com/x#c3"]').count() == 0, 'report for closed issue hidden')
         check(pg.locator('.ghrep[href="https://github.com/x#c1old"]').count() == 0, 'only latest report per issue')
         if pg.locator('.ghrep[href="https://github.com/x#c2"]').count():
@@ -184,12 +195,14 @@ try:
             check(len(pg.context.pages) == 1, 'dismiss does not open link')
             check(pg.locator('.ghrep[href="https://github.com/x#c1old"]').count() == 0, 'older report stays hidden after dismissing latest')
         else: check(False, 'report chip for open issue shown in Responses')
+        pg.click('.v2nav[data-v2view="github"]'); pg.wait_for_timeout(400)
         pg.click('[data-ghtab="trays"]'); pg.wait_for_timeout(300); pg.click('[data-ghtray="ai:review"] [data-ghissue="Aerob0y/todo#12"]'); pg.wait_for_timeout(200)
         pg.screenshot(path=os.path.join(OUT, 'v2-gh-card-done.png'))
         pg.click('.ghmodal [data-ghact="done"]'); pg.wait_for_timeout(400)
         check(any(c[0] == 'PATCH' and c[2] == '/issues/12' and c[3].get('state') == 'closed' for c in calls), 'Done closes issue')
         check(pg.locator('[data-ghissue="Aerob0y/todo#12"]').count() == 0, 'closed issue leaves Responses')
         # Time Tracker
+        pg.click('.v2nav[data-v2view="home"]'); pg.wait_for_timeout(400)
         check(pg.locator('.ttside .ttrow').count() == 2, 'time side panel bars')
         pg.click('.v2nav[data-v2view="time"]'); pg.wait_for_timeout(500)
         check(pg.locator('.tttable tr.tot td.num.on:has-text("90.5h")').count() == 1, 'time table total for November')
@@ -207,6 +220,10 @@ try:
         check(pg.locator('.ttinvs .ttinv').count() == 6, 'all tab shows everything')
         pg.click('[data-ttinv="draft"]'); pg.wait_for_timeout(200)
         pg.screenshot(path=os.path.join(OUT, 'v2-time.png'), full_page=True)
+        pg.click('.v2nav[data-v2view="tasks"]'); pg.wait_for_timeout(400)
+        check(pg.locator('.v2full .v2main .area').count() == 1 and pg.locator('.v2full .v2top .v2add').count() == 1, 'full-width Tasks keeps filters and Add')
+        pg.screenshot(path=os.path.join(OUT, 'v2-tasks-full.png'))
+        pg.click('.v2nav[data-v2view="home"]'); pg.wait_for_timeout(300)
         # Phone
         ph = b.new_context(viewport={'width': 390, 'height': 844}, timezone_id='UTC', is_mobile=True, has_touch=True); ph.route('https://api.github.com/**', api); ph.add_init_script(INIT)
         pp = ph.new_page(); pp.on('pageerror', lambda e: errs.append('phone: ' + str(e)))
