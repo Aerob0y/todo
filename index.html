@@ -687,6 +687,27 @@ a.btn{color:var(--ink);text-decoration:none}
 .ttline{display:flex;justify-content:space-between;font-size:13px;color:#c3c9d9}
 .ttpre{white-space:pre-wrap;background:#181b2c;padding:6px;font:13px/1.4 Arial,Helvetica,sans-serif;margin:6px 0}
 .ttnote{font-size:12px;color:#f0c080;margin:4px 0 8px}.ttlines{font-size:12px;color:#96a0b8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ttchk{font:14px Arial,Helvetica,sans-serif;color:#eef0f6;max-width:820px}.ttchk .ghbar{flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.ttsum{margin:0 0 8px;line-height:1.5}.ttsum b{color:#fff}.ttsum .bad{color:#f07a6e}.ttsum .warn{color:#f2a23a}.ttsum .good{color:#3dba6d}
+.ttkey{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:#96a0b8;margin-bottom:6px}.ttkey i{display:inline-block;width:12px;height:10px;margin-right:4px;vertical-align:-1px}
+.ttauto{background:repeating-linear-gradient(135deg,var(--pc) 0 2px,#181b2c 2px 5px)!important}
+.ttcal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr)) minmax(44px,.8fr);gap:3px}
+.ttcal .hd{font-size:11px;color:#96a0b8;text-align:center}
+.ttd{background:#0e0f12;border:1px solid #2f3655;padding:2px 3px 3px;min-height:62px;cursor:pointer;display:flex;flex-direction:column;font:inherit;color:inherit;text-align:left}
+.ttd.blank{background:none;border:0;cursor:default}.ttd.wkend,.ttd.future{opacity:.55}
+.ttd.ok{border-color:#2c6e45}.ttd.short{border-color:#a8701f;background:#1d170c}.ttd.none{border-color:#8a2a24;background:#200f0e}.ttd.sel{outline:2px solid #fff}
+.ttd .dn{font-size:11px;color:#96a0b8;display:flex;justify-content:space-between}.ttd .dn s{text-decoration:none;color:#f07a6e}
+.ttd .col{flex:1;position:relative;margin:2px 0;display:flex;flex-direction:column-reverse}.ttd .col i{display:block;background:var(--pc)}
+.ttd .tg{position:absolute;left:0;right:0;border-top:1px dashed #eef0f6;opacity:.6}
+.ttd .hv{font-size:12px;text-align:right}.ttwk{display:flex;align-items:center;justify-content:flex-end;font-size:12px;color:#c3c9d9;padding-right:2px}.ttwk.over{color:#f07a6e;font-weight:700}
+.ttblocks{margin:8px 0 0;border-top:1px solid #2f3655}.ttblk{display:grid;grid-template-columns:96px 1fr auto;gap:2px 10px;padding:4px 0;border-bottom:1px solid #20243a;font-size:13px}
+.ttblk .t{color:#96a0b8}.ttblk .k{grid-column:2/4;font-size:12px;color:#96a0b8}.ttblk.other{opacity:.5}.ttblk.isauto .k{color:#f2a23a}.ttblk.drop{text-decoration:line-through;opacity:.5}
+.ttlog{display:flex;gap:3px;align-items:flex-end;height:70px;margin:6px 0 2px;max-width:820px}.ttlog>div{flex:1;display:flex;flex-direction:column;height:100%}
+.ttlog .col{flex:1;display:flex;flex-direction:column-reverse}.ttlog .col i{display:block}.ttlog span{font-size:10px;color:#96a0b8;text-align:center}
+.ttlast{font-size:13px;color:#c3c9d9}.ttlast.warn{color:#f2a23a}
+.ev{font-style:normal;font-size:9px;line-height:1;padding:1px 2px;margin-left:3px;background:#2f3655;color:#c3c9d9;vertical-align:1px}.ev.mine{background:var(--pc);color:#0b0c14}
+.ttev{font-size:12px;color:#c3c9d9;padding:6px 0;border-bottom:1px solid #2f3655;line-height:1.6}.ttev .off{color:#96a0b8}.ttev .on{color:#9fe3b6}
+.ttgit{display:grid;grid-template-columns:96px 1fr;gap:10px}.ttgit .t{color:#96a0b8}
 .v2top>:first-child{min-width:0;overflow:hidden;flex:1 1 auto}
 .v2tools{flex:0 0 auto;margin-left:auto}
 .v2top .status{max-width:150px}
@@ -1950,7 +1971,7 @@ function ttMain(){
   const grid = `<table class="tttable"><thead><tr><th>Client</th>${ms.map(m => `<th class="${m === sel ? 'on' : ''}"><button class="linkbtn" data-ttmonth="${m}">${ttMon(m)}</button></th>`).join('')}</tr></thead>
     <tbody>${clients.map(c => `<tr><td><i class="ttsw" style="background:${ttCol(c)}"></i>${esc(c)}</td>${ms.map(m => { const h = (tt.hours.months[m].clients[c] || {}).hours; return `<td class="num${m === sel ? ' on' : ''}">${h ? ttH(h) : ''}</td>`; }).join('')}</tr>`).join('')}
     <tr class="tot"><td>Total</td>${ms.map(m => `<td class="num${m === sel ? ' on' : ''}">${ttH(tt.hours.months[m].total)}</td>`).join('')}</tr></tbody></table>
-    <p class="ghnote">Billable hours from AutoTimesheet. ${ttH(mo.excluded)} excluded in ${ttMon(sel)} (overnight or idle), ${ttH(mo.flagged)} flagged to check.</p>`;
+    <p class="ghnote">Billable hours from AutoTimesheet. ${ttH(mo.excluded)} excluded in ${ttMon(sel)} (overnight or idle), ${ttH(mo.flagged)} flagged to check.</p>${ttCheck(sel)}`;
   const detail = Object.entries(mo.clients).sort((a, b) => b[1].hours - a[1].hours).map(([c, x]) => `<div class="ttcard" style="--pc:${ttCol(c)}"><div class="ttcardh"><b>${esc(c)}</b><span>${ttH(x.hours)}</span></div>
     ${Object.entries(x.projects).sort((a, b) => b[1] - a[1]).map(([p, h]) => `<div class="ttline"><span>${esc(p)}</span><span>${ttH(h)}</span></div>`).join('')}</div>`).join('');
   const inv = (tt.inv && tt.inv.invoices || []).slice();
@@ -1968,8 +1989,81 @@ function ttMain(){
 function ttClick(e){
   const m = e.target.closest('[data-ttmonth]'); if(m){ ui.ttMonth = m.dataset.ttmonth; saveUi(); render(); return true; }
   if(e.target.closest('[data-ttact="refresh"]')){ ttLoad(true); return true; }
+  const tc = e.target.closest('[data-ttclient]'); if(tc){ ui.ttClient = tc.dataset.ttclient; saveUi(); render(); return true; }
+  const td = e.target.closest('[data-ttday]'); if(td){ ttDay = ttDay === td.dataset.ttday ? '' : td.dataset.ttday; render(); return true; }
   const c = e.target.closest('[data-ttcopy]'); if(c){ navigator.clipboard && navigator.clipboard.writeText(c.dataset.ttcopy).then(() => setStatus('Copied invoice lines')); return true; }
   return false;
+}
+/* Hours check: each day of the selected month for one client, split into confirmed (clicked or kept) and
+   auto-filled hours, against that client's rules from hours.json (rules: {dailyTarget: h per weekday, weeklyCap: h}).
+   Click a day to see the blocks it was made of. Below: logging quality for the last 14 days. */
+let ttDay = '';   // selected day, not saved
+const ttIso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+function ttCheck(sel){
+  const H = tt.hours, mo = H.months[sel], rules = {}, R = H.rules || {};
+  Object.keys(R).forEach(k => { if(R[k] && (R[k].dailyTarget || R[k].weeklyCap)) rules[k] = R[k]; });
+  const cs = Object.keys(mo.clients).concat(Object.keys(rules).filter(c => !mo.clients[c]))
+    .sort((a, b) => (!!rules[b] - !!rules[a]) || ((mo.clients[b] || {}).hours || 0) - ((mo.clients[a] || {}).hours || 0));
+  if(!cs.length) return '';
+  const c = cs.includes(ui.ttClient) ? ui.ttClient : cs[0], x = mo.clients[c] || {hours:0, days:{}}, r = rules[c] || {};
+  const split = x.split || null, ex = (mo.excludedDays || {})[c] || {}, tgt = +r.dailyTarget || 0, cap = +r.weeklyCap || 0;
+  const repoCl = R.repos || {}, today = ttIso(new Date()), [y, m] = sel.split('-').map(Number), n = new Date(y, m, 0).getDate();
+  const ds = Array.from({length:n}, (_, k) => { const dt = new Date(y, m - 1, k + 1), d = ttIso(dt), h = (x.days || {})[d] || 0, sp = split && split[d];
+    const e = (H.evidence || {})[d] || {}, all = Object.values(mo.clients).reduce((s, v) => s + ((v.days || {})[d] || 0), 0);
+    return {d, k:k + 1, wd:(dt.getDay() + 6) % 7, h, all, cf:sp ? sp[0] : (split ? 0 : h), au:sp ? sp[1] : 0, ex:ex[d] || 0, future:d > today, pc:(e.pc || []).length, git:(e.git || []).length, gitC:(e.git || []).filter(g => repoCl[g[1]] === c).length}; });
+  const work = ds.filter(o => o.wd < 5), past = work.filter(o => !o.future);
+  const scale = Math.max(tgt, ...ds.map(o => o.h), 1);
+  const st = o => o.future ? 'future' : o.wd > 4 ? (o.h ? '' : 'wkend') : tgt ? (o.h >= tgt ? 'ok' : o.h > 0 ? 'short' : 'none') : '';
+  const cell = o => `<button class="ttd ${st(o)}${ttDay === o.d ? ' sel' : ''}" data-ttday="${o.d}" title="${esc(o.d)}: ${ttH(o.h)} logged${split ? ' (' + ttH(o.cf) + ' confirmed, ' + ttH(o.au) + ' auto-filled)' : ''}${o.ex ? ', ' + ttH(o.ex) + ' dropped (overnight or idle)' : ''}">
+    <span class="dn"><span>${o.k}${o.pc ? '<em class="ev" title="PC in use">pc</em>' : ''}${o.git ? `<em class="ev${o.gitC ? ' mine' : ''}" title="${o.git} commit${o.git > 1 ? 's' : ''}${o.gitC ? ', ' + o.gitC + ' in ' + esc(c) + ' repos' : ''}">git</em>` : ''}</span>${o.ex ? `<s>−${ttH(o.ex)}</s>` : ''}</span>
+    <span class="col">${split ? `<i style="height:${o.cf / scale * 100}%"></i><i class="ttauto" style="height:${o.au / scale * 100}%"></i>` : `<i style="height:${o.h / scale * 100}%"></i>`}${tgt && o.wd < 5 ? `<span class="tg" style="bottom:${tgt / scale * 100}%"></span>` : ''}</span>
+    <span class="hv">${o.h ? ttH(o.h) : (tgt && o.wd < 5 && !o.future ? '0' : '')}</span></button>`;
+  const rows = []; let wk = Array(ds[0].wd).fill(null);
+  ds.forEach(o => { wk.push(o); if(o.wd === 6 || o.k === n){ while(wk.length < 7) wk.push(null); rows.push(wk); wk = []; } });
+  const wkTot = w => w.filter(Boolean).reduce((s, o) => s + o.h, 0);
+  const over = cap ? rows.filter(w => wkTot(w) > cap).length : 0;
+  const cal = `<div class="ttcal" style="--pc:${ttCol(c)}">${['Mon','Tue','Wed','Thu','Fri','Sat','Sun','Week'].map(d => `<span class="hd">${d}</span>`).join('')}
+    ${rows.map(w => w.map(o => o ? cell(o) : '<span class="ttd blank"></span>').join('') + `<span class="ttwk${cap && wkTot(w) > cap ? ' over' : ''}" title="${cap ? 'Cap ' + cap + 'h a week' : 'Week total'}">${wkTot(w) ? ttH(wkTot(w)) : ''}</span>`).join('')}</div>`;
+  const tot = ds.reduce((s, o) => s + o.h, 0), cf = ds.reduce((s, o) => s + o.cf, 0), au = ds.reduce((s, o) => s + o.au, 0), exT = ds.reduce((s, o) => s + o.ex, 0);
+  const sum = [];
+  if(tgt){
+    const shortD = past.filter(o => o.h > 0 && o.h < tgt), none = past.filter(o => !o.h), gap = past.reduce((s, o) => s + Math.max(0, tgt - o.h), 0);
+    sum.push(`Bill <b>${work.length} weekdays × ${ttH(tgt)} = ${ttH(work.length * tgt)}</b>${past.length < work.length ? ` (${past.length} weekdays so far = ${ttH(past.length * tgt)})` : ''}.`);
+    sum.push(gap ? `<span class="${none.length ? 'bad' : 'warn'}">${ttH(gap)} short of ${ttH(tgt)} a day</span>: ${none.length} weekday${none.length === 1 ? '' : 's'} with nothing logged, ${shortD.length} under ${ttH(tgt)}.` : `<span class="good">Every weekday so far has ${ttH(tgt)} or more.</span>`);
+  }
+  const hasEv = o => o.pc || o.git;
+  if(tgt){ const sh = past.filter(o => o.h < tgt && hasEv(o)); if(sh.length) sum.push(`${sh.length} of the short weekdays show PC or git activity (${sh.map(o => o.k).join(', ')}): click one to see what you were doing.`); }
+  const idle = ds.filter(o => !o.all && hasEv(o) && !o.future);
+  if(idle.length && H.evidence) sum.push(`<span class="warn">${idle.length} day${idle.length > 1 ? 's' : ''} with activity but no hours for any client</span> (${idle.map(o => o.k).join(', ')}).`);
+  if(cap) sum.push(over ? `<span class="bad">${over} week${over > 1 ? 's' : ''} over the ${ttH(cap)} cap.</span>` : `No week over the ${ttH(cap)} cap.`);
+  sum.push(`Logged <b>${ttH(tot)}</b>${split ? `: <b>${ttH(cf)}</b> confirmed (clicked or kept), <span class="${au > cf ? 'warn' : ''}"><b>${ttH(au)}</b> auto-filled</span>` : ''}${exT ? `, plus ${ttH(exT)} dropped (overnight or idle)` : ''}.`);
+  const blocks = (H.blocks || []).filter(b => b.date === ttDay);
+  const ev = (H.evidence || {})[ttDay] || {};
+  const evHtml = (ev.pc || ev.git) ? `<div class="ttev">${ev.pc ? `<div><b>PC</b> ${ev.pc.map(([t, e]) => `<span class="${/Sleep|Sign out|Shutdown/.test(e) ? 'off' : 'on'}">${esc(t)} ${esc(e)}</span>`).join(' · ')}</div>` : ''}
+      ${(ev.git || []).map(([t, r, m]) => `<div class="ttgit"><span class="t">${esc(t)}</span><span>${repoCl[r] ? `<i class="ttsw" style="background:${ttCol(repoCl[r])}"></i>` : ''}<b>${esc(r)}</b> ${esc(m)}</span></div>`).join('')}</div>` : '';
+  const detail = ttDay && ttDay.startsWith(sel) ? `<div class="ttblocks"><h3 class="ghh">${esc(ttDay)}</h3>${evHtml}${blocks.length ? blocks.map(b => { const a = b.hours - (b.confirmed || 0);
+      return `<div class="ttblk${b.client !== c ? ' other' : ''}${b.confirmed ? '' : ' isauto'}${b.billable === false ? ' drop' : ''}"><span class="t">${esc(b.start)}–${esc(b.end)}</span><span><i class="ttsw" style="background:${ttCol(b.client)}"></i>${esc(b.client)} · ${esc(b.person)} / ${esc(b.project)}</span><b>${ttH(b.hours)}</b>
+        <span class="k">${b.confirmed ? (a ? ttH(b.confirmed) + ' confirmed, ' + ttH(a) + ' auto-filled' : 'confirmed') : 'all auto-filled'}${b.how ? ' · ' + esc(b.how) : ''}${b.issue ? ' · ' + esc(b.issue) : ''}</span></div>`; }).join('') : `<p class="ghnote">${(H.blocks || []).length && ttDay < H.blocks[0].date ? 'No block detail for this day (only the last 3 months are kept).' : 'Nothing in the tracker this day.'}</p>`}</div>` : '';
+  return `<h3 class="ghh">Hours check · ${ttMon(sel)}</h3><div class="ttchk">
+    <div class="ghbar">${cs.map(k => `<button class="ghtab${k === c ? ' on' : ''}" data-ttclient="${esc(k)}"><i class="ttsw" style="background:${ttCol(k)}"></i>${esc(k)}</button>`).join('')}</div>
+    <div class="ttsum">${sum.map(t => `<div>${t}</div>`).join('')}</div>
+    <div class="ttkey" style="--pc:${ttCol(c)}"><span><i style="background:var(--pc)"></i>confirmed</span>${split ? '<span><i class="ttauto"></i>auto-filled</span>' : ''}${tgt ? `<span><i style="border-top:1px dashed #eef0f6;height:0"></i>${ttH(tgt)} a weekday</span><span><i style="border:1px solid #8a2a24"></i>nothing logged</span><span><i style="border:1px solid #a8701f"></i>under ${ttH(tgt)}</span>` : ''}${H.evidence ? `<span><em class="ev">pc</em><em class="ev">git</em>PC in use, commits (coloured = this client's repos)</span>` : ''}<span>Click a day for its blocks</span></div>
+    ${cal}${detail}${ttLogStrip()}</div>`;
+}
+function ttLogStrip(){
+  const H = tt.hours, days = (H.days || []).slice(-14);
+  if(!days.length) return '';
+  const K = [['clicked','#3dba6d','clicked'],['kept','#2f8fd8','kept'],['auto','#f2a23a','auto-filled'],['gap','#64748b','idle gap filled'],['overnight','#c7332b','overnight']];
+  const max = Math.max(...days.map(d => d.work), 1);
+  let last = '';
+  if(H.lastEntry){ const t = new Date(H.lastEntry.replace(' ', 'T')), mins = Math.round((Date.now() - t) / 60000), now = new Date();
+    const ago = mins < 60 ? mins + ' min' : mins < 48 * 60 ? Math.round(mins / 60) + 'h' : Math.round(mins / 1440) + ' days';
+    const warn = mins > 45 && now.getDay() > 0 && now.getDay() < 6 && now.getHours() >= 8 && now.getHours() < 18;
+    const td = days.find(d => d.date === ttIso(now));
+    last = `<span class="ttlast${warn ? ' warn' : ''}">Last entry ${esc(ago)} ago (${esc(H.lastEntry.slice(5))})${warn ? ': fill in the gap while you remember it' : ''}${td ? ` · today ${ttH(td.work)}, ${Math.round((td.clicked + td.kept) / (td.work || 1) * 100)}% confirmed` : ''}</span>`; }
+  return `<h3 class="ghh">Logging, last 14 days</h3>${last}
+    <div class="ttlog">${days.map(d => `<div title="${esc(d.date)}: ${ttH(d.work)} work · ${K.map(([k, , l]) => l + ' ' + ttH(d[k] || 0)).join(', ')} · ${Math.round((d.clicked + d.kept) / (d.work || 1) * 100)}% confirmed · ${esc(d.first)}–${esc(d.last)}"><span class="col">${K.slice(0, 4).map(([k, col]) => `<i style="height:${(d[k] || 0) / max * 100}%;background:${col}"></i>`).join('')}</span><span>${+d.date.slice(8)}</span></div>`).join('')}</div>
+    <div class="ttkey">${K.slice(0, 4).map(([, col, l]) => `<span><i style="background:${col}"></i>${l}</span>`).join('')}<span>Hover a day for overnight and idle time</span></div>`;
 }
 /* ===================== GitHub area (v2) ===================== */
 const GH_DEFAULT = ['todo','disclosure-accounts','Altitude','formula-map','Pricing','altitude-charts','number-eight-wire'].map(r => ({repo:'Aerob0y/' + r}));
