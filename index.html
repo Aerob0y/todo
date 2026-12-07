@@ -233,9 +233,10 @@ body.pixel .nhide{color:#fff}
 .ndate .iconbtn{padding:3px 9px}
 .note{width:100%;min-height:200px;height:calc(100% - 60px);border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--bg);resize:vertical;font:14px/1.5 system-ui,sans-serif}
 .noteapp{display:grid;grid-template-columns:190px minmax(0,1fr);gap:8px;min-height:260px;height:calc(100% - 38px)}
+.noteapp.side-hidden{grid-template-columns:minmax(0,1fr)}.note-row{display:flex;align-items:stretch}.note-row .note-title-row{flex:1;min-width:0}.note-row-act{border:0;background:none;color:var(--muted);padding:0 5px;opacity:.55}.note-row:hover .note-row-act,.note-row-act:focus{opacity:1}.note-tools-gap{flex:1}.note-empty{padding:14px}.note-side-toggle{font-weight:600}
 .note-side{border:1px solid var(--line);background:var(--soft);border-radius:8px;padding:7px;overflow:auto}.note-side-tools{display:flex;gap:4px;margin-bottom:7px}.note-side-tools button,.note-tools button{border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:4px 7px;font-size:12px}.note-side-tools button:first-child{margin-left:auto}
 .note-folder,.note-title-row{display:block;width:100%;border:0;background:transparent;text-align:left;padding:6px 7px;border-radius:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}.note-folder{font-weight:650;color:var(--muted)}.note-folder:hover,.note-folder.over,.note-title-row:hover,.note-title-row.on{background:var(--panel);color:var(--ink)}.note-title-row{padding-left:17px}
-.note-editor{min-width:0;display:flex;flex-direction:column}.note-tools{display:flex;gap:4px;margin-bottom:7px;align-items:center}.note-tools .filetool{margin-left:auto}.note-title{width:100%;border:0;border-bottom:1px solid var(--line);background:transparent;padding:5px 2px;font:600 16px system-ui,sans-serif;color:var(--ink)}.note-title:focus{outline:0;border-color:var(--ac)}
+.note-editor{min-width:0;display:flex;flex-direction:column}.note-tools{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:7px;align-items:center}.note-tools .filetool{margin-left:auto}.note-title{width:100%;border:0;border-bottom:1px solid var(--line);background:transparent;padding:5px 2px;font:600 16px system-ui,sans-serif;color:var(--ink)}.note-title:focus{outline:0;border-color:var(--ac)}
 .note-body{flex:1;min-height:190px;border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--bg);overflow:auto;font:14px/1.5 system-ui,sans-serif}.note-body:focus{outline:2px solid color-mix(in srgb,var(--ac) 45%,transparent);outline-offset:-2px}.note-body p:first-child{margin-top:0}.note-body ul,.note-body ol{padding-left:1.4em}
 .moveto{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:5px 8px;font-size:13px}
 .bin{position:relative;width:38px;height:34px;padding:0;display:grid;place-items:center;font-size:18px}
@@ -860,6 +861,8 @@ async function save(){
     if(pending.length && !statusErr) setTimeout(save, 300);
   }
 }
+const NOTE_KINDS = [['scratch','Scratch'],['snippets','Snippets'],['details','My details'],['docs','Docs']];
+const textToNoteHtml = t => esc(String(t||'')).replace(/\r/g,'').split('\n').join('<br>');
 function normalise(d){
   d = d || emptyData();
   d.settings = Object.assign(emptyData().settings, d.settings || {});
@@ -870,7 +873,14 @@ function normalise(d){
   d.notes.details = Array.isArray(d.notes.details) ? d.notes.details : [];
   d.notes.library = Object.assign({folders:[], items:[]}, d.notes.library || {});
   d.notes.library.folders = (d.notes.library.folders || []).map(f => typeof f === 'string' ? {id:uid(), name:f} : f).filter(f => f && f.id && f.name);
-  d.notes.library.items = (d.notes.library.items || []).map(n => Object.assign({id:uid(), title:'', body:'', folder:'', created:nowIso(), updated:nowIso()}, n));
+  d.notes.library.items = (d.notes.library.items || []).map(n => Object.assign({id:uid(), kind:'docs', title:'', body:'', folder:'', created:nowIso(), updated:nowIso()}, n));
+  if(!d.notes.unified){ // one-off: Scratch, Snippets and My details become ordinary notes; the old arrays are kept untouched as a backup
+    const lib = d.notes.library.items, add = (kind, id, title, text, created) => { if(id && !lib.some(n => n.id === id)) lib.push({id, kind, title:title||'', body:textToNoteHtml(text), folder:'', created:created||'', updated:created||''}); };
+    d.notes.scratchEntries.forEach(n => add('scratch', n.id, n.created ? '' : 'Scratch', n.text, n.created));
+    d.notes.snippets.forEach(n => add('snippets', n.id, n.name, n.text));
+    d.notes.details.forEach(n => add('details', n.id, n.label, n.value));
+    d.notes.unified = true;
+  }
   d.bin = (d.bin || []).filter(x => !x.binnedAt || Date.now() - Date.parse(x.binnedAt) < 30 * 86400000);
   d.items = (d.items || []).map(i => { const x = Object.assign({tags:[], notes:'', done:false, archived:false, order:0}, i); if(OLD_SIZE[x.size]) x.size = OLD_SIZE[x.size]; if(x.type === 'list') stripListFields(x); if(x.type === 'task' && !x.done && !x.archived && !taskReady(x)) x.type = 'holding'; return x; });
   return d;
@@ -1386,12 +1396,9 @@ function notesHtml(){
   const open = ui.notesOpen || ui.focusArea === 'notes' || (isNarrow() && (ui.openAreas || []).includes('notes'));
   if(!open) return '';
   const tab = ['scratch','snippets','details','docs','lists'].includes(ui.bookTab) ? ui.bookTab : 'scratch';
-  const tabs = `<nav class="book-tabs" aria-label="Notebook tabs">${[['scratch','Scratch'],['snippets','Snippets'],['details','My details'],['docs','Docs'],['lists','Lists']].map(([key,label])=>`<button data-book-tab="${key}" aria-pressed="${tab===key}">${label}</button>`).join('')}</nav>`;
+  const tabs = `<nav class="book-tabs" aria-label="Notebook tabs">${NOTE_KINDS.concat([['lists','Lists']]).map(([key,label])=>`<button data-book-tab="${key}" aria-pressed="${tab===key}">${label}</button>`).join('')}</nav>`;
   let content = '';
-  if(tab==='scratch') content = `<form id="scratch_form"><textarea id="scratch_text" placeholder="New entry" aria-label="Scratch entry">${esc(scratchDraft)}</textarea><button class="btn">New entry</button></form><div class="scratch-entries">${data.notes.scratchEntries.slice().reverse().map(n=>`<article><time>${n.created?esc(new Date(n.created).toLocaleString()):'Scratch'}</time><pre>${esc(n.text)}</pre></article>`).join('')}</div>`;
-  if(tab==='snippets') content = `<button class="btn" data-book-new="snippets">+ Snippet</button><div class="book-cards">${data.notes.snippets.map(n=>`<article data-book-id="${esc(n.id)}"><h3>${esc(n.name)}</h3><pre>${esc(n.text)}</pre><div class="book-actions"><button class="btn" data-book-action="copy" data-book-kind="snippets">Copy</button><button class="btn" data-book-action="edit" data-book-kind="snippets">Edit</button><button class="btn" data-book-action="up" data-book-kind="snippets" aria-label="Move ${esc(n.name)} up">↑</button><button class="btn" data-book-action="down" data-book-kind="snippets" aria-label="Move ${esc(n.name)} down">↓</button><button class="btn" data-book-action="delete" data-book-kind="snippets">Delete</button></div></article>`).join('')}</div>`;
-  if(tab==='details') content = `${!LS.get('detailsWarning',false)?`<div class="details-warning" role="note">Stored as plain text in your data repo and browser. Not for real passwords.<button class="btn" data-act="detailswarning">Got it</button></div>`:''}<button class="btn" data-book-new="details">+ Detail</button><div class="book-cards">${data.notes.details.map(n=>`<article class="detail-row" data-book-id="${esc(n.id)}"><button class="detail-copy" data-book-action="copy" data-book-kind="details"><b>${esc(n.label)}</b><span>${esc(n.value)}</span></button><button class="btn" data-book-action="edit" data-book-kind="details">Edit</button><button class="btn" data-book-action="delete" data-book-kind="details">Delete</button></article>`).join('')}</div>`;
-  if(tab==='docs') content = ui.notebookOpen ? `<button class="btn" data-act="noteapp">← Library</button>${notebookHtml()}` : `${noteAppHtml()}${data.notes.longterm?`<details class="legacy-doc"><summary>Long term</summary>${markdown(data.notes.longterm)}</details>`:''}${Object.entries(data.notes.daily).map(([day,text])=>`<details class="legacy-doc"><summary>${esc(day)}</summary>${markdown(text)}</details>`).join('')}`;
+  if(tab!=='lists') content = ui.notebookOpen ? notebookHtml() : `${tab==='details' && !LS.get('detailsWarning',false)?`<div class="details-warning" role="note">Stored as plain text in your data repo and browser. Not for real passwords.<button class="btn" data-act="detailswarning">Got it</button></div>`:''}${noteAppHtml(tab)}${tab==='docs' ? `${data.notes.longterm?`<details class="legacy-doc"><summary>Long term</summary>${markdown(data.notes.longterm)}</details>`:''}${Object.entries(data.notes.daily).map(([day,text])=>`<details class="legacy-doc"><summary>${esc(day)}</summary>${markdown(text)}</details>`).join('')}` : ''}`;
   if(tab==='lists'){
     const items=data.items.filter(i=>i.type==='list' && !i.archived), groups=new Map();
     items.forEach(i=>{const key=i.collection||'Lists';if(!groups.has(key))groups.set(key,[]);groups.get(key).push(i);});
@@ -1399,25 +1406,15 @@ function notesHtml(){
   }
   return `<div class="book">${tabs}<div class="book-content">${content}</div></div>`;
 }
-let scratchDraft = '';
 function addScratch(text){
   text=text.trim(); if(!text)return;
-  const entry={id:uid(),created:nowIso(),text};
-  mutate(d=>{if(!d.notes.scratchEntries.some(x=>x.id===entry.id))d.notes.scratchEntries.push({...entry});},'Scratch entry');
+  const entry={id:uid(),kind:'scratch',title:'',body:textToNoteHtml(text),folder:'',created:nowIso(),updated:nowIso()};
+  mutate(d=>{if(!d.notes.library.items.some(x=>x.id===entry.id))d.notes.library.items.push({...entry});},'Scratch entry');
 }
 async function copyNotebook(text){
   try{await navigator.clipboard.writeText(text);toast('Copied');}catch(_){prompt('Copy',text);}
 }
-function editNotebookRecord(kind, id){
-  const original=data.notes[kind].find(x=>x.id===id), record=original?{...original}:{id:uid()}, label=kind==='snippets'?'Name':'Label', value=kind==='snippets'?'Text':'Value';
-  const ov=document.createElement('div');ov.className='overlay';
-  ov.innerHTML=`<form class="modal book-edit"><h2>${kind==='snippets'?'Snippet':'Detail'}</h2><label for="book_name">${label}</label><input id="book_name" required value="${esc(record.name||record.label||'')}"><label for="book_value">${value}</label><textarea id="book_value" required>${esc(record.text||record.value||'')}</textarea><div class="actions"><button class="btn primary">Save</button><button class="btn" type="button" data-close-book>Cancel</button></div></form>`;
-  ov.querySelector('[data-close-book]').onclick=()=>ov.remove();
-  ov.onsubmit=e=>{e.preventDefault();const name=ov.querySelector('#book_name').value.trim(),text=ov.querySelector('#book_value').value;if(!name||!text.trim())return;
-    const entry=kind==='snippets'?{id:record.id,name,text}:{id:record.id,label:name,value:text};
-    mutate(d=>{const n=d.notes[kind].find(x=>x.id===entry.id);if(n)Object.assign(n,entry);else if(!original)d.notes[kind].push({...entry});},'Save '+kind);ov.remove();};
-  document.body.appendChild(ov);ov.querySelector('#book_name').focus();
-}
+function noteText(html){ const box = document.createElement('div'); box.innerHTML = cleanNoteHtml(html).replace(/<br\s*\/?>/gi,'\n').replace(/<\/(div|p|li)>/gi,'$&\n'); return box.textContent.replace(/\n+$/,''); }
 function openCapture(kind){
   const ov=document.createElement('div');ov.className='overlay';const label={note:'Note',holding:'Holding',ai:'Idea for AI'}[kind];
   ov.innerHTML=`<form class="modal capture-form"><h2>${label}</h2><textarea id="capture_text" placeholder="${label}" aria-label="${label}" required></textarea><div class="actions"><button class="btn primary">Save</button><button class="btn" type="button" data-capture-close>Cancel</button></div></form>`;
@@ -1427,30 +1424,36 @@ function openCapture(kind){
   ov.onsubmit=save;ov.querySelector('textarea').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing)save(e);};ov.querySelector('[data-capture-close]').onclick=()=>ov.remove();document.body.appendChild(ov);ov.querySelector('textarea').focus();
 }
 const noteLibrary = () => data.notes.library;
-const noteLabel = n => (n.title || '').trim() || new Date(n.created).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'});
-function noteAppHtml(){
-  const lib = noteLibrary(), folders = lib.folders, selected = lib.items.find(n => n.id === ui.noteId) || lib.items[0] || null;
-  if(selected && ui.noteId !== selected.id) ui.noteId = selected.id;
-  const shown = lib.items.filter(n => !ui.noteFolder || n.folder === ui.noteFolder).sort((a,b) => (b.updated||'').localeCompare(a.updated||''));
-  return `<div class="noteapp"><aside class="note-side"><div class="note-side-tools"><button data-act="newnote" title="New note">+</button><button data-act="newfolder" title="New folder">+ Folder</button></div>
+const noteLabel = n => (n.title || '').trim() || (n.created ? new Date(n.created).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'}) : 'Untitled');
+const noteKind = () => NOTE_KINDS.some(k => k[0] === ui.bookTab) ? ui.bookTab : 'scratch';
+function noteAppHtml(kind){
+  const lib = noteLibrary(), folders = lib.folders, mine = lib.items.filter(n => (n.kind||'docs') === kind);
+  ui.noteSel = ui.noteSel || {};
+  const sel = ui.noteSel[kind], selected = mine.find(n => n.id === sel) || (sel === '' ? null : mine.slice().sort((a,b) => (b.updated||'').localeCompare(a.updated||''))[0]) || null;
+  ui.noteId = selected ? selected.id : null;
+  const shown = mine.filter(n => !ui.noteFolder || n.folder === ui.noteFolder).sort((a,b) => (b.updated||'').localeCompare(a.updated||''));
+  const hidden = !!ui.noteSideHidden, side = `<button class="note-side-toggle" data-act="noteside" title="${hidden?'Show':'Hide'} the notes list" aria-pressed="${!hidden}">${hidden?'▸':'◂'} List</button>`;
+  return `<div class="noteapp${hidden?' side-hidden':''}">${hidden ? '' : `<aside class="note-side"><div class="note-side-tools"><button data-act="newnote" title="New note">+ New</button><button data-act="newfolder" title="New folder">+ Folder</button></div>
     <button class="note-folder${!ui.noteFolder?' on':''}" data-note-folder="">All notes</button>${folders.map(f => `<button class="note-folder${ui.noteFolder===f.id?' on':''}" data-note-folder="${f.id}" data-note-drop="${f.id}">▸ ${esc(f.name)}</button>`).join('')}
-    <div>${shown.map(n => `<button class="note-title-row${selected&&selected.id===n.id?' on':''}" data-note-id="${n.id}" data-note-drag="${n.id}" draggable="true" title="${esc(noteLabel(n))}">${esc(noteLabel(n))}</button>`).join('')}</div></aside>
-    <section class="note-editor">${selected ? `<div class="note-tools"><button data-note-format="bold" title="Bold"><b>B</b></button><button data-note-format="underline" title="Underline"><u>U</u></button><button data-note-format="insertUnorderedList" title="Bullets">•</button><button data-note-format="insertOrderedList" title="Numbered list">1.</button><button class="filetool" data-act="notebook" title="Open local Markdown files">Files</button></div><input id="note_title" class="note-title" placeholder="Title" value="${esc(selected.title||'')}"><div id="note_body" class="note-body" contenteditable="true" data-note-body="${selected.id}" placeholder="Start writing…">${cleanNoteHtml(selected.body||'')}</div>` : `<div class="note-tools"><button data-act="newnote">+ New note</button><button class="filetool" data-act="notebook">Files</button></div>`}</section></div>`;
+    <div>${shown.map(n => `<div class="note-row${selected&&selected.id===n.id?' on':''}"><button class="note-title-row${selected&&selected.id===n.id?' on':''}" data-note-id="${n.id}" data-note-drag="${n.id}" draggable="true" title="${esc(noteLabel(n))}">${esc(noteLabel(n))}</button><button class="note-row-act" data-note-copy="${n.id}" title="Copy ${esc(noteLabel(n))}" aria-label="Copy ${esc(noteLabel(n))}">⧉</button></div>`).join('') || '<p class="hint">No notes yet</p>'}</div></aside>`}
+    <section class="note-editor">${selected ? `<div class="note-tools">${side}<button data-note-format="bold" title="Bold"><b>B</b></button><button data-note-format="underline" title="Underline"><u>U</u></button><button data-note-format="insertUnorderedList" title="Bullets">•</button><button data-note-format="insertOrderedList" title="Numbered list">1.</button><span class="note-tools-gap"></span><button data-act="copynote" title="Copy this note">Copy</button><button data-act="closenote" title="Close this note">Close</button><button data-act="deletenote" title="Delete this note">Delete</button><button class="filetool" data-act="notebook" title="Open local Markdown files">Local file</button></div><input id="note_title" class="note-title" placeholder="Title" value="${esc(selected.title||'')}"><div id="note_body" class="note-body" contenteditable="true" data-note-body="${selected.id}" placeholder="Start writing…">${cleanNoteHtml(selected.body||'')}</div>` : `<div class="note-tools">${side}<button data-act="newnote">+ New note</button><span class="note-tools-gap"></span><button class="filetool" data-act="notebook">Local file</button></div><p class="hint note-empty">No note open. Pick one from the list or start a new one.</p>`}</section></div>`;
 }
 function cleanNoteHtml(html){ const box = document.createElement('div'); box.innerHTML = html || ''; const ok = new Set(['B','STRONG','U','EM','I','UL','OL','LI','BR','DIV','P']); [...box.querySelectorAll('*')].forEach(el => { if(!ok.has(el.tagName)) el.replaceWith(...el.childNodes); else [...el.attributes].forEach(a => el.removeAttribute(a.name)); }); return box.innerHTML; }
-let noteEditTimer = null;
+let noteEditTimer = null, noteEditFn = null;
 function queueNoteSave(){
   clearTimeout(noteEditTimer);
   const title=app.querySelector('#note_title')?.value || '', body=app.querySelector('#note_body')?.innerHTML || '', id=ui.noteId, stamp=nowIso(); if(!id)return;
-  noteEditTimer=setTimeout(()=>mutate(d=>{const n=d.notes.library.items.find(x=>x.id===id);if(n){n.title=title;n.body=cleanNoteHtml(body);n.updated=stamp;}},'Edit note'),650);
+  noteEditFn=()=>{noteEditFn=null;mutate(d=>{const n=d.notes.library.items.find(x=>x.id===id);if(n){n.title=title;n.body=cleanNoteHtml(body);n.updated=stamp;}},'Edit note');};
+  noteEditTimer=setTimeout(noteEditFn,650);
 }
+function flushNoteSave(){ clearTimeout(noteEditTimer); if(noteEditFn) noteEditFn(); }
 let noteDay = null, noteTimer = null, mdRecents = {notes:[], longterm:[]}, mdFiles = {notes:null, longterm:null};
 const notebookKind = () => ui.notebookKind || 'notes';
 const activeFile = () => mdFiles[notebookKind()];
 function notebookHtml(){
   const kind = notebookKind(), file = activeFile(), recent = mdRecents[kind].map((f,i) => `<button data-mdrecent="${i}" class="${file && file.name === f.name ? 'on' : ''}" title="Open ${esc(f.name)}">${esc(f.name)}</button>`).join('') || '<span class="hint">No recent files</span>';
   const content = file ? file.text : '';
-  return `<div class="notebook"><aside class="notebook-list"><button data-act="noteopen">Open file</button>${recent}</aside><section class="notebook-main"><div class="notebook-tools"><button data-act="mdnew">New</button><button data-act="mdpreview" class="${ui.mdPreview?'on':''}">${ui.mdPreview?'Edit':'Preview'}</button><button data-act="notesave"${file?'':' disabled'}>${file && !file.handle ? 'Save new note' : 'Save'}</button><button data-act="savetxt"${file?'':' disabled'}>Save as .txt</button><span class="notebook-name">${file ? esc(file.name) : (kind === 'longterm' ? 'Long-term files' : 'Notes files')}</span></div>${ui.mdPreview ? `<div class="mdpreview" data-mdpreview>${markdown(content)}</div>` : `<textarea class="mdfile" id="md_file" placeholder="Open or create a text file">${esc(content)}</textarea>`}</section></div>`;
+  return `<div class="notebook"><aside class="notebook-list"><button data-act="noteopen">Open file</button>${recent}</aside><section class="notebook-main"><div class="notebook-tools"><button data-act="noteapp" title="Back to notes">← Notes</button><button data-act="mdnew">New</button><button data-act="mdpreview" class="${ui.mdPreview?'on':''}">${ui.mdPreview?'Edit':'Preview'}</button><button data-act="notesave"${file?'':' disabled'}>${file && !file.handle ? 'Save new note' : 'Save'}</button><button data-act="savetxt"${file?'':' disabled'}>Save as .txt</button><button data-act="mdclose"${file?'':' disabled'} title="Close this file and remove it from recent files">Close file</button><span class="notebook-name">${file ? esc(file.name) : (kind === 'longterm' ? 'Long-term files' : 'Notes files')}</span></div>${ui.mdPreview ? `<div class="mdpreview" data-mdpreview>${markdown(content)}</div>` : `<textarea class="mdfile" id="md_file" placeholder="Open or create a text file">${esc(content)}</textarea>`}</section></div>`;
 }
 function markdown(text){
   const inline = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/\*([^*]+)\*/g, '<em>$1</em>').replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
@@ -1468,6 +1471,7 @@ function markdown(text){
 }
 function mdDb(){ return new Promise((ok, bad) => { const r = indexedDB.open('todo-local-files', 1); r.onupgradeneeded = () => r.result.createObjectStore('files', {keyPath:'id'}); r.onsuccess = () => ok(r.result); r.onerror = () => bad(r.error); }); }
 async function loadMdRecent(){ try{ const db = await mdDb(), tx = db.transaction('files','readonly'), r = tx.objectStore('files').getAll(); r.onsuccess = () => { ['notes','longterm'].forEach(kind => mdRecents[kind] = r.result.filter(f => f.kind === kind).sort((a,b) => b.opened - a.opened).slice(0,5)); render(); }; }catch(_){ } }
+async function forgetMd(kind, name){ mdRecents[kind] = mdRecents[kind].filter(f => f.name !== name); try{ const db = await mdDb(), tx = db.transaction('files','readwrite'); tx.objectStore('files').delete(kind + ':' + name); }catch(_){ } }
 async function rememberMd(handle){ try{ const kind = notebookKind(), db = await mdDb(), tx = db.transaction('files','readwrite'); tx.objectStore('files').put({id:kind + ':' + handle.name, kind, name:handle.name, handle, opened:Date.now()}); tx.oncomplete = loadMdRecent; }catch(_){ } }
 const textFile = name => /\.(?:md|mdown|txt|csv)$/i.test(name);
 const fileTypes = [{description:'Markdown',accept:{'text/markdown':['.md','.mdown']}},{description:'Text',accept:{'text/plain':['.txt']}},{description:'CSV',accept:{'text/csv':['.csv']}}];
@@ -1481,8 +1485,7 @@ function moveItem(id, zone){
   if(zone === 'done'){ if(!it.done) completeItem(id); return; }
   if(zone === 'bin'){ deleteItems([id]); return; }
   if(zone === 'notes'){
-    const noteId=uid(),stamp=nowIso();
-    mutate(d=>{const x=d.items.find(i=>i.id===id);if(x && !d.notes.scratchEntries.some(n=>n.id===noteId))d.notes.scratchEntries.push({id:noteId,created:stamp,text:x.title+(x.notes?'\n'+x.notes:'')});},'Copy to Scratch');
+    addScratch(it.title+(it.notes?'\n'+it.notes:''));
     toast('Copied to Scratch');return;
   }
   const before = JSON.parse(JSON.stringify(it));
@@ -2262,6 +2265,7 @@ function render(){
   const defType = {tasks:'task', reminders:'reminder', lists:'list', thoughts:'thought'}[ui.tab] || 'task';
   const scrollY = window.scrollY;
   const sFocus = document.activeElement?.id === 'search';
+  const liveBody = document.activeElement?.id === 'note_body' ? document.activeElement : null, liveSel = liveBody && getSelection().rangeCount ? (r => [r.startContainer, r.startOffset, r.endContainer, r.endOffset])(getSelection().getRangeAt(0)) : null; // plain values: a live Range would collapse when the old DOM is removed
   const ae = document.activeElement, keepId = ae && ae.id && ae.id !== 'search' && app.contains(ae) ? ae.id : null, keepSel = keepId && ae.selectionStart != null ? [ae.selectionStart, ae.selectionEnd] : null;
   const areaScroll = {}; app.querySelectorAll('.area[data-drop] .abody').forEach(b => areaScroll[b.parentElement.dataset.drop] = b.scrollTop);
 
@@ -2298,7 +2302,9 @@ function render(){
   document.body.classList.toggle('pixel', isPixel());
   document.body.classList.toggle('v2body', IS_V2);
   app.querySelectorAll('.area[data-drop] .abody').forEach(b => { const v = areaScroll[b.parentElement.dataset.drop]; if(v) b.scrollTop = v; });
-  if(keepId){ const el = document.getElementById(keepId); if(el){ el.focus(); if(keepSel && el.setSelectionRange) try{ el.setSelectionRange(keepSel[0], keepSel[1]); }catch(_){} } }
+  const newBody = liveBody && document.getElementById('note_body');
+  if(newBody && newBody.dataset.noteBody === liveBody.dataset.noteBody){ newBody.replaceWith(liveBody); liveBody.focus({preventScroll:true}); if(liveSel && liveBody.contains(liveSel[0]) && liveBody.contains(liveSel[2])){ try{ getSelection().setBaseAndExtent(...liveSel); }catch(_){} } }
+  else if(keepId){ const el = document.getElementById(keepId); if(el){ el.focus(); if(keepSel && el.setSelectionRange) try{ el.setSelectionRange(keepSel[0], keepSel[1]); }catch(_){} } }
   if(sFocus){ const s = document.getElementById('search'); s.focus(); s.setSelectionRange(s.value.length, s.value.length); }
 }
 let filterOpts = {};
@@ -2801,7 +2807,6 @@ function toast(msg, undo){
 
 /* ===================== Events ===================== */
 app.addEventListener('submit', async e => {
-  if(e.target.id==='scratch_form'){e.preventDefault();const text=app.querySelector('#scratch_text').value;scratchDraft='';addScratch(text);app.querySelector('#scratch_text')?.focus();return;}
   e.preventDefault();
   if(e.target.id === 'setupform'){
     const f = new FormData(e.target);
@@ -2839,39 +2844,40 @@ app.addEventListener('click', e => {
   if(e.target.closest('[data-act="dailyreminder"]')){ const item=resurfaceItem(); if(item) app.insertAdjacentHTML('beforeend', `<div class="overlay daily-reminder"><div class="modal" role="dialog" aria-label="Daily reminder">${resurfaceHtml(item)}<button class="btn" data-act="closedaily">Close</button></div></div>`); return; }
   if(e.target.closest('[data-act="closedaily"]')){ e.target.closest('.daily-reminder').remove(); return; }
   const capture=e.target.closest('[data-capture]');if(capture){openCapture(capture.dataset.capture);return;}
-  const bookTab=e.target.closest('[data-book-tab]');if(bookTab){ui.bookTab=bookTab.dataset.bookTab;saveUi();render();if(ui.bookTab==='scratch')app.querySelector('#scratch_text')?.focus();return;}
+  const bookTab=e.target.closest('[data-book-tab]');if(bookTab){ui.bookTab=bookTab.dataset.bookTab;ui.notebookOpen=false;saveUi();render();return;}
   if(e.target.closest('[data-act="detailswarning"]')){LS.set('detailsWarning',true);render();return;}
   if(e.target.closest('[data-act="addbooklist"]')){openAdd('list');return;}
-  const bookNew=e.target.closest('[data-book-new]');if(bookNew){editNotebookRecord(bookNew.dataset.bookNew);return;}
-  const bookAction=e.target.closest('[data-book-action]');if(bookAction){const kind=bookAction.dataset.bookKind,id=bookAction.closest('[data-book-id]').dataset.bookId,action=bookAction.dataset.bookAction,n=data.notes[kind].find(x=>x.id===id);if(!n)return;
-    if(action==='copy'){copyNotebook(kind==='snippets'?n.text:n.value);return;}
-    if(action==='edit'){editNotebookRecord(kind,id);return;}
-    if(action==='delete' && confirm('Delete this '+(kind==='snippets'?'snippet':'detail')+'?'))mutate(d=>{d.notes[kind]=d.notes[kind].filter(x=>x.id!==id);},'Delete '+kind);
-    if(action==='up'||action==='down'){const ids=data.notes[kind].map(x=>x.id),ix=ids.indexOf(id),to=ix+(action==='up'?-1:1);if(to>=0&&to<ids.length){[ids[ix],ids[to]]=[ids[to],ids[ix]];mutate(d=>{const ordered=ids.map(key=>d.notes[kind].find(x=>x.id===key)).filter(Boolean);d.notes[kind]=ordered.concat(d.notes[kind].filter(x=>!ids.includes(x.id)));},'Reorder '+kind);}}return;
-  }
+  const noteCopy=e.target.closest('[data-note-copy]');if(noteCopy){const n=data.notes.library.items.find(x=>x.id===noteCopy.dataset.noteCopy);if(n)copyNotebook(noteText(n.body));return;}
+  if(e.target.closest('[data-act="copynote"]')){const b=app.querySelector('#note_body');if(b)copyNotebook(noteText(b.innerHTML));return;}
+  if(e.target.closest('[data-act="noteside"]')){ui.noteSideHidden=!ui.noteSideHidden;saveUi();render();return;}
+  if(e.target.closest('[data-act="closenote"]')){flushNoteSave();ui.noteSel=Object.assign({},ui.noteSel,{[noteKind()]:''});saveUi();render();return;}
+  if(e.target.closest('[data-act="deletenote"]')){flushNoteSave();const id=ui.noteId,n=data.notes.library.items.find(x=>x.id===id);if(!n)return;const snap=JSON.parse(JSON.stringify(n));
+    ui.noteSel=Object.assign({},ui.noteSel,{[noteKind()]:''});saveUi();mutate(d=>{d.notes.library.items=d.notes.library.items.filter(x=>x.id!==id);},'Delete note: '+noteLabel(snap).slice(0,60));
+    toast('Note deleted',()=>{ui.noteSel=Object.assign({},ui.noteSel,{[snap.kind||'docs']:snap.id});saveUi();mutate(d=>{if(!d.notes.library.items.some(x=>x.id===snap.id))d.notes.library.items.push(snap);},'Undo delete note');});return;}
+  if(e.target.closest('[data-act="mdclose"]')){const kind=notebookKind(),f=mdFiles[kind];mdFiles[kind]=null;ui.mdPreview=false;if(f)forgetMd(kind,f.name);render();return;}
   const fo = e.target.closest('[data-focus]');
   if(fo && ui.tab === 'home' && !(fo.classList.contains('ahead') && e.target.closest('button'))){
     const fromLists=fo.dataset.focus==='lists'; let k=fo.dataset.focus; if(fromLists){k='notes';ui.bookTab='lists';}
     if(isNarrow() && !fromLists && !ui.focusArea && (fo.classList.contains('aname') || fo.classList.contains('ahead'))){ const o = ui.openAreas || []; ui.openAreas = o.includes(k) ? o.filter(x => x !== k) : o.concat([k]); saveUi(); render(); return; }
-    ui.focusArea = k; saveUi(); render(); window.scrollTo(0,0); if(k==='notes' && (!ui.bookTab || ui.bookTab==='scratch'))app.querySelector('#scratch_text')?.focus(); return; }
+    ui.focusArea = k; saveUi(); render(); window.scrollTo(0,0); return; }
   if(e.target.closest('[data-act="collapseall"]')){ ui.openAreas = []; saveUi(); render(); return; }
   if(e.target.closest('[data-act="unfocus"]')){ ui.focusArea = null; saveUi(); render(); return; }
   if(e.target.closest('[data-act="noteapp"]')){ ui.notebookOpen = false; saveUi(); render(); return; }
   if(e.target.closest('[data-act="newnote"]')){
-    clearTimeout(noteEditTimer); const title = app.querySelector('#note_title')?.value || '', body = app.querySelector('#note_body')?.innerHTML || '', old = ui.noteId, id = uid(); ui.noteId = id; ui.noteFolder = ui.noteFolder || '';
-    mutate(d => { const prior = d.notes.library.items.find(n => n.id === old); if(prior){ prior.title = title; prior.body = cleanNoteHtml(body); prior.updated = nowIso(); } d.notes.library.items.push({id,title:'',body:'',folder:ui.noteFolder,created:nowIso(),updated:nowIso()}); }, 'New note');
+    flushNoteSave(); const id = uid(), kind = noteKind(); ui.noteId = id; ui.noteFolder = ui.noteFolder || ''; ui.noteSel = Object.assign({}, ui.noteSel, {[kind]:id}); saveUi();
+    mutate(d => { d.notes.library.items.push({id,kind,title:'',body:'',folder:ui.noteFolder,created:nowIso(),updated:nowIso()}); }, 'New note');
     setTimeout(() => app.querySelector('#note_title')?.focus(), 0); return;
   }
   if(e.target.closest('[data-act="newfolder"]')){ const name = (prompt('Folder name')||'').trim(); if(!name) return; const id = uid(); mutate(d => d.notes.library.folders.push({id,name}), 'Add note folder'); ui.noteFolder = id; saveUi(); return; }
   const noteFolder = e.target.closest('[data-note-folder]');
   if(noteFolder){ ui.noteFolder = noteFolder.dataset.noteFolder; saveUi(); render(); return; }
   const noteRow = e.target.closest('[data-note-id]');
-  if(noteRow){ ui.noteId = noteRow.dataset.noteId; saveUi(); render(); return; }
+  if(noteRow){ flushNoteSave(); ui.noteId = noteRow.dataset.noteId; ui.noteSel = Object.assign({}, ui.noteSel, {[noteKind()]:ui.noteId}); saveUi(); render(); return; }
   const noteFormat = e.target.closest('[data-note-format]');
   if(noteFormat){ const body = app.querySelector('#note_body'); if(body){ body.focus(); document.execCommand(noteFormat.dataset.noteFormat, false, null); queueNoteSave(); } return; }
   const nt = e.target.closest('[data-ntab]');
   if(nt){ const was = ui.notesOpen && !ui.notebookOpen && ui.noteTab === nt.dataset.ntab; ui.noteTab = nt.dataset.ntab; ui.notebookOpen = false; ui.notesOpen = ui.focusArea === 'notes' ? true : !was; saveUi(); render(); if(ui.notesOpen) setTimeout(() => app.querySelector('.note')?.focus(), 0); return; }
-  if(e.target.closest('[data-act="notebook"]')){ ui.notebookKind = 'notes'; ui.notebookOpen = true; ui.notesOpen = true; saveUi(); render(); return; }
+  if(e.target.closest('[data-act="notebook"]')){ flushNoteSave(); ui.notebookKind = 'notes'; ui.notebookOpen = true; ui.notesOpen = true; saveUi(); render(); return; }
   if(e.target.closest('[data-act="longterm"]')){ ui.notebookKind = 'longterm'; ui.notebookOpen = true; ui.notesOpen = true; saveUi(); render(); return; }
   if(e.target.closest('[data-act="noteopen"]')){ chooseMd(); return; }
   if(e.target.closest('[data-act="notesave"]')){ saveMd(); return; }
@@ -2963,7 +2969,6 @@ app.addEventListener('change', e => {
   if(t.classList.contains('parkdate') && t.value){ const row = t.closest('.item'); parkItem(row.dataset.id, t.value, row.querySelector('.pwait')?.value.trim()); }
 });
 app.addEventListener('keydown', e => {
-  if(e.target.id==='scratch_text' && e.key==='Enter' && !e.shiftKey && !e.isComposing && e.target.selectionStart===e.target.value.length && e.target.value.endsWith('\n')){e.preventDefault();const text=e.target.value;scratchDraft='';addScratch(text);app.querySelector('#scratch_text')?.focus();return;}
   if(e.target.classList.contains('holdadd') && e.key === 'Enter'){ e.preventDefault(); const v = e.target.value.trim(); if(!v) return; e.target.value = '';
     const {it, newCompanies} = parseQuick(v, 'holding');
     mutate(d => { if(!d.items.some(x=>x.id===it.id)) d.items.push(JSON.parse(JSON.stringify(it))); newCompanies.forEach(c => { if(!d.settings.companies.includes(c)) d.settings.companies.push(c); }); }, 'Hold: ' + it.title);
@@ -2977,7 +2982,6 @@ app.addEventListener('keydown', e => {
 });
 let searchTimer;
 app.addEventListener('input', e => {
-  if(e.target.id==='scratch_text'){scratchDraft=e.target.value;return;}
   if(e.target.id === 'note_title' || e.target.id === 'note_body'){ queueNoteSave(); return; }
   if(e.target.id === 'md_file' && activeFile()){ activeFile().text = e.target.value; return; }
   if(e.target.dataset && e.target.dataset.note){ const k = e.target.dataset.note, v = e.target.value, day = noteDay || today();
@@ -2985,7 +2989,7 @@ app.addEventListener('input', e => {
     noteTimer = setTimeout(() => mutate(d => { d.notes = d.notes || {longterm:'', scratch:'', daily:{}}; if(k === 'daily'){ d.notes.daily = d.notes.daily || {}; if(v.trim()) d.notes.daily[day] = v; else delete d.notes.daily[day]; } else d.notes[k] = v; }, 'Notes: ' + k), 1200);
     return; } if(e.target.id === 'search'){ ui.q = e.target.value; clearTimeout(searchTimer); searchTimer = setTimeout(() => { saveUi(); render(); }, 150); } });
 document.addEventListener('keydown', e => {
-  if(e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && !document.querySelector('.overlay')){ e.preventDefault(); openAdd(); }
+  if(e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && !document.activeElement.isContentEditable && !document.querySelector('.overlay')){ e.preventDefault(); openAdd(); }
   if(e.key === 'Escape' && openMenu){ openMenu = null; render(); }
   else if(e.key === 'Escape' && ui.tab === 'home' && ui.focusArea && !document.querySelector('.overlay')){ ui.focusArea = null; saveUi(); render(); }
 });
