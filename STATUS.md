@@ -1,5 +1,5 @@
 # My list status
-_Last updated: 2026-12-04 by Claude (scheduled run)_
+_Last updated: 2026-12-07 by Claude_
 
 ## Goal
 A personal to-do homepage that works as a single work dashboard: it picks what to do next, keeps reminders in view, shows project and AI-ticket status, and makes finished work feel rewarding. Desktop start page and phone app, live at https://aerob0y.github.io/todo/.
@@ -15,6 +15,7 @@ A personal to-do homepage that works as a single work dashboard: it picks what t
 - [ ] Roadmap (agreed, not started; see `AGENTS.md`): goals and projects with a Log view, AI pipeline, reward garden, time tracking link, gym card
 
 ## Done recently
+- 2026-12-07: Notes: Scratch, Snippets, My details and Docs are now one kind of note (same editor, copy, close, delete, hideable list); cursor no longer jumps to the start while typing
 - 2026-12-07: Add pop-up on phone: one dropdown per field with required/optional markers; buttons on one line; shorthand note removed
 - 2026-12-04: Blank v2 page with links between versions
 - 2026-12-04: Settings: layout per device (Auto / Desk / Phone)
